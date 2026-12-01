@@ -18,7 +18,7 @@ html,body{height:100%;margin:0;background:var(--bg);overflow:hidden;user-select:
 .top{top:0;transform:translateY(var(--tt,-105%)) rotate(calc(var(--tr,0deg) * var(--s)))}
 .bot{bottom:0;border-radius:50% 50% 0 0;transform:translateY(var(--bt,105%))}
 .blink .eye{--open:.07}
-.lento .lid{transition:transform 1.1s ease-in-out}
+.lento .lid{transition:transform var(--vel,1.4s) ease-in-out}
 .lento .eye{transition:transform .35s ease-in-out,opacity .5s,background .4s,box-shadow .4s}
 [data-e=alegria]{--bt:36%}
 [data-e=enojo]{--tt:-32%;--tr:24deg;--eye:#ff3b3b}
@@ -56,17 +56,17 @@ function set(e){ emo = e; face.dataset.e = e; zz.style.opacity = e === 'dormir' 
 function blink(){ face.classList.add('blink'); setTimeout(() => face.classList.remove('blink'), 150); }
 async function despertar(){
   busy = true;
-  face.classList.add('lento');       // los párpados se mueven despacio
-  set('sueno');                      // se entreabren poco a poco
-  await wait(1800);
-  for (let i = 0; i < 2; i++) {      // dos parpadeos soñolientos
-    face.classList.add('blink');
-    await wait(450);
-    face.classList.remove('blink');
-    await wait(800);
-  }
-  set('neutral');                    // ahora sí abre del todo, despacio
-  await wait(1100);
+  face.classList.add('lento');
+  face.style.setProperty('--vel', '1.4s');   // se entreabre despacio
+  set('sueno');
+  await wait(3500);                          // se queda a medio abrir
+  face.classList.add('blink');               // un solo parpadeo
+  await wait(450);
+  face.classList.remove('blink');
+  await wait(1800);                          // otra pausa a medio abrir
+  face.style.setProperty('--vel', '2.6s');   // apertura final muy lenta
+  set('neutral');
+  await wait(2700);
   face.classList.remove('lento');
   busy = false;
 }
