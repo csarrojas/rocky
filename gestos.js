@@ -15,7 +15,7 @@ blink = function(){
 const estiloGestos = document.createElement('style');
 estiloGestos.textContent =
   '[data-e=alegria]{--bt:12%}' +                       // el párpado inferior sube mucho: ojos en arco
-  '[data-e=alegria] .eye{box-shadow:0 0 11vmin var(--eye)}' +
+  '[data-e=alegria] .eye{box-shadow:none}' +
   '[data-e=alegria] #eyes{animation:saltito .6s ease-in-out infinite}' +
   '@keyframes saltito{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.2vmin)}}';
 document.head.appendChild(estiloGestos);
