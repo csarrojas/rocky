@@ -18,6 +18,8 @@ html,body{height:100%;margin:0;background:var(--bg);overflow:hidden;user-select:
 .top{top:0;transform:translateY(var(--tt,-105%)) rotate(calc(var(--tr,0deg) * var(--s)))}
 .bot{bottom:0;border-radius:50% 50% 0 0;transform:translateY(var(--bt,105%))}
 .blink .eye{--open:.07}
+.lento .lid{transition:transform 1.1s ease-in-out}
+.lento .eye{transition:transform .35s ease-in-out,opacity .5s,background .4s,box-shadow .4s}
 [data-e=alegria]{--bt:36%}
 [data-e=enojo]{--tt:-32%;--tr:24deg;--eye:#ff3b3b}
 [data-e=tristeza]{--tt:-48%;--tr:-22deg}
@@ -53,7 +55,20 @@ let emo = 'neutral', barTimer, busy = false;
 function set(e){ emo = e; face.dataset.e = e; zz.style.opacity = e === 'dormir' ? 1 : 0; }
 function blink(){ face.classList.add('blink'); setTimeout(() => face.classList.remove('blink'), 150); }
 async function despertar(){
-  busy = true; set('sueno'); await wait(1100); blink(); await wait(500); set('neutral'); busy = false;
+  busy = true;
+  face.classList.add('lento');       // los párpados se mueven despacio
+  set('sueno');                      // se entreabren poco a poco
+  await wait(1800);
+  for (let i = 0; i < 2; i++) {      // dos parpadeos soñolientos
+    face.classList.add('blink');
+    await wait(450);
+    face.classList.remove('blink');
+    await wait(800);
+  }
+  set('neutral');                    // ahora sí abre del todo, despacio
+  await wait(1100);
+  face.classList.remove('lento');
+  busy = false;
 }
 function choose(e){ e === 'despertar' ? despertar() : set(e); }
 
