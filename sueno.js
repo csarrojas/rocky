@@ -89,7 +89,7 @@ async function despertarSaludando(){
   await despertar();
   set('alegria');
   atender();
-  hablar('Hola, buen día. Me había dormido. ¿En qué puedo ayudarte?', () => {
+  hablar('Hola, ¿Cómo puedo ayudarte?', () => {
     set('neutral');
     atender();
   });
