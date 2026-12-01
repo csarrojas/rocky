@@ -2,7 +2,7 @@
 // Se carga DESPUÉS de sueno.js (puede ir al final, tras abrir.js)
 
 const SONIDO_DURA = 1500;        // cuánto suena mientras se muestra la emoción (milisegundos)
-const SONIDO_PAUSA = 7000;       // pausa antes de repetir (milisegundos)
+const SONIDO_PAUSA = 5000;       // pausa antes de repetir (milisegundos)
 const VOLUMEN_AL_HABLAR = 0.3;   // volumen mientras el personaje habla (0 = silencio, 1 = normal)
 
 let sonidosActivos = true;
