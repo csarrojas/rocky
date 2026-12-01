@@ -76,8 +76,8 @@ function soltar(e){
     if (emo !== 'dormir') return;
     face.classList.add('cerrando');
     abrirOjo(o, 0);
-    setTimeout(() => face.classList.remove('cerrando'), 1700);
-  }, 1200);
+    setTimeout(() => face.classList.remove('cerrando'), 600);
+  }, 0);
 }
 ['touchend', 'touchcancel'].forEach(ev => document.addEventListener(ev, soltar));
 
