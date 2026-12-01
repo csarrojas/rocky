@@ -12,7 +12,7 @@ html,body{height:100%;margin:0;background:var(--bg);overflow:hidden;user-select:
 #face{height:100%;display:flex;align-items:center;justify-content:center}
 #eyes{display:flex;gap:13vmin;transform:translate(var(--lx,0),var(--ly,0));transition:transform .25s ease}
 .eye{position:relative;width:var(--w);height:var(--h);border-radius:42%;background:var(--eye);
-  box-shadow:0 0 7vmin var(--eye);overflow:hidden;transform:scaleY(var(--open,1));transition:transform .12s,opacity .5s,background .4s,box-shadow .4s}
+  box-shadow:none;overflow:hidden;transform:scaleY(var(--open,1));transition:transform .12s,opacity .5s,background .4s,box-shadow .4s}
 .l{--s:1}.r{--s:-1}
 .lid{position:absolute;left:-25%;width:150%;height:62%;background:var(--bg);transition:transform .4s ease}
 .top{top:0;transform:translateY(var(--tt,-105%)) rotate(calc(var(--tr,0deg) * var(--s)))}
