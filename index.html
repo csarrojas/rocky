@@ -10,7 +10,7 @@
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;background:var(--bg);overflow:hidden;user-select:none;-webkit-tap-highlight-color:transparent}
 #face{height:100%;display:flex;align-items:center;justify-content:center}
-#eyes{display:flex;gap:13vmin;transform:translate(var(--lx,0),var(--ly,0));transition:transform .5s ease}
+#eyes{display:flex;gap:13vmin;transform:translate(var(--lx,0),var(--ly,0));transition:transform .25s ease}
 .eye{position:relative;width:var(--w);height:var(--h);border-radius:42%;background:var(--eye);
   box-shadow:0 0 7vmin var(--eye);overflow:hidden;transform:scaleY(var(--open,1));transition:transform .12s,opacity .5s,background .4s,box-shadow .4s}
 .l{--s:1}.r{--s:-1}
@@ -79,13 +79,20 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) keep
 
 // Vida propia: parpadeo y miradas
 (function loop(){
-  setTimeout(() => { if (emo !== 'dormir' && !busy) blink(); loop(); }, 2500 + Math.random() * 3500);
+  setTimeout(() => { if (emo !== 'dormir' && !busy) blink(); loop(); }, 1200 + Math.random() * 2200);
 })();
-setInterval(() => {
-  const look = emo === 'neutral' && Math.random() < 0.6;
-  face.querySelector('#eyes').style.setProperty('--lx', look ? (Math.random() * 8 - 4) + 'vmin' : '0');
-  face.querySelector('#eyes').style.setProperty('--ly', look ? (Math.random() * 4 - 2) + 'vmin' : '0');
-}, 3500);
+(function mirar(){
+  const ojos = face.querySelector('#eyes');
+  let x = 0, y = 0;
+  if (emo === 'neutral' && Math.random() > 0.33) {
+    // va a la izquierda o a la derecha; 1 de cada 3 veces vuelve al centro
+    x = (Math.random() < 0.5 ? -1 : 1) * (5 + Math.random() * 6);
+    y = Math.random() * 6 - 3;
+  }
+  ojos.style.setProperty('--lx', x + 'vmin');
+  ojos.style.setProperty('--ly', y + 'vmin');
+  setTimeout(mirar, 900 + Math.random() * 1500);
+})();
 </script>
 </body>
 <script src="voz.js"></script>
