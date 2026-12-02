@@ -22,7 +22,7 @@
     /* PENSATIVO: un ojo al 30% y otro al 80% de apertura, en diagonal, y aparecen "..." */
     [data-e=pensativo] .l{--tt:-27%;--bt:60%;translate:3vmin 2vmin}    /* ojo izquierdo: más cerrado (30%) y más bajo */
     [data-e=pensativo] .r{--tt:-48%;--bt:71%;translate:3vmin -4vmin}   /* ojo derecho: abierto al 50% y más alto */
-    #puntos{position:fixed;top:calc(50% - 24vmin);left:calc(50% + 36vmin);display:flex;gap:2.4vmin;opacity:0;transition:opacity .4s;pointer-events:none}
+    #puntos{position:fixed;top:calc(50% - 35vmin);left:calc(50% + 30vmin);display:flex;gap:2.4vmin;opacity:0;transition:opacity .4s;pointer-events:none}
     #puntos i{display:block;width:3.2vmin;height:3.2vmin;border-radius:50%;background:var(--eye);animation:puntea 1.5s ease-in-out infinite}
     #puntos i:nth-child(2){animation-delay:.25s}
     #puntos i:nth-child(3){animation-delay:.5s}
