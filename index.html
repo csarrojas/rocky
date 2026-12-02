@@ -85,7 +85,7 @@ fs.textContent = '⛶ pantalla completa';
 fs.onclick = ev => { ev.stopPropagation(); document.documentElement.requestFullscreen?.(); showBar(); };
 bar.appendChild(fs);
 
-function showBar(){ bar.classList.add('on'); clearTimeout(barTimer); barTimer = setTimeout(() => bar.classList.remove('on'), 4000); }
+function showBar(){ bar.classList.add('on'); clearTimeout(barTimer); barTimer = setTimeout(() => bar.classList.remove('on'), 1500); }
 
 // Mantener la pantalla encendida (se activa con el primer toque)
 async function keepAwake(){ try { await navigator.wakeLock?.request('screen'); } catch(e){} }
