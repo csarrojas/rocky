@@ -135,15 +135,7 @@ const SONIDOS = {
     pitido(500, 280, 0.7, 'sine', 0.14);
     pitido(400, 200, 0.8, 'sine', 0.12, 0.55);
   }},
-  intriga: { cada: 1800, tocar(){              // "Ummmm...?" (la voz sube al final)
-    vocal(0, 1.3, [150, 140, 155, 195], [[270, 900], [270, 900]], 0.13);
-  }},
-  sueno: { cada: 3000, tocar(){                // bostezo: "aaaah" que sube y luego se deshace
-    vocal(0, 1.0, [160, 210, 270], [[350, 800], [800, 1200]], 0.12);    // inhala, abre la boca
-    vocal(1.0, 1.4, [270, 190, 110], [[800, 1200], [500, 900]], 0.12);  // exhala
-    aire(1.5, 0.9, 0.05);
-  }},
-};
+  };
 
 // "Ohhh... Ahhh" al terminar de despertar
 function sonidoDespertar(){
@@ -185,8 +177,7 @@ set = function(e){
   if (e === antes) return;
   pararCiclo();
   if (!sonidosActivos) return;
-  if (e === 'neutral' && despertando) sonidoDespertar();   // los ojos terminan de abrirse
-  else if (SONIDOS[e]) ciclo(e);
+  if (SONIDOS[e]) ciclo(e);
 };
 
 // Que el micrófono ignore lo que suena justo durante un sonido
