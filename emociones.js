@@ -20,8 +20,8 @@
     @keyframes latido{0%,100%{transform:scale(1)}15%{transform:scale(1.18)}30%{transform:scale(1)}45%{transform:scale(1.1)}}
 
     /* PENSATIVO: un ojo al 30% y otro al 80% de apertura, en diagonal, y aparecen "..." */
-    [data-e=pensativo] .l{--tt:-27%;--bt:60%;translate:3vmin 4vmin}    /* ojo izquierdo: más cerrado (30%) y más bajo */
-    [data-e=pensativo] .r{--tt:-79%;--bt:89%;translate:3vmin -4vmin}   /* ojo derecho: más abierto (80%) y más alto */
+    [data-e=pensativo] .l{--tt:-27%;--bt:60%;translate:3vmin 2vmin}    /* ojo izquierdo: más cerrado (30%) y más bajo */
+    [data-e=pensativo] .r{--tt:-79%;--bt:89%;translate:3vmin -2vmin}   /* ojo derecho: más abierto (60%) y más alto */
     #puntos{position:fixed;top:11vmin;right:16vmin;display:flex;gap:2.4vmin;opacity:0;transition:opacity .4s;pointer-events:none}
     #puntos i{display:block;width:3.2vmin;height:3.2vmin;border-radius:50%;background:var(--eye);animation:puntea 1.5s ease-in-out infinite}
     #puntos i:nth-child(2){animation-delay:.25s}
