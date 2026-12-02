@@ -12,15 +12,16 @@
     .eye{transition:transform .12s,opacity .5s,background .4s,box-shadow .4s,width .35s,height .35s,translate .5s}
     #eyes{position:relative}
 
-    /* ENAMORADO: ojos en forma de corazón que laten */
-    [data-e=enamorado]{--eye:#ff5fa2;--w:27vmin;--h:24.5vmin}
-    [data-e=enamorado] .eye{border-radius:0;box-shadow:none;clip-path:polygon(50.0% 23.9%, 50.3% 21.8%, 52.0% 16.2%, 56.3% 9.1%, 63.3% 3.0%, 72.5% 0.0%, 82.5% 1.4%, 91.5% 7.1%, 97.8% 16.3%, 100.0% 27.3%, 97.8% 38.8%, 91.5% 49.9%, 82.5% 60.2%, 72.5% 69.8%, 63.3% 78.8%, 56.3% 87.1%, 52.0% 93.8%, 50.3% 98.4%, 50.0% 100.0%, 49.7% 98.4%, 48.0% 93.8%, 43.7% 87.1%, 36.7% 78.8%, 27.5% 69.8%, 17.5% 60.2%, 8.5% 49.9%, 2.2% 38.8%, 0.0% 27.3%, 2.2% 16.3%, 8.5% 7.1%, 17.5% 1.4%, 27.5% 0.0%, 36.7% 3.0%, 43.7% 9.1%, 48.0% 16.2%, 49.7% 21.8%)}
-    [data-e=enamorado] #eyes{animation:latido 1.1s ease-in-out infinite}
-    @keyframes latido{0%,100%{transform:scale(1)}15%{transform:scale(1.12)}30%{transform:scale(1)}45%{transform:scale(1.07)}}
+    /* ENAMORADO: ojos cian normales con un corazón rojo dentro que late */
+    .corazon{display:block;position:absolute;inset:0;margin:auto;width:calc(var(--w) * .62);height:calc(var(--w) * .56);
+      background:#ff2b4e;opacity:0;transform:scale(.4);transition:opacity .3s,transform .3s;
+      clip-path:polygon(50.0% 23.9%, 50.3% 21.8%, 52.0% 16.2%, 56.3% 9.1%, 63.3% 3.0%, 72.5% 0.0%, 82.5% 1.4%, 91.5% 7.1%, 97.8% 16.3%, 100.0% 27.3%, 97.8% 38.8%, 91.5% 49.9%, 82.5% 60.2%, 72.5% 69.8%, 63.3% 78.8%, 56.3% 87.1%, 52.0% 93.8%, 50.3% 98.4%, 50.0% 100.0%, 49.7% 98.4%, 48.0% 93.8%, 43.7% 87.1%, 36.7% 78.8%, 27.5% 69.8%, 17.5% 60.2%, 8.5% 49.9%, 2.2% 38.8%, 0.0% 27.3%, 2.2% 16.3%, 8.5% 7.1%, 17.5% 1.4%, 27.5% 0.0%, 36.7% 3.0%, 43.7% 9.1%, 48.0% 16.2%, 49.7% 21.8%)}
+    [data-e=enamorado] .corazon{opacity:1;transform:scale(1);animation:latido 1.1s ease-in-out infinite}
+    @keyframes latido{0%,100%{transform:scale(1)}15%{transform:scale(1.18)}30%{transform:scale(1)}45%{transform:scale(1.1)}}
 
-    /* PENSATIVO: mira hacia arriba y a un lado, entrecierra los ojos y aparecen "..." */
-    [data-e=pensativo]{--tt:-48%;--bt:80%}
-    [data-e=pensativo] .eye{translate:5vmin -5vmin}
+    /* PENSATIVO: un ojo al 30% y otro al 80% de apertura, en diagonal, y aparecen "..." */
+    [data-e=pensativo] .l{--tt:-27%;--bt:60%;translate:3vmin 4vmin}    /* ojo izquierdo: más cerrado (30%) y más bajo */
+    [data-e=pensativo] .r{--tt:-79%;--bt:89%;translate:3vmin -4vmin}   /* ojo derecho: más abierto (80%) y más alto */
     #puntos{position:fixed;top:11vmin;right:16vmin;display:flex;gap:2.4vmin;opacity:0;transition:opacity .4s;pointer-events:none}
     #puntos i{display:block;width:3.2vmin;height:3.2vmin;border-radius:50%;background:var(--eye);animation:puntea 1.5s ease-in-out infinite}
     #puntos i:nth-child(2){animation-delay:.25s}
@@ -49,7 +50,13 @@
   `;
   document.head.appendChild(estilo);
 
-  // --- Piezas extra: lentes, puntos de pensar y gota de sudor ---
+  // --- Piezas extra: corazones, lentes, puntos de pensar y gota de sudor ---
+  document.querySelectorAll('.eye').forEach(ojo => {
+    const c = document.createElement('i');
+    c.className = 'corazon';
+    ojo.insertBefore(c, ojo.firstChild);   // queda debajo de los párpados
+  });
+
   const lentes = document.createElement('div');
   lentes.id = 'lentes';
   lentes.innerHTML = '<i class="marco"></i><i class="marco"></i>';
