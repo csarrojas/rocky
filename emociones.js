@@ -22,7 +22,7 @@
     /* PENSATIVO: un ojo al 30% y otro al 80% de apertura, en diagonal, y aparecen "..." */
     [data-e=pensativo] .l{--tt:-27%;--bt:60%;translate:3vmin 2vmin}    /* ojo izquierdo: más cerrado (30%) y más bajo */
     [data-e=pensativo] .r{--tt:-48%;--bt:71%;translate:3vmin -4vmin}   /* ojo derecho: abierto al 50% y más alto */
-    #puntos{position:fixed;top:11vmin;right:16vmin;display:flex;gap:2.4vmin;opacity:0;transition:opacity .4s;pointer-events:none}
+    #puntos{position:fixed;top:calc(50% - 24vmin);left:calc(50% + 36vmin);display:flex;gap:2.4vmin;opacity:0;transition:opacity .4s;pointer-events:none}
     #puntos i{display:block;width:3.2vmin;height:3.2vmin;border-radius:50%;background:var(--eye);animation:puntea 1.5s ease-in-out infinite}
     #puntos i:nth-child(2){animation-delay:.25s}
     #puntos i:nth-child(3){animation-delay:.5s}
@@ -34,7 +34,7 @@
     [data-e=asustado] .eye{border-radius:50%}
     [data-e=asustado] #eyes{animation:temblar .12s linear infinite}
     @keyframes temblar{0%,100%{transform:translate(0,0)}25%{transform:translate(-.7vmin,.3vmin)}50%{transform:translate(.7vmin,-.3vmin)}75%{transform:translate(-.4vmin,-.3vmin)}}
-    #gota{position:fixed;top:14vmin;left:20vmin;width:3.6vmin;height:3.6vmin;background:#6ab7ff;border-radius:0 50% 50% 50%;transform:rotate(45deg);opacity:0;pointer-events:none}
+    #gota{position:fixed;top:calc(50% - 22vmin);left:calc(50% - 40vmin);width:3.6vmin;height:3.6vmin;background:#6ab7ff;border-radius:0 50% 50% 50%;transform:rotate(45deg);opacity:0;pointer-events:none}
     #face[data-e=asustado] ~ #gota{opacity:1;animation:gota 1.8s ease-in infinite}
     @keyframes gota{0%{transform:translateY(0) rotate(45deg);opacity:0}15%{opacity:1}100%{transform:translateY(9vmin) rotate(45deg);opacity:0}}
 
