@@ -34,9 +34,9 @@
     [data-e=asustado] .eye{border-radius:50%}
     [data-e=asustado] #eyes{animation:temblar .12s linear infinite}
     @keyframes temblar{0%,100%{transform:translate(0,0)}25%{transform:translate(-.7vmin,.3vmin)}50%{transform:translate(.7vmin,-.3vmin)}75%{transform:translate(-.4vmin,-.3vmin)}}
-    #gota{position:fixed;top:14vmin;left:20vmin;width:3.6vmin;height:3.6vmin;background:#6ab7ff;border-radius:0 50% 50% 50%;transform:rotate(-45deg);opacity:0;pointer-events:none}
+    #gota{position:fixed;top:14vmin;left:20vmin;width:3.6vmin;height:3.6vmin;background:#6ab7ff;border-radius:0 50% 50% 50%;transform:rotate(45deg);opacity:0;pointer-events:none}
     #face[data-e=asustado] ~ #gota{opacity:1;animation:gota 1.8s ease-in infinite}
-    @keyframes gota{0%{transform:translateY(0) rotate(-45deg);opacity:0}15%{opacity:1}100%{transform:translateY(9vmin) rotate(-45deg);opacity:0}}
+    @keyframes gota{0%{transform:translateY(0) rotate(45deg);opacity:0}15%{opacity:1}100%{transform:translateY(9vmin) rotate(45deg);opacity:0}}
 
     /* NERD: lentes cuadrados alrededor de los ojos */
     [data-e=nerd]{--w:22vmin;--h:28vmin;--bt:84%}
