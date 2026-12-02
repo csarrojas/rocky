@@ -19,16 +19,16 @@
     [data-e=llorando] #lagrimas{opacity:1}
     #lagrimas .col{position:relative;width:var(--w);height:var(--h)}
     #lagrimas i{position:absolute;left:50%;top:78%;margin-left:-1.8vmin;width:3.6vmin;height:3.6vmin;
-      background:#8fdcff;border-radius:0 50% 50% 50%;transform:rotate(-45deg) scale(0);opacity:0}
+      background:#8fdcff;border-radius:0 50% 50% 50%;transform:rotate(45deg) scale(0);opacity:0}
     [data-e=llorando] #lagrimas i{animation:lagrima 2.4s infinite}
     #lagrimas .col:nth-child(1) i:nth-child(1){animation-delay:0s}
     #lagrimas .col:nth-child(1) i:nth-child(2){animation-delay:1.2s}
     #lagrimas .col:nth-child(2) i:nth-child(1){animation-delay:.5s}
     #lagrimas .col:nth-child(2) i:nth-child(2){animation-delay:1.7s}
     @keyframes lagrima{
-      0%{opacity:0;transform:translateY(0) rotate(-45deg) scale(.2);animation-timing-function:ease-out}
-      22%{opacity:1;transform:translateY(0) rotate(-45deg) scale(1);animation-timing-function:ease-in}
-      100%{opacity:0;transform:translateY(46vmin) rotate(-45deg) scale(1.05)}
+      0%{opacity:0;transform:translateY(0) rotate(45deg) scale(.2);animation-timing-function:ease-out}
+      22%{opacity:1;transform:translateY(0) rotate(45deg) scale(1);animation-timing-function:ease-in}
+      100%{opacity:0;transform:translateY(46vmin) rotate(45deg) scale(1.05)}
     }
 
     /* MARIPOSA y CONEJITO: objetos que los ojos siguen */
@@ -69,7 +69,7 @@
     #sudor{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .5s}
     [data-e=acalorado]:not(.ac-gafas) #sudor{opacity:1}
     #sudor i{position:absolute;top:-6vmin;width:3vmin;height:3vmin;background:#8fdcff;
-      border-radius:0 50% 50% 50%;transform:rotate(-45deg);opacity:0}
+      border-radius:0 50% 50% 50%;transform:rotate(45deg);opacity:0}
     [data-e=acalorado] #sudor i{animation:sudar 2.2s ease-in infinite}
     #sudor i:nth-child(1){left:6%;animation-delay:0s}
     #sudor i:nth-child(2){left:28%;animation-delay:.7s}
@@ -77,9 +77,9 @@
     #sudor i:nth-child(4){left:72%;animation-delay:.3s}
     #sudor i:nth-child(5){left:94%;animation-delay:1s}
     @keyframes sudar{
-      0%{transform:translateY(0) rotate(-45deg);opacity:0}
+      0%{transform:translateY(0) rotate(45deg);opacity:0}
       15%{opacity:1}
-      100%{transform:translateY(34vmin) rotate(-45deg);opacity:0}
+      100%{transform:translateY(34vmin) rotate(45deg);opacity:0}
     }
 
     #gafas{position:absolute;left:-5vmin;right:-5vmin;top:-3vmin;bottom:-3vmin;display:flex;gap:3vmin;
