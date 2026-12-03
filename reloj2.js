@@ -271,4 +271,5 @@
 
   aplicar();
   setInterval(actualizar, 1000);
+   window.relojAPI = { dibujar, ajustes };
 }
