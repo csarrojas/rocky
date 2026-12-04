@@ -11,6 +11,7 @@
   let fin = 0, restante = 0, total = 0;
   let tTick = null, tSonido = null, tVibra = null, tAuto = null, tHabla = null;
   let claveVista = '', ctxPropio = null, comp = null;
+  let infoSuena = null, guardadoTemp = null;   // datos de una alarma que está sonando / temporizador interrumpido
 
   // ---------- Entender números y tiempos en español ----------
   const UNIDADES = { cero: 0, un: 1, uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8,
@@ -21,7 +22,8 @@
   const CENTENAS = { cien: 100, ciento: 100, doscientos: 200, trescientos: 300, cuatrocientos: 400, quinientos: 500 };
 
   const normalizar = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    .replace(/(\d),(\d)/g, '$1.$2').replace(/[¿?¡!.,;]/g, ' ').replace(/\s+/g, ' ').trim();
+    .replace(/(\d),(\d)/g, '$1.$2').replace(/[¿?¡!;,]/g, ' ')
+    .replace(/(?<!\d)\.|\.(?!\d)/g, ' ').replace(/\s+/g, ' ').trim();   // se conserva el punto decimal (2.5)
 
   // "treinta y cinco" -> "35"
   const numerosACifras = t => {
@@ -155,8 +157,9 @@
 
   const pintar = () => {
     const ms = estado === 'corriendo' ? fin - Date.now() : estado === 'pausado' ? restante : 0;
-    const texto = formato(ms);
-    const etiqueta = estado === 'pausado' ? 'Temporizador en pausa' : estado === 'sonando' ? '¡Tiempo!' : 'Temporizador · suena ' + horaFin();
+    const texto = estado === 'sonando' && infoSuena ? infoSuena.texto : formato(ms);
+    const etiqueta = estado === 'pausado' ? 'Temporizador en pausa'
+      : estado === 'sonando' ? (infoSuena ? infoSuena.etiqueta : '¡Tiempo!') : 'Temporizador · suena ' + horaFin();
     const est = API ? API.ajustes.estilo : '';
     const clave = est + '|' + texto + '|' + etiqueta;
     if (clave !== claveVista) {
@@ -244,6 +247,8 @@
 
   const iniciar = (ms, avisar) => {
     detenerAlarmaSilenciosa();
+    infoSuena = null;
+    guardadoTemp = null;
     total = ms;
     restante = ms;
     fin = Date.now() + ms;
@@ -286,7 +291,12 @@
     if (avisar) hablarSi('Cancelado.');
   };
 
-  const sonarAlarma = () => {
+  const sonarAlarma = info => {
+    infoSuena = info || null;
+    guardadoTemp = null;
+    if (info && (estado === 'corriendo' || estado === 'pausado')) {   // una alarma interrumpe un temporizador: queda en pausa
+      guardadoTemp = { restante: estado === 'corriendo' ? Math.max(0, fin - Date.now()) : restante, total };
+    }
     estado = 'sonando';
     restante = 0;
     guardar();
@@ -295,9 +305,9 @@
     iniciarSonido();
     iniciarVibracion();
     clearTimeout(tHabla);
-    tHabla = setTimeout(() => hablarSi('¡Se acabó el tiempo!'), 1800);
+    tHabla = setTimeout(() => hablarSi(info && info.voz ? info.voz : '¡Se acabó el tiempo!'), 1800);
     clearTimeout(tAuto);
-    tAuto = setTimeout(() => detenerAlarma(), SEGUNDOS_ALARMA * 1000);
+    tAuto = setTimeout(() => detenerAlarma(), ((info && info.segundos) || SEGUNDOS_ALARMA) * 1000);
   };
   function detenerAlarmaSilenciosa(){
     detenerSonido();
@@ -307,10 +317,22 @@
   }
   const detenerAlarma = () => {
     detenerAlarmaSilenciosa();
+    infoSuena = null;
+    if (emo === 'campanas') set('neutral');
+    if (guardadoTemp) {                       // el temporizador que se interrumpió sigue en pausa
+      total = guardadoTemp.total;
+      restante = guardadoTemp.restante;
+      guardadoTemp = null;
+      estado = 'pausado';
+      arrancarTick();
+      claveVista = '';
+      pintar();
+      guardar();
+      return;
+    }
     estado = 'inactivo';
     apagarPantalla();
     guardar();
-    if (emo === 'campanas') set('neutral');
   };
 
   // ---------- Comandos de voz (se revisan ANTES de mandar la frase a la IA) ----------
@@ -467,5 +489,6 @@
   window.temporizador = {
     iniciar: ms => iniciar(ms, false), pausar, reanudar, cancelar: () => cancelar(false),
     agregar: ms => cambiarTiempo(ms), estado: () => estado, quedan, duracionDe, manejar,
+    sonar: info => sonarAlarma(info), detener: () => detenerAlarma(), normalizar, numerosACifras, decir,
   };
 }
