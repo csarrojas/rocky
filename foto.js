@@ -10,9 +10,9 @@
   const BEEP_CUENTA = true;           // un pitidito suave con cada número
   const VOLUMEN_OBTURADOR = 0.6;      // volumen del "clic" de la foto (0 a 1)
   const FILTRO_BONITO = true;         // true = la foto sale con filtro embellecedor
-  const INTENSIDAD_FILTRO = 0.6;      // 0 = casi nada ... 1 = muy marcado
+  const INTENSIDAD_FILTRO = 0.85;     // 0 = casi nada ... 1 = muy marcado (efecto tipo "cámara de belleza")
   const GUARDAR_AUTOMATICO = true;    // true = la foto se descarga sola al tomarla
-  const PREVISTA_MS = 7000;           // cuánto tiempo se ve la foto después de tomarla
+  const PREVISTA_MS = 9000;           // cuánto tiempo se ve la foto después de tomarla
   const SOLO_SI_ATENTO = false;       // true = solo obedece después de decir "Hola"
 
   const hablarSi = (t, d) => { if (typeof hablar === 'function') hablar(t, d); else if (d) d(); };
@@ -78,10 +78,13 @@
 
     /* Vista de la foto recién tomada (esquina inferior izquierda) */
     #fotoVista{position:fixed;z-index:30;left:3vmin;bottom:calc(3vmin + env(safe-area-inset-bottom,0px));
-      width:max(34vmin,140px);box-sizing:border-box;padding:1.6vmin 1.6vmin 0;background:#f4f7fa;border-radius:1vmin;
+      width:max(46vmin,180px);box-sizing:border-box;padding:1.6vmin 1.6vmin 0;background:#f4f7fa;border-radius:1vmin;
       box-shadow:0 1vmin 4vmin rgba(0,0,0,.6);rotate:-4deg;opacity:0;translate:0 6vmin;scale:.85;pointer-events:none;
       transition:opacity .35s,translate .5s cubic-bezier(.3,1.4,.5,1),scale .5s cubic-bezier(.3,1.4,.5,1)}
     #fotoVista.on{opacity:1;translate:0 0;scale:1;pointer-events:auto}
+    #fotoVista .marco{position:relative}
+    #fotoVista .etq{position:absolute;left:1vmin;top:1vmin;padding:.4vmin 1.4vmin;border-radius:999px;background:rgba(10,20,30,.72);
+      color:#fff;font:600 max(10px,2vmin) system-ui,sans-serif;pointer-events:none}
     #fotoVista img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#000;border-radius:.4vmin}
     #fotoVista .btns{display:flex;flex-wrap:wrap;gap:1vmin;justify-content:center;padding:1.2vmin 0 1.4vmin}
     #fotoVista button{font:600 max(11px,2.2vmin) system-ui,sans-serif;color:#0b1624;background:#dbe7f0;border:0;
@@ -144,9 +147,10 @@
 
   const vista = document.createElement('div');
   vista.id = 'fotoVista';
-  vista.innerHTML = '<img alt="Foto tomada"><div class="btns"></div>';
+  vista.innerHTML = '<div class="marco"><img alt="Foto tomada"><span class="etq"></span></div><div class="btns"></div>';
   document.body.appendChild(vista);
   const vistaImg = vista.querySelector('img');
+  const vistaEtq = vista.querySelector('.etq');
   const vistaBtns = vista.querySelector('.btns');
 
   // Video oculto: de aquí se toma la imagen de la cámara
@@ -230,7 +234,7 @@
 
   // ---------- Cámara ----------
   let fotoActiva = false, fase = '', ficha = 0, stream = null;
-  let raf = 0, tVista = null, urlFoto = null;
+  let raf = 0, tVista = null, urlFoto = null, urlOrig = null, verOriginal = false;
 
   const abrirCamara = async function(mio){
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw crearError('SinApi');
@@ -266,8 +270,8 @@
   const aBlob = cv => new Promise(r => cv.toBlob(r, 'image/jpeg', 0.92));
 
   // ---------- Filtro embellecedor ----------
-  // Suaviza la piel sin borrar los detalles (ojos, labios, pelo), da un tono cálido y luminoso,
-  // un poquito más de color, un brillo suave y un viñeteado muy leve.
+  // Estilo "cámara de belleza": piel muy suave (sin borrar ojos, labios ni pelo), mucha más luz,
+  // tono cálido y rosado, color vivo, brillo difuso ("glow") y detalles de ojos/labios más nítidos.
   const rampa = (x, a, b) => (x <= a ? 0 : x >= b ? 1 : (x - a) / (b - a));
 
   const desenfocar = function(cv, k){            // desenfoque rápido: reduce y vuelve a ampliar
@@ -295,32 +299,51 @@
 
   const embellecer = function(cv, fuerza = INTENSIDAD_FILTRO){
     const w = cv.width, h = cv.height, ctx = cv.getContext('2d');
-    const suave = desenfocar(cv, 1 / 6);
+    const f = Math.max(0, Math.min(1, fuerza));
+    const suave = desenfocar(cv, 1 / 7);          // para alisar la piel
+    const brillo = desenfocar(cv, 1 / 12);        // para el brillo difuso
     const A = ctx.getImageData(0, 0, w, h), a = A.data;
     const b = suave.getContext('2d').getImageData(0, 0, w, h).data;
-    const f = Math.max(0, Math.min(1, fuerza));
-    const suav = 0.8 * f;                         // cuánto se suaviza la piel
-    const sat = 1 + 0.14 * f;                     // color
-    const luz = 0.07 * f;                         // luminosidad
+
+    // curva de luz: levanta los tonos medios y un poco el contraste (tabla para ir rápido)
+    const expo = 1 - 0.30 * f, cont = 1 + 0.07 * f;
+    const luzT = new Float32Array(256);
+    for (let v = 0; v < 256; v++) {
+      const c = v + (255 * Math.pow(v / 255, expo) - v) * rampa(v, 18, 120);   // los negros (pupilas, cejas) no se lavan
+      luzT[v] = Math.max(0, Math.min(255, (c - 128) * cont + 128 + 6 * f * rampa(v, 10, 90)));
+    }
+    const sat = 1 + 0.22 * f;
+    const mezcla = 0.94 * f;                      // cuánto se alisa la piel
+
     for (let i = 0; i < a.length; i += 4) {
-      let r = a[i], g = a[i + 1], bl = a[i + 2];
+      const r0 = a[i], g0 = a[i + 1], b0 = a[i + 2];
       const br = b[i], bg = b[i + 1], bb = b[i + 2];
-      // ¿es piel? (rango de color típico en YCbCr, con bordes suaves)
-      const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * bl;
-      const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * bl;
-      const piel = rampa(cb, 70, 82) * (1 - rampa(cb, 122, 134)) * rampa(cr, 128, 138) * (1 - rampa(cr, 168, 180));
-      // ¿hay un borde? (mucha diferencia con la versión suave: se conserva el detalle)
-      const dif = (Math.abs(r - br) + Math.abs(g - bg) + Math.abs(bl - bb)) / 3;
-      const peso = suav * (0.3 + 0.7 * piel) * (1 - rampa(dif, 9, 38));
-      r += (br - r) * peso;
-      g += (bg - g) * peso;
-      bl += (bb - bl) * peso;
-      // luz, calidez y color
-      r += (255 - r) * luz + 5 * f;
-      g += (255 - g) * luz + 1.5 * f;
-      bl += (255 - bl) * luz - 3 * f;
+      // ¿es piel? (rango amplio de YCbCr, con bordes suaves)
+      const cb = 128 - 0.168736 * r0 - 0.331264 * g0 + 0.5 * b0;
+      const cr = 128 + 0.5 * r0 - 0.418688 * g0 - 0.081312 * b0;
+      const piel = rampa(cb, 66, 82) * (1 - rampa(cb, 124, 138)) * rampa(cr, 126, 138) * (1 - rampa(cr, 172, 186));
+      // ¿hay un borde? (ojos, cejas, labios, pelo: se conserva y hasta se realza)
+      const dif = (Math.abs(r0 - br) + Math.abs(g0 - bg) + Math.abs(b0 - bb)) / 3;
+      const plano = 1 - rampa(dif, 12, 46);
+      const peso = mezcla * (0.45 + 0.55 * piel) * plano;
+      let r = r0 + (br - r0) * peso;
+      let g = g0 + (bg - g0) * peso;
+      let bl = b0 + (bb - b0) * peso;
+      const nitidez = 0.45 * f * rampa(dif, 22, 60);        // detalles más nítidos en los bordes
+      r += (r0 - br) * nitidez;
+      g += (g0 - bg) * nitidez;
+      bl += (b0 - bb) * nitidez;
+      // luz
+      r = luzT[r < 0 ? 0 : r > 255 ? 255 : r | 0];
+      g = luzT[g < 0 ? 0 : g > 255 ? 255 : g | 0];
+      bl = luzT[bl < 0 ? 0 : bl > 255 ? 255 : bl | 0];
+      // piel más luminosa y rosada, tono cálido general y color vivo
+      const extra = 12 * piel * f;
+      r += extra + 7 * f + 7 * piel * f;
+      g += extra * 0.8 + 2 * f;
+      bl += extra * 0.6 - 4 * f;
       const gris = 0.299 * r + 0.587 * g + 0.114 * bl;
-      r = gris + (r - gris) * sat + 4 * piel * f;     // rubor suave en la piel
+      r = gris + (r - gris) * sat;
       g = gris + (g - gris) * sat;
       bl = gris + (bl - gris) * sat;
       a[i] = r < 0 ? 0 : r > 255 ? 255 : r;
@@ -328,15 +351,15 @@
       a[i + 2] = bl < 0 ? 0 : bl > 255 ? 255 : bl;
     }
     ctx.putImageData(A, 0, 0);
-    // brillo suave ("glow") y viñeteado leve
+    // brillo difuso tipo "ensueño" y viñeteado leve
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
-    ctx.globalAlpha = 0.16 * f;
-    ctx.drawImage(suave, 0, 0);
+    ctx.globalAlpha = 0.26 * f;
+    ctx.drawImage(brillo, 0, 0);
     ctx.restore();
-    const gr = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.45, w / 2, h / 2, Math.max(w, h) * 0.75);
+    const gr = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.42, w / 2, h / 2, Math.max(w, h) * 0.75);
     gr.addColorStop(0, 'rgba(0,0,0,0)');
-    gr.addColorStop(1, 'rgba(20,0,10,' + (0.22 * f).toFixed(3) + ')');
+    gr.addColorStop(1, 'rgba(40,0,20,' + (0.26 * f).toFixed(3) + ')');
     ctx.fillStyle = gr;
     ctx.fillRect(0, 0, w, h);
     return cv;
@@ -473,15 +496,19 @@
   const cerrarVista = function(){
     clearTimeout(tVista);
     vista.classList.remove('on');
-    const u = urlFoto;
-    urlFoto = null;
-    if (u) setTimeout(() => URL.revokeObjectURL(u), 600);
+    const u = [urlFoto, urlOrig];
+    urlFoto = urlOrig = null;
+    setTimeout(() => u.forEach(x => { if (x) URL.revokeObjectURL(x); }), 600);
   };
 
   const mostrarVista = function(blob, nombre, original){
     cerrarVista();
     urlFoto = URL.createObjectURL(blob);
+    urlOrig = original ? URL.createObjectURL(original) : null;
+    verOriginal = false;
     vistaImg.src = urlFoto;
+    vistaEtq.textContent = original ? '✨ Con filtro · toca para comparar' : '';
+    vistaEtq.style.display = original ? '' : 'none';
     vistaBtns.innerHTML = '';
     const boton = (texto, alClic) => {
       const b = document.createElement('button');
@@ -499,6 +526,12 @@
     vista.classList.add('on');
     tVista = setTimeout(cerrarVista, PREVISTA_MS);
   };
+  vistaImg.addEventListener('click', () => {      // tocar la foto: alterna entre con filtro y original
+    if (!urlOrig) return;
+    verOriginal = !verOriginal;
+    vistaImg.src = verOriginal ? urlOrig : urlFoto;
+    vistaEtq.textContent = verOriginal ? 'Original · toca para comparar' : '✨ Con filtro · toca para comparar';
+  });
   vista.addEventListener('click', e => {      // tocar la vista no cuenta como tocar la pantalla
     e.stopPropagation();
     if (vista.classList.contains('on')) { clearTimeout(tVista); tVista = setTimeout(cerrarVista, PREVISTA_MS); }
