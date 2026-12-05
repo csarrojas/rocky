@@ -202,51 +202,57 @@
   // ---- FIN LÓGICA ----
 
   // ---------- Estilos ----------
+  // Letra redondeada y amable (si no hay internet usa la redondeada del propio teléfono)
+  const fuente = document.createElement('link');
+  fuente.rel = 'stylesheet';
+  fuente.href = 'https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&display=swap';
+  document.head.appendChild(fuente);
+
   const estilo = document.createElement('style');
   estilo.textContent = `
     /* Los ojos se desvanecen al aparecer el calendario y vuelven despacio al cerrarlo */
     #face{transition:opacity .8s ease .3s}
     body.con-cal #face{opacity:0;transition:opacity .8s ease}
 
-    #cal{position:fixed;inset:0;z-index:12;background:var(--bg);color:#d8f3ff;font-family:system-ui,sans-serif;
-      display:flex;flex-direction:column;opacity:0;visibility:hidden;
-      transition:opacity .6s ease,visibility 0s linear .6s;
-      padding:calc(2.4vmin + env(safe-area-inset-top,0px)) calc(3vmin + env(safe-area-inset-right,0px))
-              calc(2.4vmin + env(safe-area-inset-bottom,0px)) calc(3vmin + env(safe-area-inset-left,0px))}
+    #cal{position:fixed;inset:0;z-index:12;display:flex;align-items:center;justify-content:center;
+      --c:min(12vw,10vmin);                                   /* tamaño de cada día */
+      background:radial-gradient(120% 90% at 50% 0%,#2a2358 0%,#17204a 55%,#0d1633 100%);
+      color:#f4eeff;font-family:"Nunito","SF Pro Rounded","Arial Rounded MT Bold",ui-rounded,"Segoe UI",system-ui,sans-serif;
+      opacity:0;visibility:hidden;transition:opacity .6s ease,visibility 0s linear .6s;
+      padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
     body.con-cal #cal{opacity:1;visibility:visible;transition:opacity .9s ease .5s,visibility 0s}
 
-    #cal .cab{display:flex;align-items:center;gap:2vmin}
-    #cal .tit{flex:1;font-size:8vmin;line-height:1.1;font-weight:300;letter-spacing:.03em;color:var(--eye)}
-    #cal .tit b{font-weight:600;color:#a6f5b1;margin-left:.25em}
-    #cal .nav{width:max(9vmin,40px);height:max(9vmin,40px);border-radius:50%;border:1px solid #1d3a52;background:#0b1624;
-      color:var(--eye);font:600 5vmin/1 system-ui,sans-serif;padding:0;display:flex;align-items:center;justify-content:center}
-    #cal .nav:active{background:#12304a}
+    #cal .tarjeta{display:flex;flex-direction:column;align-items:center;gap:calc(var(--c) * .22);
+      padding:calc(var(--c) * .5) calc(var(--c) * .45);border-radius:calc(var(--c) * .9);
+      background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);
+      box-shadow:0 2vmin 6vmin rgba(0,0,0,.35)}
 
-    #cal .cuerpo{flex:1;min-height:0;margin-top:1.8vmin;display:flex;flex-direction:column;gap:2vmin}
-    #cal .grilla{flex:0 1 auto;min-height:0;min-width:0;display:flex;flex-direction:column;gap:.8vmin}
-    #cal .sem,#cal .dias{display:grid;grid-template-columns:repeat(7,1fr);gap:.8vmin}
-    #cal .sem div{text-align:center;font-size:3vmin;font-weight:600;color:#7fa6b9;letter-spacing:.04em}
-    #cal .sem .dom{color:#ff9aa8}
-    #cal .dias{flex:0 1 auto;min-height:0;grid-auto-rows:minmax(0,14vmin);align-content:start}
+    #cal .cab{width:100%;display:flex;align-items:center;justify-content:space-between;gap:calc(var(--c) * .3)}
+    #cal .tit{flex:1;text-align:center;font-size:calc(var(--c) * .72);font-weight:800;line-height:1.1;color:#ffd9a8;letter-spacing:.01em}
+    #cal .tit b{font-weight:700;color:#9ff0d4;margin-left:.2em}
+    #cal .nav{width:calc(var(--c) * .8);height:calc(var(--c) * .8);min-width:36px;min-height:36px;border-radius:50%;border:0;
+      background:rgba(255,255,255,.14);color:#ffe9cc;font-size:calc(var(--c) * .5);font-weight:800;line-height:1;font-family:inherit;padding:0;
+      display:flex;align-items:center;justify-content:center}
+    #cal .nav:active{background:rgba(255,255,255,.28)}
+    #cal .cerrar{position:absolute;top:calc(2vmin + env(safe-area-inset-top,0px));right:calc(2.4vmin + env(safe-area-inset-right,0px));
+      width:max(8vmin,38px);height:max(8vmin,38px);border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#f4eeff;
+      font-size:4.4vmin;font-weight:700;line-height:1;font-family:inherit;padding:0;display:flex;align-items:center;justify-content:center}
+    #cal .cerrar:active{background:rgba(255,255,255,.26)}
 
-    #cal .d{display:flex;align-items:center;justify-content:center;border-radius:22%;border:2px solid transparent;
-      font-size:6vmin;font-weight:500;color:#d8f3ff;font-variant-numeric:tabular-nums}
-    #cal .d.dom{color:#ff9aa8}
-    #cal .d.fer{background:rgba(255,209,102,.18);border-color:#ffd166;color:#ffd166;font-weight:700}
-    #cal .d.ext{border:2px dashed #7dffe0;color:#7dffe0}
-    #cal .d.hoy{box-shadow:0 0 0 .5vmin var(--eye) inset;font-weight:700}
+    #cal .sem,#cal .dias{display:grid;grid-template-columns:repeat(7,var(--c));gap:calc(var(--c) * .1)}
+    #cal .sem div{text-align:center;font-size:calc(var(--c) * .34);font-weight:800;color:#c9c2ff;letter-spacing:.03em}
+    #cal .sem .dom{color:#ff9fb2}
+    #cal .dias{grid-auto-rows:var(--c)}
 
-    #cal .ley{display:flex;flex-direction:column;gap:1vmin;font-size:3.5vmin;line-height:1.25;color:#ffd166;min-width:0}
-    #cal .ley .rot{font-size:2.6vmin;letter-spacing:.14em;color:#7fa6b9;font-weight:600}
-    #cal .ley .vacio{color:#7fa6b9}
-    #cal .ley .ext{color:#7dffe0}
-    #cal .ley b{font-weight:700}
-
-    @media (orientation:landscape){
-      #cal .cuerpo{flex-direction:row;gap:3vmin}
-      #cal .grilla{flex:1}
-      #cal .ley{flex:0 0 30%;overflow:hidden}
-    }
+    #cal .d{display:flex;align-items:center;justify-content:center;border-radius:50%;
+      font-size:calc(var(--c) * .46);font-weight:700;color:#f4eeff;font-variant-numeric:tabular-nums}
+    #cal .d.dom{color:#ff9fb2}
+    #cal .d.fer{background:linear-gradient(145deg,#ffd37a,#ffab5e);color:#4a2a00;font-weight:800;
+      box-shadow:0 .6vmin 1.6vmin rgba(255,171,94,.35)}
+    #cal .d.ext{border:2px dashed #9ff0d4;color:#9ff0d4}
+    #cal .d.hoy{box-shadow:0 0 0 calc(var(--c) * .07) #9ff0d4 inset}
+    @media (orientation:portrait){#cal{--c:11vw}}
+    #cal .d.hoy.fer{box-shadow:0 0 0 calc(var(--c) * .07) #9ff0d4 inset,0 .6vmin 1.6vmin rgba(255,171,94,.35)}
   `;
   document.head.appendChild(estilo);
 
@@ -254,17 +260,18 @@
   const cal = document.createElement('div');
   cal.id = 'cal';
   cal.innerHTML =
-    '<div class="cab">' +
-      '<button class="nav" data-n="-1" aria-label="Mes anterior">‹</button>' +
-      '<div class="tit"></div>' +
-      '<button class="nav" data-n="1" aria-label="Mes siguiente">›</button>' +
-      '<button class="nav" data-n="x" aria-label="Cerrar">✕</button>' +
-    '</div>' +
-    '<div class="cuerpo"><div class="grilla"></div><div class="ley"></div></div>';
+    '<button class="cerrar" data-n="x" aria-label="Cerrar">✕</button>' +
+    '<div class="tarjeta">' +
+      '<div class="cab">' +
+        '<button class="nav" data-n="-1" aria-label="Mes anterior">‹</button>' +
+        '<div class="tit"></div>' +
+        '<button class="nav" data-n="1" aria-label="Mes siguiente">›</button>' +
+      '</div>' +
+      '<div class="grilla"></div>' +
+    '</div>';
   document.body.appendChild(cal);
   const titEl = cal.querySelector('.tit');
   const grillaEl = cal.querySelector('.grilla');
-  const leyEl = cal.querySelector('.ley');
 
   let vis = null, abierto = false, pendiente = null, cierraTimer = null;
 
@@ -291,18 +298,6 @@
       html += '<div class="' + c.join(' ') + '">' + d + '</div>';
     }
     grillaEl.innerHTML = html + '</div>';
-
-    let ley = '<div class="rot">FERIADOS · ' + PAIS_ACTUAL.nombre.toUpperCase() + '</div>';
-    if (a < PAIS_ACTUAL.desde && !fer.length) {
-      ley += '<div class="vacio">Sin datos de feriados antes de ' + PAIS_ACTUAL.desde + '</div>';
-    } else if (!fer.length) {
-      ley += '<div class="vacio">Sin feriados este mes</div>';
-    } else {
-      fer.forEach(f => {
-        ley += '<div' + (f.extra ? ' class="ext"' : '') + '><b>' + DIAS_CORTOS[(inicio + f.d - 1) % 7] + ' ' + f.d + '</b> · ' + f.n + '</div>';
-      });
-    }
-    leyEl.innerHTML = ley;
   };
 
   // ---------- Abrir y cerrar ----------
