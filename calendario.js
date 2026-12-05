@@ -250,6 +250,12 @@
     #cal .d.fer{background:linear-gradient(145deg,#ffd37a,#ffab5e);color:#4a2a00;font-weight:800;
       box-shadow:0 .6vmin 1.6vmin rgba(255,171,94,.35)}
     #cal .d.ext{border:2px dashed #9ff0d4;color:#9ff0d4}
+    /* Feriados del mes, en letra pequeña al pie (no ensanchan la tarjeta) */
+    #cal .ley{width:0;min-width:100%;display:flex;flex-direction:column;gap:calc(var(--c) * .06);text-align:center;
+      font-size:calc(var(--c) * .27);line-height:1.25;font-weight:600;color:#ffd9a8}
+    #cal .ley .vacio{color:#a9a4d6}
+    #cal .ley .ext{color:#9ff0d4}
+    #cal .ley b{font-weight:800}
     #cal .d.hoy{box-shadow:0 0 0 calc(var(--c) * .07) #9ff0d4 inset}
     @media (orientation:portrait){#cal{--c:11vw}}
     #cal .d.hoy.fer{box-shadow:0 0 0 calc(var(--c) * .07) #9ff0d4 inset,0 .6vmin 1.6vmin rgba(255,171,94,.35)}
@@ -268,10 +274,12 @@
         '<button class="nav" data-n="1" aria-label="Mes siguiente">›</button>' +
       '</div>' +
       '<div class="grilla"></div>' +
+      '<div class="ley"></div>' +
     '</div>';
   document.body.appendChild(cal);
   const titEl = cal.querySelector('.tit');
   const grillaEl = cal.querySelector('.grilla');
+  const leyEl = cal.querySelector('.ley');
 
   let vis = null, abierto = false, pendiente = null, cierraTimer = null;
 
@@ -298,6 +306,16 @@
       html += '<div class="' + c.join(' ') + '">' + d + '</div>';
     }
     grillaEl.innerHTML = html + '</div>';
+
+    let ley = '';
+    if (!fer.length) {
+      ley = '<div class="vacio">' + (a < PAIS_ACTUAL.desde ? 'Sin datos de feriados antes de ' + PAIS_ACTUAL.desde : 'Sin feriados este mes') + '</div>';
+    } else {
+      fer.forEach(f => {
+        ley += '<div' + (f.extra ? ' class="ext"' : '') + '><b>' + DIAS_CORTOS[(inicio + f.d - 1) % 7] + ' ' + f.d + '</b> · ' + f.n + '</div>';
+      });
+    }
+    leyEl.innerHTML = ley;
   };
 
   // ---------- Abrir y cerrar ----------
