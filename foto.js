@@ -1,6 +1,7 @@
 // ===== Tomar foto: un ojo se entrecierra, el otro se vuelve cámara, cuenta 3-2-1 y "clic" =====
 // Se carga al final, DESPUÉS de alarma.js (la última línea de scripts del index.html).
 // Se activa con la voz ("toma una foto", "sácame una selfie"...) o con el botón 📷 de la barra.
+// Por voz también: "toma una foto sin filtro" (foto natural, sin embellecer).
 {
   // ---------- Ajustes (puedes cambiarlos) ----------
   const CAMARA = 'user';              // 'user' = cámara frontal (selfie) | 'environment' = cámara trasera
@@ -8,6 +9,8 @@
   const CUENTA = 3;                   // desde qué número empieza la cuenta regresiva
   const BEEP_CUENTA = true;           // un pitidito suave con cada número
   const VOLUMEN_OBTURADOR = 0.6;      // volumen del "clic" de la foto (0 a 1)
+  const FILTRO_BONITO = true;         // true = la foto sale con filtro embellecedor
+  const INTENSIDAD_FILTRO = 0.6;      // 0 = casi nada ... 1 = muy marcado
   const GUARDAR_AUTOMATICO = true;    // true = la foto se descarga sola al tomarla
   const PREVISTA_MS = 7000;           // cuánto tiempo se ve la foto después de tomarla
   const SOLO_SI_ATENTO = false;       // true = solo obedece después de decir "Hola"
@@ -19,40 +22,56 @@
   // ---------- Estilos ----------
   const estilo = document.createElement('style');
   estilo.textContent = `
-    /* El ojo que apunta se entrecierra, como mirando por el visor */
-    [data-e=foto] .eye{transition:transform .12s,opacity .5s,background .5s,box-shadow .4s,width .35s,height .35s,
-      translate 1s ease-in-out,rotate 1s ease-in-out,border-radius .35s}
+    /* Ojos en modo foto (el movimiento lo hace el código, cuadro a cuadro) */
+    [data-e=foto] .eye{transition:transform .12s,opacity .5s,background .5s,box-shadow .4s,width .35s,height .35s,border-radius .35s}
     [data-e=foto] .eye.guina{--tt:-44%;--bt:50%}
-    #face.f-clic .eye.guina .lid{transition:transform .06s}
+    #face.f-parp .eye.guina .lid{transition:none}
 
     /* El otro ojo se convierte en cámara */
     [data-e=foto] .eye.cam{background:transparent;box-shadow:none;overflow:visible}
     [data-e=foto] .eye.cam .lid{display:none}
     #face[data-e=foto] .eye.cam{--open:1}
     .camara{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;
-      opacity:0;scale:.3;transition:opacity .5s,scale .7s cubic-bezier(.3,1.6,.5,1),rotate 1s ease-in-out}
-    .camara svg{display:block;width:138%;height:auto;flex:none;overflow:visible}
+      opacity:0;scale:.2;transition:opacity .45s,scale .8s cubic-bezier(.3,1.7,.5,1)}
+    .camara svg{display:block;width:146%;height:auto;flex:none;overflow:visible;transform-origin:50% 100%}
     [data-e=foto] .camara{opacity:1;scale:1}
+    [data-e=foto] .camara svg{animation:fRespira 1.9s ease-in-out infinite}
+    @keyframes fRespira{0%,100%{transform:scale(1,1)}50%{transform:scale(1.03,.965)}}
+    .camara.f-salto{animation:fSalto .38s ease-out}
+    @keyframes fSalto{0%{transform:translateY(0) scale(1,1)}30%{transform:translateY(-7%) scale(.95,1.06)}
+      62%{transform:translateY(0) scale(1.06,.93)}100%{transform:none}}
     #face.f-clic .camara{scale:.9;transition:scale .07s}
+    #face.f-clic .f-boton{transform:translateY(4px)}
+    .f-boton{transition:transform .05s}
     .f-cuerpo{fill:var(--eye)}
+    .f-lente{transform-box:fill-box;transform-origin:50% 50%;transition:transform .08s}
+    .camara.cierra .f-lente{transform:scaleY(.07)}
+    .f-dil{transform-box:fill-box;transform-origin:50% 50%;transition:transform .35s}
+    #face.f-rapido .f-dil{transform:scale(1.2)}
+    .f-flash{fill:#04070d;opacity:.28}
+    #face.f-rapido .f-flash{fill:#fff;opacity:1;animation:fFlash .22s steps(1) infinite}
+    @keyframes fFlash{0%{opacity:1}50%{opacity:.25}}
     .f-led{animation:fLed 1s steps(1) infinite;animation-play-state:paused}
     [data-e=foto] .f-led{animation-play-state:running}
     #face.f-rapido .f-led{animation-duration:.22s}
     @keyframes fLed{0%{opacity:1}50%{opacity:.12}}
-    .f-iris{transform-box:fill-box;transform-origin:50% 50%;animation:fEnfoca 2.4s ease-in-out infinite alternate;
-      animation-play-state:paused}
-    [data-e=foto] .f-iris{animation-play-state:running}
-    @keyframes fEnfoca{from{transform:scale(.92)}to{transform:scale(1.06)}}
-    .f-brillo{animation:fBrillo 3s ease-in-out infinite alternate;animation-play-state:paused}
-    [data-e=foto] .f-brillo{animation-play-state:running}
-    @keyframes fBrillo{from{opacity:.6}to{opacity:1}}
+    .f-chispa{transform-box:fill-box;transform-origin:50% 50%;animation:fChispa 1.7s ease-in-out infinite;
+      animation-play-state:paused;opacity:0}
+    [data-e=foto] .f-chispa{animation-play-state:running}
+    @keyframes fChispa{0%,100%{opacity:0;transform:scale(.2) rotate(0)}50%{opacity:1;transform:scale(1) rotate(35deg)}}
 
     /* Cuenta regresiva (debajo de los ojos) */
     #fotoNum{position:fixed;left:0;right:0;top:calc(50% + 19vmin);z-index:7;text-align:center;pointer-events:none;
-      font:800 20vmin/1 system-ui,sans-serif;color:var(--eye);text-shadow:0 0 3vmin var(--eye);opacity:0}
-    #fotoNum.pop{animation:fotoPop 1s ease-out forwards}
-    @keyframes fotoPop{0%{opacity:0;transform:scale(1.7)}22%{opacity:1;transform:scale(1)}
-      80%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.85)}}
+      font:900 20vmin/1 ui-rounded,"Arial Rounded MT Bold","Nunito",system-ui,sans-serif;color:var(--eye);
+      text-shadow:0 0 3vmin var(--eye),0 .8vmin 0 rgba(0,0,0,.35);opacity:0}
+    #fotoNum.pop{animation:fotoPop 1s cubic-bezier(.2,1.5,.4,1) forwards}
+    @keyframes fotoPop{0%{opacity:0;transform:scale(.3) rotate(-12deg)}22%{opacity:1;transform:scale(1.15) rotate(4deg)}
+      34%{transform:scale(.97) rotate(-1deg)}44%{transform:scale(1) rotate(0)}
+      82%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.8)}}
+    #fotoNum::before{content:'';position:absolute;left:50%;top:50%;width:26vmin;height:26vmin;margin:-13vmin 0 0 -13vmin;
+      border:.7vmin solid var(--eye);border-radius:50%;opacity:0}
+    #fotoNum.pop::before{animation:fotoAro 1s ease-out}
+    @keyframes fotoAro{0%{opacity:.8;transform:scale(.5)}100%{opacity:0;transform:scale(1.5)}}
 
     /* Destello blanco al disparar */
     #fotoFlash{position:fixed;inset:0;z-index:60;background:#fff;opacity:0;pointer-events:none}
@@ -64,7 +83,7 @@
       transition:opacity .35s,translate .5s cubic-bezier(.3,1.4,.5,1),scale .5s cubic-bezier(.3,1.4,.5,1)}
     #fotoVista.on{opacity:1;translate:0 0;scale:1;pointer-events:auto}
     #fotoVista img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#000;border-radius:.4vmin}
-    #fotoVista .btns{display:flex;gap:1vmin;justify-content:center;padding:1.2vmin 0 1.4vmin}
+    #fotoVista .btns{display:flex;flex-wrap:wrap;gap:1vmin;justify-content:center;padding:1.2vmin 0 1.4vmin}
     #fotoVista button{font:600 max(11px,2.2vmin) system-ui,sans-serif;color:#0b1624;background:#dbe7f0;border:0;
       border-radius:999px;padding:.8vmin 1.8vmin}
     #fotoVista button:active{background:#b9d2e3}
@@ -77,24 +96,43 @@
   ojoCam.classList.add('cam');
   ojoGuina.classList.add('guina');
 
-  const CAMARA_SVG = '<svg viewBox="0 0 120 100">' +
-    '<defs><radialGradient id="fotoVidrio" cx="42%" cy="38%" r="70%"><stop offset="0" stop-color="#3aa6c8"/>' +
-    '<stop offset=".45" stop-color="#0f3550"/><stop offset="1" stop-color="#04070d"/></radialGradient></defs>' +
-    '<path class="f-cuerpo" d="M36 22 L44 9 Q46 6 50 6 L70 6 Q74 6 76 9 L84 22 Z"/>' +
-    '<rect class="f-cuerpo" x="4" y="18" width="112" height="76" rx="15"/>' +
-    '<rect x="92" y="9" width="15" height="9" rx="3.5" fill="#04070d" opacity=".4"/>' +
-    '<rect x="13" y="26" width="20" height="9" rx="3" fill="#04070d" opacity=".28"/>' +
-    '<circle class="f-led" cx="102" cy="34" r="4.6" fill="#ff4d4d"/>' +
-    '<circle cx="60" cy="58" r="33" fill="#04070d"/>' +
-    '<circle cx="60" cy="58" r="28" fill="#0e2536" stroke="#2b536d" stroke-width="2"/>' +
-    '<g class="f-iris"><circle cx="60" cy="58" r="20" fill="url(#fotoVidrio)"/>' +
-    '<circle cx="60" cy="58" r="11" fill="#04070d" opacity=".75"/></g>' +
-    '<g class="f-brillo"><ellipse cx="50" cy="48" rx="6.5" ry="4" fill="#fff" opacity=".85" transform="rotate(-35 50 48)"/>' +
-    '<circle cx="70" cy="68" r="2.6" fill="#fff" opacity=".6"/></g></svg>';
+  // Cámara redondita y simpática: el lente es un ojo (con pupila, brillos y parpadeo), mejillas y chispitas
+  const estrella = (x, y, e, retraso) =>
+    '<path class="f-chispa" style="animation-delay:' + retraso + 's" transform="translate(' + x + ' ' + y + ') scale(' + e + ')" ' +
+    'd="M0-7 L2-2 L7 0 L2 2 L0 7 L-2 2 L-7 0 L-2-2Z" fill="#fff"/>';
+  const CAMARA_SVG = '<svg viewBox="0 0 140 120">' +
+    '<defs>' +
+    '<radialGradient id="fotoVidrio" cx="50%" cy="62%" r="62%"><stop offset="0" stop-color="#9af3ff"/>' +
+    '<stop offset=".5" stop-color="#2e9bc4"/><stop offset="1" stop-color="#0c3350"/></radialGradient>' +
+    '<linearGradient id="fotoAro" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b7a95"/>' +
+    '<stop offset="1" stop-color="#10283a"/></linearGradient>' +
+    '</defs>' +
+    '<rect class="f-cuerpo" x="20" y="4" width="46" height="30" rx="11"/>' +                       // visor
+    '<rect x="96" y="12" width="30" height="10" rx="5" fill="#04070d" opacity=".3"/>' +             // base del botón
+    '<rect class="f-boton" x="102" y="5" width="18" height="12" rx="6" fill="#ff7aa8"/>' +          // botón rosa
+    '<rect class="f-cuerpo" x="4" y="20" width="132" height="96" rx="32"/>' +                       // cuerpo
+    '<path d="M4 86 H136 Q136 116 104 116 H36 Q4 116 4 86Z" fill="#04070d" opacity=".12"/>' +      // sombra inferior
+    '<path d="M22 40 Q70 25 118 40" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".5"/>' +
+    '<rect class="f-flash" x="76" y="27" width="20" height="10" rx="5"/>' +                         // flash
+    '<circle class="f-led" cx="126" cy="38" r="4.2" fill="#ff4d4d"/>' +
+    '<ellipse cx="19" cy="94" rx="9.5" ry="6" fill="#ff7fa6" opacity=".65"/>' +                     // mejillas
+    '<ellipse cx="121" cy="94" rx="9.5" ry="6" fill="#ff7fa6" opacity=".65"/>' +
+    '<g class="f-lente">' +
+    '<circle cx="70" cy="70" r="38" fill="#0a1a28"/>' +
+    '<circle cx="70" cy="70" r="34" fill="url(#fotoAro)"/>' +
+    '<circle cx="70" cy="70" r="28" fill="url(#fotoVidrio)"/>' +
+    '<g class="f-pupila"><g class="f-dil">' +
+    '<circle cx="70" cy="70" r="14.5" fill="#04070d"/>' +
+    '<circle cx="64.5" cy="63.5" r="6" fill="#fff"/>' +                                              // brillo grande
+    '<circle cx="76.5" cy="76" r="2.8" fill="#fff" opacity=".85"/>' +                                // brillo chico
+    '</g></g></g>' +
+    estrella(134, 12, 1, 0) + estrella(4, 34, .8, .6) + estrella(132, 108, .7, 1.1) +
+    '</svg>';
   const camaraEl = document.createElement('i');
   camaraEl.className = 'camara';
   camaraEl.innerHTML = CAMARA_SVG;
   ojoCam.insertBefore(camaraEl, ojoCam.firstChild);
+  const pupilaEl = camaraEl.querySelector('.f-pupila');
 
   const numEl = document.createElement('div');
   numEl.id = 'fotoNum';
@@ -192,7 +230,7 @@
 
   // ---------- Cámara ----------
   let fotoActiva = false, fase = '', ficha = 0, stream = null;
-  let tVida = null, tVista = null, urlFoto = null;
+  let raf = 0, tVista = null, urlFoto = null;
 
   const abrirCamara = async function(mio){
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw crearError('SinApi');
@@ -215,30 +253,153 @@
     video.srcObject = null;
   };
 
-  // Toma la imagen en este mismo instante y la devuelve como archivo JPG
+  // Toma la imagen en este mismo instante (devuelve un canvas, o null si no hay imagen)
   const capturar = function(){
     const w = video.videoWidth, h = video.videoHeight;
-    if (!w || !h) return Promise.resolve(null);
+    if (!w || !h) return null;
     const cv = document.createElement('canvas');
     cv.width = w;
     cv.height = h;
     cv.getContext('2d').drawImage(video, 0, 0, w, h);
-    return new Promise(r => cv.toBlob(r, 'image/jpeg', 0.92));
+    return cv;
+  };
+  const aBlob = cv => new Promise(r => cv.toBlob(r, 'image/jpeg', 0.92));
+
+  // ---------- Filtro embellecedor ----------
+  // Suaviza la piel sin borrar los detalles (ojos, labios, pelo), da un tono cálido y luminoso,
+  // un poquito más de color, un brillo suave y un viñeteado muy leve.
+  const rampa = (x, a, b) => (x <= a ? 0 : x >= b ? 1 : (x - a) / (b - a));
+
+  const desenfocar = function(cv, k){            // desenfoque rápido: reduce y vuelve a ampliar
+    let w = cv.width, h = cv.height, src = cv;
+    const objetivo = Math.max(8, Math.round(cv.width * k));
+    while (w > objetivo) {
+      const nw = Math.max(objetivo, Math.round(w / 2));
+      const nh = Math.max(1, Math.round(h * nw / w));
+      const c = document.createElement('canvas');
+      c.width = nw;
+      c.height = nh;
+      const x = c.getContext('2d');
+      x.imageSmoothingQuality = 'high';
+      x.drawImage(src, 0, 0, nw, nh);
+      src = c; w = nw; h = nh;
+    }
+    const out = document.createElement('canvas');
+    out.width = cv.width;
+    out.height = cv.height;
+    const o = out.getContext('2d');
+    o.imageSmoothingQuality = 'high';
+    o.drawImage(src, 0, 0, out.width, out.height);
+    return out;
   };
 
-  // ---------- Efectos visuales ----------
-  // Los ojos nunca se quedan quietos: pequeños movimientos al azar, como una cámara en la mano
-  const vida = function(){
-    clearTimeout(tVida);
+  const embellecer = function(cv, fuerza = INTENSIDAD_FILTRO){
+    const w = cv.width, h = cv.height, ctx = cv.getContext('2d');
+    const suave = desenfocar(cv, 1 / 6);
+    const A = ctx.getImageData(0, 0, w, h), a = A.data;
+    const b = suave.getContext('2d').getImageData(0, 0, w, h).data;
+    const f = Math.max(0, Math.min(1, fuerza));
+    const suav = 0.8 * f;                         // cuánto se suaviza la piel
+    const sat = 1 + 0.14 * f;                     // color
+    const luz = 0.07 * f;                         // luminosidad
+    for (let i = 0; i < a.length; i += 4) {
+      let r = a[i], g = a[i + 1], bl = a[i + 2];
+      const br = b[i], bg = b[i + 1], bb = b[i + 2];
+      // ¿es piel? (rango de color típico en YCbCr, con bordes suaves)
+      const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * bl;
+      const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * bl;
+      const piel = rampa(cb, 70, 82) * (1 - rampa(cb, 122, 134)) * rampa(cr, 128, 138) * (1 - rampa(cr, 168, 180));
+      // ¿hay un borde? (mucha diferencia con la versión suave: se conserva el detalle)
+      const dif = (Math.abs(r - br) + Math.abs(g - bg) + Math.abs(bl - bb)) / 3;
+      const peso = suav * (0.3 + 0.7 * piel) * (1 - rampa(dif, 9, 38));
+      r += (br - r) * peso;
+      g += (bg - g) * peso;
+      bl += (bb - bl) * peso;
+      // luz, calidez y color
+      r += (255 - r) * luz + 5 * f;
+      g += (255 - g) * luz + 1.5 * f;
+      bl += (255 - bl) * luz - 3 * f;
+      const gris = 0.299 * r + 0.587 * g + 0.114 * bl;
+      r = gris + (r - gris) * sat + 4 * piel * f;     // rubor suave en la piel
+      g = gris + (g - gris) * sat;
+      bl = gris + (bl - gris) * sat;
+      a[i] = r < 0 ? 0 : r > 255 ? 255 : r;
+      a[i + 1] = g < 0 ? 0 : g > 255 ? 255 : g;
+      a[i + 2] = bl < 0 ? 0 : bl > 255 ? 255 : bl;
+    }
+    ctx.putImageData(A, 0, 0);
+    // brillo suave ("glow") y viñeteado leve
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.globalAlpha = 0.16 * f;
+    ctx.drawImage(suave, 0, 0);
+    ctx.restore();
+    const gr = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.45, w / 2, h / 2, Math.max(w, h) * 0.75);
+    gr.addColorStop(0, 'rgba(0,0,0,0)');
+    gr.addColorStop(1, 'rgba(20,0,10,' + (0.22 * f).toFixed(3) + ')');
+    ctx.fillStyle = gr;
+    ctx.fillRect(0, 0, w, h);
+    return cv;
+  };
+
+  // ---------- Vida: los ojos nunca se quedan quietos ----------
+  // Cada ojo "salta" de vez en cuando a un nuevo punto (como los ojos de verdad), tiembla muy poquito,
+  // respira, y el lente de la cámara mira alrededor y parpadea.
+  const nuevoEstado = () => ({
+    cam: { x: 0, y: 0, tx: 0, ty: 0, sig: 0 }, gui: { x: 0, y: 0, tx: 0, ty: 0, sig: 0 },
+    pup: { x: 0, y: 0, tx: 0, ty: 0, sig: 0 }, fuerza: 0, cierre: 0, aprieta: 0, sigParp: 0, inicio: 0,
+  });
+  let est = nuevoEstado();
+
+  const resorte = function(o, ms, amp, min, rango, k){
+    if (ms > o.sig) {
+      o.tx = (Math.random() * 2 - 1) * amp;
+      o.ty = (Math.random() * 2 - 1) * amp * 0.8;
+      o.sig = ms + min + Math.random() * rango;
+    }
+    o.x += (o.tx - o.x) * k;
+    o.y += (o.ty - o.y) * k;
+  };
+
+  const vida = function(ms){
     if (!fotoActiva) return;
-    const r = a => (Math.random() * 2 - 1) * a;
-    ojoCam.style.translate = r(0.9).toFixed(2) + 'vmin ' + r(0.7).toFixed(2) + 'vmin';
-    camaraEl.style.rotate = r(1.6).toFixed(2) + 'deg';
-    ojoGuina.style.translate = r(0.7).toFixed(2) + 'vmin ' + r(0.6).toFixed(2) + 'vmin';
-    ojoGuina.style.rotate = r(2).toFixed(2) + 'deg';
-    ojoGuina.style.setProperty('--tt', (-44 + r(3)).toFixed(1) + '%');   // el párpado ajusta, como enfocando
-    ojoGuina.style.setProperty('--bt', (50 + r(3)).toFixed(1) + '%');
-    tVida = setTimeout(vida, 500 + Math.random() * 700);
+    if (!est.inicio) { est.inicio = ms; est.sigParp = ms + 1500; }
+    const t = ms / 1000, n = v => v.toFixed(2);
+    resorte(est.cam, ms, 1.1, 700, 1100, 0.09);
+    resorte(est.gui, ms, 0.9, 800, 1200, 0.08);
+    resorte(est.pup, ms, 4.5, 450, 1300, 0.25);
+
+    // ojo-cámara: se mueve, respira y se inclina como si la sostuvieran
+    ojoCam.style.translate = n(est.cam.x + 0.22 * Math.sin(t * 2.3)) + 'vmin ' + n(est.cam.y + 0.2 * Math.sin(t * 1.9 + 1)) + 'vmin';
+    ojoCam.style.scale = n(1 + 0.012 * Math.sin(t * 1.7));
+    camaraEl.style.rotate = n(1.6 * Math.sin(t * 0.9) + 0.8 * Math.sin(t * 2.1 + 2) + est.cam.x * 0.9) + 'deg';
+    pupilaEl.style.transform = 'translate(' + n(est.pup.x) + 'px,' + n(est.pup.y) + 'px)';
+
+    // ojo que apunta
+    ojoGuina.style.translate = n(est.gui.x + 0.18 * Math.sin(t * 2.1 + 3)) + 'vmin ' + n(est.gui.y + 0.16 * Math.sin(t * 1.7)) + 'vmin';
+    ojoGuina.style.rotate = n(1.4 * Math.sin(t * 1.1 + 0.5) + est.gui.x * 1.2) + 'deg';
+    ojoGuina.style.scale = n(1 + 0.015 * Math.sin(t * 1.4 + 1));
+
+    // el párpado "enfoca": se aprieta más al final de la cuenta, con cada parpadeo de la cámara y al disparar
+    if (ms - est.inicio > 650) {
+      face.classList.add('f-parp');
+      est.fuerza += ((face.classList.contains('f-rapido') ? 4 : 0) - est.fuerza) * 0.08;
+      est.aprieta *= 0.9;
+      est.cierre *= 0.86;
+      const tt = -44 + 2.5 * Math.sin(t * 1.3) - est.fuerza - 5 * est.aprieta;
+      const bt = 50 + 2.5 * Math.sin(t * 1.1 + 1) + est.fuerza + 5 * est.aprieta;
+      ojoGuina.style.setProperty('--tt', n(tt + (-8 - tt) * est.cierre) + '%');
+      ojoGuina.style.setProperty('--bt', n(bt + (14 - bt) * est.cierre) + '%');
+    }
+
+    // el lente de la cámara parpadea (a veces dos veces seguidas)
+    if (ms > est.sigParp && fase !== 'disparo') {
+      camaraEl.classList.add('cierra');
+      est.aprieta = 1;
+      setTimeout(() => camaraEl.classList.remove('cierra'), 110);
+      est.sigParp = ms + (Math.random() < 0.25 ? 260 : 2200 + Math.random() * 2800);
+    }
+    raf = requestAnimationFrame(vida);
   };
 
   const numero = function(n){
@@ -246,6 +407,11 @@
     numEl.classList.remove('pop');
     void numEl.offsetWidth;            // reinicia la animación
     numEl.classList.add('pop');
+    camaraEl.classList.remove('f-salto');   // saltito de la cámara con cada número
+    void camaraEl.offsetWidth;
+    camaraEl.classList.add('f-salto');
+    est.pup.tx = 0; est.pup.ty = 0;          // la pupila mira a la persona
+    est.pup.sig = performance.now() + 1100;
   };
 
   const destello = function(){
@@ -258,34 +424,36 @@
 
   // Al disparar: el ojo que apunta se cierra de golpe y la cámara da un "clic"
   const clic = function(){
-    clearTimeout(tVida);
+    est.cierre = 1;
     face.classList.add('f-clic');
-    ojoGuina.style.setProperty('--tt', '-6%');
-    ojoGuina.style.setProperty('--bt', '12%');
     setTimeout(() => face.classList.remove('f-clic'), 220);
   };
 
   // Deja todo como estaba (menos la cara, que cambia con set)
-  const limpiar = function(){
+  const detener = function(){
     fotoActiva = false;
     fase = '';
-    clearTimeout(tVida);
+    cancelAnimationFrame(raf);
+    est = nuevoEstado();
     detenerCamara();
     [ojoCam, ojoGuina].forEach(o => {
       o.style.translate = '';
       o.style.rotate = '';
+      o.style.scale = '';
       o.style.removeProperty('--tt');
       o.style.removeProperty('--bt');
     });
     camaraEl.style.rotate = '';
-    face.classList.remove('f-clic', 'f-rapido');
+    camaraEl.classList.remove('cierra', 'f-salto');
+    pupilaEl.style.transform = '';
+    face.classList.remove('f-clic', 'f-rapido', 'f-parp');
     numEl.classList.remove('pop');
   };
 
   const abortar = function(volver){
     if (!fotoActiva) return;
     ficha++;
-    limpiar();
+    detener();
     if (volver) set('neutral');
   };
 
@@ -310,7 +478,7 @@
     if (u) setTimeout(() => URL.revokeObjectURL(u), 600);
   };
 
-  const mostrarVista = function(blob, nombre){
+  const mostrarVista = function(blob, nombre, original){
     cerrarVista();
     urlFoto = URL.createObjectURL(blob);
     vistaImg.src = urlFoto;
@@ -323,6 +491,7 @@
     };
     const archivo = new File([blob], nombre, { type: 'image/jpeg' });
     if (!GUARDAR_AUTOMATICO) boton('💾 Guardar', () => descargar(blob, nombre));
+    if (original) boton('🖼 Original', () => descargar(original, nombre.replace('.jpg', '-original.jpg')));
     if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
       boton('📤 Compartir', () => navigator.share({ files: [archivo], title: 'Foto' }).catch(() => {}));
     }
@@ -345,14 +514,15 @@
         : e.name === 'SinApi'
           ? 'La cámara solo funciona con una conexión segura.'
           : 'No pude tomar la foto.';
-    limpiar();
+    detener();
     set('tristeza');
     hablarSi(msg, () => setTimeout(() => { if (emo === 'tristeza') set('neutral'); }, 800));
   };
 
   // ---------- La secuencia completa ----------
-  const tomar = async function(){
+  const tomar = async function(opciones = {}){
     if (fotoActiva) return;
+    const conFiltro = opciones.filtro === undefined ? FILTRO_BONITO : !!opciones.filtro;
     while (typeof busy !== 'undefined' && busy) await wait(250);     // si está despertando, espera
     if (emo === 'dormir') await despertar();
     if (fotoActiva) return;
@@ -367,7 +537,7 @@
     camP.catch(() => {});               // el error se atiende más abajo
     set('foto');
     hablarSi('¡Claro! Sonríe.');
-    vida();
+    raf = requestAnimationFrame(vida);
 
     try {
       await Promise.all([wait(1500), camP]);
@@ -375,34 +545,39 @@
 
       fase = 'cuenta';
       for (let n = CUENTA; n >= 1; n--) {
+        face.classList.toggle('f-rapido', n === 1);                   // flash y lucecita se aceleran al final
         numero(n);
-        face.classList.toggle('f-rapido', n === 1);                   // la lucecita se acelera al final
         if (BEEP_CUENTA) tono(n === 1 ? 1320 : 880, 0.09, 0.2);
         await wait(1000);
         if (mio !== ficha) return;
       }
 
       fase = 'disparo';
-      const pendiente = capturar();                                    // la imagen se toma justo aquí
+      const cv = capturar();                                           // la imagen se toma justo aquí
+      if (!cv) throw crearError('SinImagen');
+      const pOriginal = conFiltro ? aBlob(cv) : null;                  // copia sin filtro
       clic();
       sonidoObturador();
       destello();
       detenerCamara();
-      const blob = await pendiente;
+
+      await wait(60);                                                  // deja pintar el destello antes de procesar
+      if (conFiltro) embellecer(cv);
+      const [blob, original] = await Promise.all([aBlob(cv), pOriginal]);
       if (!blob) throw crearError('SinImagen');
       if (mio !== ficha) return;
 
       const d = new Date();
       const nombre = 'rostro-' + d.getFullYear() + dos(d.getMonth() + 1) + dos(d.getDate()) + '-' +
         dos(d.getHours()) + dos(d.getMinutes()) + dos(d.getSeconds()) + '.jpg';
-      await wait(450);
+      await wait(400);
       if (mio !== ficha) return;
-      mostrarVista(blob, nombre);
+      mostrarVista(blob, nombre, original);
       if (GUARDAR_AUTOMATICO) descargar(blob, nombre);
 
       await wait(500);
       if (mio !== ficha) return;
-      limpiar();                                                       // la cámara vuelve a ser un ojo
+      detener();                                                       // la cámara vuelve a ser un ojo
       set('alegria');
       hablarSi('¡Listo! Quedó genial.', () => setTimeout(() => { if (emo === 'alegria') set('neutral'); }, 600));
     } catch (e) {
@@ -423,6 +598,8 @@
 
   const pideFoto = t => !reNegacion.test(t) && (reAccion.test(t) || reCorto.test(t));
   const pideCancelar = t => /\b(cancela|cancelar|cancelalo|cancelala|detente|detenla|alto|espera|para|parar|basta|no)\b/.test(t);
+  const pideNatural = t => /\b(sin filtro|sin efectos?|sin retoque|natural|al natural)\b/.test(t);
+  const pideBonita = t => /\b(con filtro|embellecida|embellecedor|bonita|linda|guapa|hermosa)\b/.test(t);
 
   const oyoSinFoto = oyo;
   oyo = function(texto){
@@ -432,7 +609,10 @@
         if (pideCancelar(t)) { abortar(true); hablarSi('Está bien, no tomo la foto.'); }
         return;
       }
-      if (pideFoto(t) && (!SOLO_SI_ATENTO || atento)) { tomar(); return; }
+      if (pideFoto(t) && (!SOLO_SI_ATENTO || atento)) {
+        tomar({ filtro: pideNatural(t) ? false : pideBonita(t) ? true : undefined });
+        return;
+      }
     } catch (e) { console.error(e); }
     oyoSinFoto(texto);
   };
@@ -445,7 +625,7 @@
     setSinFoto(e);
   };
 
-  // Mientras toma la foto no parpadea (los ojos solo hacen su movimiento suave)
+  // Mientras toma la foto no parpadea (los ojos hacen su propio movimiento)
   const blinkSinFoto = blink;
   blink = function(){
     if (fotoActiva) return;
@@ -462,10 +642,13 @@
   btn.textContent = '📷 foto';
   btn.onclick = ev => {
     ev.stopPropagation();
-    fotoActiva ? abortar(true) : tomar();
+    if (fotoActiva) abortar(true); else tomar();
   };
   bar.appendChild(btn);
 
   // Para usarlo desde otros archivos
-  window.foto = { tomar, cancelar: () => abortar(true), activa: () => fotoActiva, entiende: t => pideFoto(normalizar(t)) };
+  window.foto = {
+    tomar, cancelar: () => abortar(true), activa: () => fotoActiva,
+    entiende: t => pideFoto(normalizar(t)), _embellecer: embellecer,
+  };
 }
