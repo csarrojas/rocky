@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#04070d">
+<link rel="manifest" href="manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="icon-192.png">
 <title>Rostro</title>
 <style>
 :root{--bg:#04070d;--eye:#6af4ff;--w:24vmin;--h:32vmin}
@@ -38,7 +43,8 @@ html,body{height:100%;margin:0;background:var(--bg);overflow:hidden;user-select:
 #splash{position:fixed;inset:0;z-index:100;background:linear-gradient(#0b2a4a,#04070d 60%,#000);
   transition:opacity .6s ease}
 #splash.fuera{opacity:0;pointer-events:none}
-#splash img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none}
+#splash img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 55%;display:none}
+@media (orientation:landscape){#splash img{object-fit:contain}}
 #splash img.on{display:block}
 #carga{position:absolute;left:50%;transform:translateX(-50%);width:min(70vw,420px);
   bottom:calc(8vh + env(safe-area-inset-bottom,0px));text-align:center}
@@ -178,13 +184,13 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) keep
   requestAnimationFrame(paso);
 })();
 </script>
-<script src="voz.js"></script>
-<script src="emociones.js"></script>
-<script src="gestos.js"></script>
-<script src="sonidos.js"></script>
-<script src="climas.js"></script>
-<script src="fiestas.js"></script>
-<script src="tiempo.js"></script>
-<script src="panel.js"></script>
+<script src="voz.js?v=3"></script>
+<script src="emociones.js?v=3"></script>
+<script src="gestos.js?v=3"></script>
+<script src="sonidos.js?v=3"></script>
+<script src="climas.js?v=3"></script>
+<script src="fiestas.js?v=3"></script>
+<script src="tiempo.js?v=3"></script>
+<script src="panel.js?v=3"></script>
 </body>
 </html>

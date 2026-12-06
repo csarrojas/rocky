@@ -166,7 +166,7 @@
     #micFlota{position:fixed;z-index:30;left:calc(10px + env(safe-area-inset-left,0px));
       bottom:calc(10px + env(safe-area-inset-bottom,0px));width:42px;height:42px;padding:0;border-radius:50%;
       border:1px solid #1d3a52;background:rgba(11,22,36,.55);color:#9bd7ee;font:20px/1 system-ui,sans-serif;
-      display:flex;align-items:center;justify-content:center;opacity:.4;transition:opacity .3s,background .3s,border-color .3s}
+      display:flex;align-items:center;justify-content:center;opacity:.6;transition:opacity .3s,background .3s,border-color .3s}
     #micFlota.escuchando{opacity:1;border-color:#39ff14;background:rgba(20,70,30,.6);animation:micPulso 1.6s ease-in-out infinite}
     #micFlota.bloqueado{opacity:.25;border-color:#6b2a2a}
     @keyframes micPulso{0%,100%{box-shadow:0 0 0 0 rgba(57,255,20,.45)}50%{box-shadow:0 0 0 9px rgba(57,255,20,0)}}
