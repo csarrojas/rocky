@@ -129,7 +129,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) keep
   </div>
 </div>
 <script>
-// Pantalla de inicio: img1 (3 s) -> img2 (3 s) -> img1 (3 s), con barra de carga de 9 s
+// Pantalla de inicio: img1 (4 s) -> img2 (2 s) -> img1 (3 s), con barra de carga de 9 s
 (function(){
   const TOTAL = 9000;
   const sp = document.getElementById('splash');
@@ -141,7 +141,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) keep
     const p = t / TOTAL * 100;
     relleno.style.width = p + '%';
     pct.textContent = Math.floor(p) + '%';
-    const segundo = t >= 3000 && t < 6000;
+    const segundo = t >= 4000 && t < 6000;   // img1: 0-4 s, img2: 4-6 s, img1: 6-9 s
     i2.classList.toggle('on', segundo);
     i1.classList.toggle('on', !segundo);
     if (t < TOTAL) requestAnimationFrame(paso);
@@ -156,6 +156,25 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) keep
   ['click','pointerdown','pointermove','pointerup','pointercancel','touchstart','touchmove','touchend','touchcancel','contextmenu']
     .forEach(ev => sp.addEventListener(ev, e => e.stopPropagation()));
   if (typeof set === 'function') set('dormir');             // el rostro ya queda dormido detrás de la presentación
+  // Pantalla completa desde el inicio. El navegador solo la permite tras un toque, así que:
+  // se intenta al abrir y, si no la deja, se activa con el primer toque (también durante la presentación).
+  function pantallaCompleta(){
+    if (document.fullscreenElement || document.webkitFullscreenElement) return true;
+    const el = document.documentElement;
+    const pedir = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!pedir) return false;
+    try { const r = pedir.call(el); if (r && r.catch) r.catch(() => {}); } catch (e) {}
+    return false;
+  }
+  pantallaCompleta();
+  const intentar = () => {
+    pantallaCompleta();
+    setTimeout(() => {
+      if (document.fullscreenElement || document.webkitFullscreenElement)
+        ['click', 'touchend', 'pointerup'].forEach(ev => document.removeEventListener(ev, intentar, true));
+    }, 300);
+  };
+  ['click', 'touchend', 'pointerup'].forEach(ev => document.addEventListener(ev, intentar, true));
   requestAnimationFrame(paso);
 })();
 </script>
