@@ -1,0 +1,174 @@
+// ===== VOZ: escuchar, hablar y conversar con la IA =====
+// Aquí vive todo lo que tiene que ver con el micrófono, la voz del personaje y la conexión con la IA.
+
+// ──────────────────────────────────────────────────────────────────────────
+// 1) Escuchar y hablar
+// (antes: voz.js)
+// ──────────────────────────────────────────────────────────────────────────
+// ===== ETAPA 3: voz (escuchar "Hola" y hablar en español) =====
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec, escuchando = false, hablando = false, atento = false, atentoTimer;
+
+const micBtn = document.createElement('button');
+micBtn.textContent = '🎤 escuchar';
+micBtn.onclick = ev => {
+  ev.stopPropagation();
+  escuchando ? detenerEscucha() : iniciarEscucha();
+  showBar();
+};
+bar.appendChild(micBtn);
+
+// El personaje habla
+function hablar(texto, despues){
+  hablando = true;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(texto);
+  const voces = speechSynthesis.getVoices();
+  const voz = voces.find(v => /^es[-_](419|US|MX|PE)/i.test(v.lang)) || voces.find(v => /^es/i.test(v.lang));
+  if (voz) { u.voice = voz; u.lang = voz.lang; } else { u.lang = 'es-419'; }
+  u.onend = u.onerror = () => {
+    setTimeout(() => { hablando = false; }, 700); // evita que se oiga a sí mismo
+    if (despues) despues();
+  };
+  speechSynthesis.speak(u);
+}
+
+// Después de decir "Hola" queda atento unos segundos
+function atender(){
+  atento = true;
+  clearTimeout(atentoTimer);
+  atentoTimer = setTimeout(() => { atento = false; if (emo !== 'dormir') set('neutral'); }, 15000);
+}
+
+// Qué hace con lo que escucha
+function oyo(texto){
+  const t = texto.toLowerCase();
+  if (!atento) {
+    if (/\bhola\b/.test(t)) {
+      atender();
+      const listo = emo === 'dormir' ? despertar() : Promise.resolve();
+      listo.then(() => {
+        set('alegria');
+        hablar('¡Hola! Te escucho.', () => set('neutral'));
+      });
+    }
+    return;
+  }
+  atender();
+  set('intriga');
+  // Aquí en la Etapa 4 conectaremos la IA
+  hablar('Dijiste: ' + texto + '. Pronto podré responderte con inteligencia artificial.', () => {
+    set('alegria');
+    setTimeout(() => set('neutral'), 1500);
+  });
+}
+
+function iniciarEscucha(){
+  if (!SR) { alert('Este navegador no permite reconocimiento de voz. Usa Chrome en Android.'); return; }
+  if (escuchando) return;
+  rec = new SR();
+  rec.lang = 'es-419';
+  rec.continuous = true;
+  rec.interimResults = false;
+  rec.onresult = e => {
+    const r = e.results[e.results.length - 1];
+    if (hablando || !r.isFinal) return;
+    oyo(r[0].transcript.trim());
+  };
+  rec.onend = () => { if (escuchando) setTimeout(() => { try { rec.start(); } catch (e) {} }, 300); };
+  rec.onerror = ev => {
+    if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+      escuchando = false;
+      micBtn.textContent = '🎤 micrófono bloqueado';
+    }
+  };
+  escuchando = true;
+  rec.start();
+  micBtn.textContent = '🎤 escuchando';
+}
+
+function detenerEscucha(){
+  escuchando = false;
+  if (rec) rec.stop();
+  micBtn.textContent = '🎤 escuchar';
+}
+
+
+// ──────────────────────────────────────────────────────────────────────────
+// 2) Conversación con la IA (Cloudflare Worker)
+// (antes: ia.js)
+// ──────────────────────────────────────────────────────────────────────────
+// ===== ETAPA 4: respuestas con inteligencia artificial =====
+
+// 👉 Pega aquí la dirección de tu Worker de Cloudflare
+const URL_IA = "https://rostro-ia.csarrojas.workers.dev";
+
+let historial = [];
+let pensando = false;
+
+const oyoSinIA = oyo;
+oyo = async function(texto){
+  // Si no está atento, se comporta como antes (espera el "Hola")
+  if (!atento) { oyoSinIA(texto); return; }
+  if (pensando) return;                 // ya está procesando una pregunta
+
+  pensando = true;
+  atender();
+  set('intriga');                       // cara de "pensando"
+
+  historial.push({ role: 'user', content: texto });
+  if (historial.length > 10) historial = historial.slice(-10);
+
+  try {
+    const r = await fetch(URL_IA, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mensajes: historial }),
+    });
+    const data = await r.json();
+    if (!data.respuesta) throw new Error('sin respuesta');
+
+    historial.push({ role: 'assistant', content: data.respuesta });
+    atender();
+    set('alegria');
+    hablar(data.respuesta, () => {
+      pensando = false;
+      setTimeout(() => set('neutral'), 800);
+    });
+  } catch (e) {
+    historial.pop();                    // descarta la pregunta que falló
+    set('tristeza');
+    hablar('Perdón, no pude conectarme. ¿Me lo repites?', () => {
+      pensando = false;
+      setTimeout(() => set('neutral'), 800);
+    });
+  }
+};
+
+
+// ──────────────────────────────────────────────────────────────────────────
+// 3) Filtro de eco: que no se escuche a sí mismo
+// (antes: gestos.js, parte 3)
+// ──────────────────────────────────────────────────────────────────────────
+// --- 3) Que no se escuche a sí mismo (evita el "Dijiste..." justo después del saludo) ---
+let ultimoDicho = '', ultimoDichoHora = 0;
+const limpiar = s => s.toLowerCase().replace(/[¿?¡!.,]/g, '').trim();
+
+const hablarSinFiltro = hablar;
+hablar = function(texto, despues){
+  ultimoDicho = limpiar(texto);
+  ultimoDichoHora = Date.now();
+  hablarSinFiltro(texto, despues);
+};
+
+const oyoSinFiltro = oyo;
+oyo = function(texto){
+  const t = limpiar(texto);
+  const reciente = Date.now() - ultimoDichoHora < 12000;
+  if (reciente && ultimoDicho.length > 10 && t.length > 6 &&
+      (ultimoDicho.includes(t) || t.includes(ultimoDicho.slice(0, 15)))) {
+    return; // es su propia voz que entró por el micrófono
+  }
+  oyoSinFiltro(texto);
+};
+
