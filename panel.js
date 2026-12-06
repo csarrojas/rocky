@@ -1,0 +1,175 @@
+// ===== PANEL: el engranaje con todos los recursos =====
+// La pantalla queda limpia: solo se ve un engranaje pequeño en una esquina. Al tocarlo se despliega
+// el panel con todos los botones, ordenados por secciones. Los botones que crean los demás archivos
+// (con bar.appendChild(boton)) se acomodan aquí solos, incluso los de archivos nuevos.
+//
+// Para agregar un recurso nuevo desde otro archivo:
+//     panel.agregar('Calendario', '📅 hoy', () => { ... });      // crea la sección si no existe
+{
+  // ---------- Secciones (el orden es el orden en el panel) ----------
+  const SECCIONES = [
+    { id: 'sistema',   titulo: '⚙️ Sistema',   abierta: true,
+      palabras: ['escuchar', 'escuchando', 'micr', 'sonidos', 'pantalla completa'] },
+    { id: 'tiempo',    titulo: '🕒 Tiempo',
+      palabras: ['reloj', 'temporizador'] },
+    { id: 'emociones', titulo: '😊 Emociones',
+      palabras: ['neutral', 'alegria', 'enojo', 'tristeza', 'sueno', 'dormir', 'despertar', 'intriga', 'enamorado',
+                 'pensativo', 'asustado', 'nerd', 'llorando', 'mariposa', 'conejito', 'sorprendido', 'aburrido',
+                 'avergonzado', 'enfermo', 'emocionado'] },
+    { id: 'climas',    titulo: '🌦️ Climas',
+      palabras: ['acalorado', 'nublado', 'lluvioso'] },
+    { id: 'fiestas',   titulo: '🎉 Fiestas',
+      palabras: ['cumpleaños', 'navidad', 'halloween'] },
+    { id: 'otros',     titulo: '🧩 Otros', palabras: [] },
+  ];
+  const SE_QUEDA_ABIERTO = ['sonidos'];       // botones que no cierran el panel al tocarlos
+
+  // ---------- Estilos ----------
+  const estilo = document.createElement('style');
+  estilo.textContent = `
+    #bar{display:none !important}
+    #engranaje{position:fixed;z-index:30;right:calc(10px + env(safe-area-inset-right,0px));
+      bottom:calc(10px + env(safe-area-inset-bottom,0px));width:42px;height:42px;padding:0;border-radius:50%;
+      border:1px solid #1d3a52;background:rgba(11,22,36,.55);color:#9bd7ee;font:21px/1 system-ui,sans-serif;
+      display:flex;align-items:center;justify-content:center;opacity:.4;transition:opacity .3s,transform .4s}
+    #engranaje.abierto{opacity:.95;transform:rotate(90deg)}
+    #recursos{position:fixed;z-index:30;right:calc(10px + env(safe-area-inset-right,0px));
+      bottom:calc(60px + env(safe-area-inset-bottom,0px));width:min(92vw,520px);box-sizing:border-box;
+      max-height:calc(100vh - 78px);max-height:calc(100dvh - 78px - env(safe-area-inset-bottom,0px));
+      overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;padding:8px 10px;
+      background:rgba(7,14,24,.97);border:1px solid #1d3a52;border-radius:14px;color:#cfe9f5;
+      font:600 13px system-ui,sans-serif;opacity:0;pointer-events:none;transform:translateY(8px);
+      transition:opacity .2s,transform .2s}
+    #recursos.abierto{opacity:1;pointer-events:auto;transform:none}
+    #recursos .rec-cab{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+    #recursos .rec-cab b{font-size:14px;letter-spacing:.04em}
+    #recursos details{margin:5px 0;border:1px solid #14283a;border-radius:10px;background:#0a1320}
+    #recursos summary{list-style:none;padding:9px 11px;cursor:pointer;display:flex;justify-content:space-between}
+    #recursos summary::-webkit-details-marker{display:none}
+    #recursos summary span{opacity:.55;font-weight:500}
+    #recursos details[open] summary{border-bottom:1px solid #14283a}
+    #recursos .rec-lista{display:flex;flex-wrap:wrap;gap:6px;padding:8px}
+    #recursos button{font:600 13px system-ui,sans-serif;color:#9bd7ee;background:#0b1624;border:1px solid #1d3a52;
+      border-radius:999px;padding:8px 12px}
+    #recursos button:active{background:#12405c}
+    #recursos .rec-x{padding:5px 10px}
+  `;
+  document.head.appendChild(estilo);
+
+  // ---------- Piezas ----------
+  const engranaje = document.createElement('button');
+  engranaje.id = 'engranaje';
+  engranaje.type = 'button';
+  engranaje.textContent = '⚙';
+  engranaje.setAttribute('aria-label', 'Recursos');
+
+  const panelEl = document.createElement('div');
+  panelEl.id = 'recursos';
+  const cab = document.createElement('div');
+  cab.className = 'rec-cab';
+  cab.innerHTML = '<b>Recursos</b>';
+  const cerrarBtn = document.createElement('button');
+  cerrarBtn.type = 'button';
+  cerrarBtn.className = 'rec-x';
+  cerrarBtn.textContent = '✕';
+  cab.appendChild(cerrarBtn);
+  panelEl.appendChild(cab);
+  document.body.appendChild(panelEl);
+  document.body.appendChild(engranaje);
+
+  // ---------- Secciones y botones ----------
+  const secciones = {};
+  const crearSeccion = (id, titulo, abierta) => {
+    const d = document.createElement('details');
+    if (abierta) d.open = true;
+    const s = document.createElement('summary');
+    const t = document.createElement('div');
+    t.textContent = titulo;
+    const n = document.createElement('span');
+    s.appendChild(t);
+    s.appendChild(n);
+    const lista = document.createElement('div');
+    lista.className = 'rec-lista';
+    d.appendChild(s);
+    d.appendChild(lista);
+    d.style.display = 'none';                 // se muestra cuando tiene botones
+    d.addEventListener('toggle', () => {       // se abre una sección a la vez, para que quepa en pantallas pequeñas
+      if (d.open) Object.keys(secciones).forEach(k => { if (secciones[k].d !== d) secciones[k].d.open = false; });
+    });
+    panelEl.appendChild(d);
+    secciones[id] = { d, lista, n, cuenta: 0 };
+    return secciones[id];
+  };
+  SECCIONES.forEach(s => crearSeccion(s.id, s.titulo, s.abierta));
+
+  const quitarTildes = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const clasificar = btn => {
+    if (btn.dataset.cat) {
+      const cat = btn.dataset.cat;
+      const conocida = SECCIONES.find(s => s.id === cat || s.titulo.toLowerCase().indexOf(cat.toLowerCase()) >= 0);
+      if (conocida) return conocida.id;
+      const id = 'cat_' + quitarTildes(cat).replace(/\W+/g, '_');
+      if (!secciones[id]) crearSeccion(id, '🧩 ' + cat, false);
+      return id;
+    }
+    const texto = quitarTildes(btn.textContent);
+    const hallada = SECCIONES.find(s => s.palabras.some(w => texto.indexOf(quitarTildes(w)) >= 0));
+    return hallada ? hallada.id : 'otros';
+  };
+  const colocar = btn => {
+    if (btn.tagName !== 'BUTTON' || btn.dataset.enPanel) return;
+    btn.dataset.enPanel = '1';
+    const sec = secciones[clasificar(btn)];
+    sec.lista.appendChild(btn);
+    sec.cuenta++;
+    sec.n.textContent = sec.cuenta;
+    sec.d.style.display = '';
+  };
+
+  // Los botones que ya existen y los que lleguen después
+  const barra = document.getElementById('bar');
+  [...barra.children].forEach(colocar);
+  new MutationObserver(lista => lista.forEach(m => m.addedNodes.forEach(colocar))).observe(barra, { childList: true });
+
+  // ---------- Abrir y cerrar ----------
+  const abrir = () => {
+    ['panelReloj', 'panelTemp'].forEach(id => { const p = document.getElementById(id); if (p) p.classList.remove('abierto'); });
+    panelEl.classList.add('abierto');
+    engranaje.classList.add('abierto');
+  };
+  const cerrar = () => {
+    panelEl.classList.remove('abierto');
+    engranaje.classList.remove('abierto');
+  };
+  const alternar = () => (panelEl.classList.contains('abierto') ? cerrar() : abrir());
+
+  engranaje.addEventListener('click', ev => { ev.stopPropagation(); alternar(); });
+  cerrarBtn.addEventListener('click', ev => { ev.stopPropagation(); cerrar(); });
+  panelEl.addEventListener('click', ev => {   // en fase de captura: los botones de los otros archivos frenan el evento
+    const b = ev.target.closest && ev.target.closest('button');
+    if (!b || b === cerrarBtn) return;
+    if (SE_QUEDA_ABIERTO.some(w => quitarTildes(b.textContent).indexOf(w) >= 0)) return;
+    setTimeout(cerrar, 0);                    // primero se ejecuta el botón, luego se cierra el panel
+  }, true);
+  document.addEventListener('click', ev => {   // tocar fuera del panel lo cierra
+    if (panelEl.classList.contains('abierto') && !ev.target.closest('#recursos, #engranaje')) cerrar();
+  });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape') cerrar(); });
+
+  // Los botones ya no "aparecen" al tocar la pantalla: se deja sin efecto la función que los mostraba
+  showBar = function(){};
+
+  // ---------- Para agregar recursos desde otros archivos ----------
+  window.panel = {
+    agregar(categoria, texto, alClic) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = texto;
+      if (categoria) b.dataset.cat = categoria;
+      b.onclick = alClic;
+      barra.appendChild(b);
+      return b;
+    },
+    abrir, cerrar,
+  };
+}
