@@ -159,6 +159,42 @@
   // Los botones ya no "aparecen" al tocar la pantalla: se deja sin efecto la función que los mostraba
   showBar = function(){};
 
+  // ---------- Botón de micrófono (esquina opuesta al engranaje) ----------
+  // Un toque: empieza a escuchar (si está dormido, despierta y saluda). Otro toque: deja de escuchar.
+  const estiloMic = document.createElement('style');
+  estiloMic.textContent = `
+    #micFlota{position:fixed;z-index:30;left:calc(10px + env(safe-area-inset-left,0px));
+      bottom:calc(10px + env(safe-area-inset-bottom,0px));width:42px;height:42px;padding:0;border-radius:50%;
+      border:1px solid #1d3a52;background:rgba(11,22,36,.55);color:#9bd7ee;font:20px/1 system-ui,sans-serif;
+      display:flex;align-items:center;justify-content:center;opacity:.4;transition:opacity .3s,background .3s,border-color .3s}
+    #micFlota.escuchando{opacity:1;border-color:#39ff14;background:rgba(20,70,30,.6);animation:micPulso 1.6s ease-in-out infinite}
+    #micFlota.bloqueado{opacity:.25;border-color:#6b2a2a}
+    @keyframes micPulso{0%,100%{box-shadow:0 0 0 0 rgba(57,255,20,.45)}50%{box-shadow:0 0 0 9px rgba(57,255,20,0)}}
+  `;
+  document.head.appendChild(estiloMic);
+
+  const micFlota = document.createElement('button');
+  micFlota.id = 'micFlota';
+  micFlota.type = 'button';
+  micFlota.textContent = '🎤';
+  micFlota.setAttribute('aria-label', 'Escuchar');
+  document.body.appendChild(micFlota);
+
+  micFlota.addEventListener('click', ev => {
+    ev.stopPropagation();
+    cerrar();
+    escuchando ? detenerEscucha() : iniciarEscucha();
+  });
+
+  // Que el botón refleje el estado real (voz.js cambia el texto de su botón: escuchar / escuchando / bloqueado)
+  const refrescarMic = () => {
+    const t = micBtn.textContent;
+    micFlota.classList.toggle('escuchando', t.indexOf('escuchando') >= 0);
+    micFlota.classList.toggle('bloqueado', t.indexOf('bloqueado') >= 0);
+  };
+  new MutationObserver(refrescarMic).observe(micBtn, { childList: true, characterData: true, subtree: true });
+  refrescarMic();
+
   // ---------- Para agregar recursos desde otros archivos ----------
   window.panel = {
     agregar(categoria, texto, alClic) {

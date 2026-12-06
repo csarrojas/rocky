@@ -34,6 +34,17 @@ html,body{height:100%;margin:0;background:var(--bg);overflow:hidden;user-select:
 #bar button{font:600 14px system-ui,sans-serif;color:var(--eye);background:#0b1624;border:1px solid #1d3a52;
   border-radius:999px;padding:10px 14px}
 #bar button:active{background:#12304a}
+
+#splash{position:fixed;inset:0;z-index:100;background:linear-gradient(#0b2a4a,#04070d 60%,#000);
+  transition:opacity .6s ease}
+#splash.fuera{opacity:0;pointer-events:none}
+#splash img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none}
+#splash img.on{display:block}
+#carga{position:absolute;left:50%;transform:translateX(-50%);width:min(70vw,420px);
+  bottom:calc(8vh + env(safe-area-inset-bottom,0px));text-align:center}
+#carga .pista{height:6px;border-radius:999px;background:rgba(57,255,20,.15);overflow:hidden}
+#carga .relleno{height:100%;width:0%;border-radius:999px;background:#39ff14;opacity:.6}
+#carga .pct{margin-top:10px;font:600 14px system-ui,sans-serif;color:#39ff14;opacity:.8;letter-spacing:.1em}
 </style>
 </head>
 <body>
@@ -109,6 +120,45 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) keep
   setTimeout(mirar, 900 + Math.random() * 1500);
 })();
 </script>
+<div id="splash">
+  <img id="sp1" class="on" src="1.jpg" alt="">
+  <img id="sp2" src="2.jpg" alt="">
+  <div id="carga">
+    <div class="pista"><div class="relleno" id="relleno"></div></div>
+    <div class="pct" id="pct">0%</div>
+  </div>
+</div>
+<script>
+// Pantalla de inicio: img1 (3 s) -> img2 (3 s) -> img1 (3 s), con barra de carga de 9 s
+(function(){
+  const TOTAL = 9000;
+  const sp = document.getElementById('splash');
+  const i1 = document.getElementById('sp1'), i2 = document.getElementById('sp2');
+  const relleno = document.getElementById('relleno'), pct = document.getElementById('pct');
+  const t0 = performance.now();
+  function paso(now){
+    const t = Math.min(now - t0, TOTAL);
+    const p = t / TOTAL * 100;
+    relleno.style.width = p + '%';
+    pct.textContent = Math.floor(p) + '%';
+    const segundo = t >= 3000 && t < 6000;
+    i2.classList.toggle('on', segundo);
+    i1.classList.toggle('on', !segundo);
+    if (t < TOTAL) requestAnimationFrame(paso);
+    else {
+      pct.textContent = '100%';
+      sp.classList.add('fuera');
+      if (typeof set === 'function') set('dormir');   // al terminar, vuelve a empezar dormido
+      setTimeout(() => sp.remove(), 700);
+    }
+  }
+  // Los toques durante la presentación no llegan al resto de la app (gestos.js los leería como golpes y lo despertaría)
+  ['click','pointerdown','pointermove','pointerup','pointercancel','touchstart','touchmove','touchend','touchcancel','contextmenu']
+    .forEach(ev => sp.addEventListener(ev, e => e.stopPropagation()));
+  if (typeof set === 'function') set('dormir');             // el rostro ya queda dormido detrás de la presentación
+  requestAnimationFrame(paso);
+})();
+</script>
 <script src="voz.js"></script>
 <script src="emociones.js"></script>
 <script src="gestos.js"></script>
@@ -117,7 +167,5 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) keep
 <script src="fiestas.js"></script>
 <script src="tiempo.js"></script>
 <script src="panel.js"></script>
-<script src="calendario.js"></script>
-<script src="foto.js"></script>
 </body>
 </html>
