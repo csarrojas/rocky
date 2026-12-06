@@ -162,35 +162,39 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) keep
   ['click','pointerdown','pointermove','pointerup','pointercancel','touchstart','touchmove','touchend','touchcancel','contextmenu']
     .forEach(ev => sp.addEventListener(ev, e => e.stopPropagation()));
   if (typeof set === 'function') set('dormir');             // el rostro ya queda dormido detrás de la presentación
-  // Pantalla completa desde el inicio. El navegador solo la permite tras un toque, así que:
-  // se intenta al abrir y, si no la deja, se activa con el primer toque (también durante la presentación).
-  function pantallaCompleta(){
-    if (document.fullscreenElement || document.webkitFullscreenElement) return true;
-    const el = document.documentElement;
-    const pedir = el.requestFullscreen || el.webkitRequestFullscreen;
-    if (!pedir) return false;
-    try { const r = pedir.call(el); if (r && r.catch) r.catch(() => {}); } catch (e) {}
-    return false;
+  // Pantalla completa.
+  // El aviso blanco "Para salir de pantalla completa..." lo dibuja el propio navegador y ningún código puede quitarlo.
+  // Solo desaparece si la página se abre como app instalada (Chrome > menú ⋮ > Instalar app), que ya arranca a pantalla completa.
+  //   false = no se pide pantalla completa desde el navegador (sin aviso). El botón "⛶ pantalla completa" del panel sigue funcionando.
+  //   true  = se activa con el primer toque (aparece el aviso del navegador).
+  const PANTALLA_COMPLETA_EN_NAVEGADOR = false;
+  const comoApp = matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if (PANTALLA_COMPLETA_EN_NAVEGADOR && !comoApp) {
+    const pedirPC = () => {
+      if (document.fullscreenElement || document.webkitFullscreenElement) return;
+      const el = document.documentElement;
+      const pedir = el.requestFullscreen || el.webkitRequestFullscreen;
+      try { const r = pedir && pedir.call(el); if (r && r.catch) r.catch(() => {}); } catch (e) {}
+    };
+    const intentar = () => {
+      pedirPC();
+      setTimeout(() => {
+        if (document.fullscreenElement || document.webkitFullscreenElement)
+          ['click', 'touchend', 'pointerup'].forEach(ev => document.removeEventListener(ev, intentar, true));
+      }, 300);
+    };
+    ['click', 'touchend', 'pointerup'].forEach(ev => document.addEventListener(ev, intentar, true));
   }
-  pantallaCompleta();
-  const intentar = () => {
-    pantallaCompleta();
-    setTimeout(() => {
-      if (document.fullscreenElement || document.webkitFullscreenElement)
-        ['click', 'touchend', 'pointerup'].forEach(ev => document.removeEventListener(ev, intentar, true));
-    }, 300);
-  };
-  ['click', 'touchend', 'pointerup'].forEach(ev => document.addEventListener(ev, intentar, true));
   requestAnimationFrame(paso);
 })();
 </script>
-<script src="voz.js?v=3"></script>
-<script src="emociones.js?v=3"></script>
-<script src="gestos.js?v=3"></script>
-<script src="sonidos.js?v=3"></script>
-<script src="climas.js?v=3"></script>
-<script src="fiestas.js?v=3"></script>
-<script src="tiempo.js?v=3"></script>
-<script src="panel.js?v=3"></script>
+<script src="voz.js?v=4"></script>
+<script src="emociones.js?v=4"></script>
+<script src="gestos.js?v=4"></script>
+<script src="sonidos.js?v=4"></script>
+<script src="climas.js?v=4"></script>
+<script src="fiestas.js?v=4"></script>
+<script src="tiempo.js?v=4"></script>
+<script src="panel.js?v=4"></script>
 </body>
 </html>
