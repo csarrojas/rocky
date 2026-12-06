@@ -5,8 +5,7 @@
   "scope": "./",
   "display": "fullscreen",
   "display_override": [
-    "fullscreen",
-    "standalone"
+    "fullscreen"
   ],
   "orientation": "any",
   "background_color": "#04070d",
@@ -23,6 +22,13 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
-  ]
+  ],
+  "id": "./index.html"
 }
