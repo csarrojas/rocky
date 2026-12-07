@@ -13,7 +13,9 @@ estiloSueno.textContent =
 document.head.appendChild(estiloSueno);
 
 // Al empezar a escuchar, el personaje se presenta. Si estaba dormido, primero despierta y luego se presenta.
-const SALUDO = 'Hola, soy Rocky, tu compañero de estudio. ¿Cómo puedo ayudarte?';
+const PRESENTACION = 'Hola, soy Rocky, tu compañero de estudio. ¿Cómo puedo ayudarte?';   // solo la primera vez que se abre la app
+const SALUDO_CORTO = 'Hola, ¿cómo te ayudo?';                                           // las veces siguientes
+let yaSePresento = false;
 
 async function despertarSaludando(){
   if (!escuchando) return;                          // el micrófono no arrancó (bloqueado, no compatible...)
@@ -22,7 +24,9 @@ async function despertarSaludando(){
   const alegre = emo === 'neutral' || emo === 'aburrido';   // en una escena (clima, fiesta...) no se cambia la cara
   if (alegre) set('alegria');
   atender();
-  hablar(SALUDO, () => {
+  const frase = yaSePresento ? SALUDO_CORTO : PRESENTACION;
+  yaSePresento = true;
+  hablar(frase, () => {
     if (alegre && emo === 'alegria') set('neutral');
     atender();
   });
