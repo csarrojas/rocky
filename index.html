@@ -150,6 +150,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) keep
   const imgs = [document.getElementById('sp1'), document.getElementById('sp2'), document.getElementById('sp3'), document.getElementById('sp4')];
   // [imagen, hasta qué milisegundo se muestra]
   const SECUENCIA = [[0, 2000], [1, 4000], [0, 6000], [2, 7000], [3, 9000]];
+  const creado = document.getElementById('creado');
   const relleno = document.getElementById('relleno'), pct = document.getElementById('pct');
   const t0 = performance.now();
   function paso(now){
@@ -159,6 +160,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) keep
     pct.textContent = Math.floor(p) + '%';
     let k = (SECUENCIA.find(([, hasta]) => t < hasta) || SECUENCIA[SECUENCIA.length - 1])[0];
     if (imgs[k].complete && imgs[k].naturalWidth === 0) k = 0;   // si una imagen no carga, se queda la 1
+    creado.classList.toggle('on', t >= 7000);   // "Creado por" los últimos 2 s
     imgs.forEach((im, n) => im.classList.toggle('on', n === k));
     if (t < TOTAL) requestAnimationFrame(paso);
     else {
@@ -226,91 +228,5 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) keep
 <script src="fiestas.js?v=8"></script>
 <script src="tiempo.js?v=8"></script>
 <script src="panel.js?v=8"></script>
-<style>
-#aro{position:fixed;z-index:89;pointer-events:none;opacity:0;border:2px solid #fff;border-radius:50%;
-  transform:translate(-50%,-50%)}
-#aro.on{opacity:1;animation:pulso 1s ease-out infinite}
-@keyframes pulso{0%{transform:translate(-50%,-50%) scale(.95);opacity:.9}100%{transform:translate(-50%,-50%) scale(1.7);opacity:0}}
-#guiaMano{position:fixed;z-index:90;width:70px;height:70px;pointer-events:none;opacity:0;
-  transform:translate(-50%,-50%) rotate(var(--rot,-135deg));transition:opacity .4s}
-#guiaMano.on{opacity:1}
-#guiaMano svg{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 6px rgba(0,0,0,.7));
-  animation:toque .8s ease-in-out infinite}
-@keyframes toque{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
-#guiaTxt{position:fixed;z-index:90;pointer-events:none;opacity:0;transition:opacity .4s;
-  font:600 13px system-ui,sans-serif;color:#fff;background:#0b1624;border:1px solid #1d3a52;
-  border-radius:999px;padding:7px 12px;white-space:nowrap}
-#guiaTxt.on{opacity:1}
-</style>
-<div id="aro"></div>
-<div id="guiaMano"><svg viewBox="0 0 64 64">
-  <g fill="#fff" stroke="#04070d" stroke-width="1.5" stroke-linejoin="round">
-    <rect x="14" y="36" width="40" height="24" rx="11"/>
-    <rect x="44" y="29" width="9" height="20" rx="4.5"/>
-    <rect x="35" y="26" width="10" height="22" rx="5"/>
-    <rect x="7" y="34" width="14" height="20" rx="7" transform="rotate(-25 14 44)"/>
-    <rect x="24" y="3" width="12" height="42" rx="6"/>
-  </g></svg></div>
-<div id="guiaTxt">Toca el micrófono para hablarme</div>
-<script>
-// Ayuda: tras 10 s sin tocar nada, una manito blanca señala el micrófono durante 5 s
-(function(){
-  const ESPERA = 10000, DURA = 5000;
-  const aro = document.getElementById('aro'), mano = document.getElementById('guiaMano'), txt = document.getElementById('guiaTxt');
-  let tIdle, tHide, ctx;
-
-  function sonido(){   // dos notas suaves tipo "ding-ding"
-    try {
-      if (!ctx) return;
-      ctx.resume();
-      const t = ctx.currentTime;
-      [[660, 0], [990, .12]].forEach(([f, d]) => {
-        const o = ctx.createOscillator(), g = ctx.createGain();
-        o.type = 'sine'; o.frequency.value = f;
-        g.gain.setValueAtTime(0, t + d);
-        g.gain.linearRampToValueAtTime(.15, t + d + .02);
-        g.gain.exponentialRampToValueAtTime(.001, t + d + .25);
-        o.connect(g).connect(ctx.destination);
-        o.start(t + d); o.stop(t + d + .3);
-      });
-    } catch(e){}
-  }
-  function mostrar(){
-    const mic = document.getElementById('micFlota');
-    const ocupado = window.splashActivo || !mic || (typeof escuchando !== 'undefined' && escuchando);
-    if (ocupado) return reiniciar();
-    const r = mic.getBoundingClientRect();
-    const cx = r.left + r.width / 2, cy = r.top + r.height / 2, R = Math.max(r.width, r.height) / 2;
-    // dirección del micrófono hacia el centro de la pantalla: ahí se coloca la mano, apuntando de vuelta al micrófono
-    let dx = innerWidth / 2 - cx, dy = innerHeight / 2 - cy;
-    const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
-    const rot = Math.atan2(-dx, dy) * 180 / Math.PI;     // ángulo para que la punta del dedo mire al micrófono
-    const dist = R + 16 + 35;
-    mano.style.setProperty('--rot', rot + 'deg');
-    mano.style.left = (cx + dx * dist) + 'px';
-    mano.style.top = (cy + dy * dist) + 'px';
-    aro.style.left = cx + 'px'; aro.style.top = cy + 'px';
-    aro.style.width = aro.style.height = (R * 2) + 'px';
-    // texto más allá de la mano, sin salirse de la pantalla
-    txt.classList.add('on');
-    const w = txt.offsetWidth, h = txt.offsetHeight;
-    let tx = cx + dx * (dist + 70) - w / 2, ty = cy + dy * (dist + 70) - h / 2;
-    tx = Math.max(8, Math.min(innerWidth - w - 8, tx));
-    ty = Math.max(8, Math.min(innerHeight - h - 8, ty));
-    txt.style.left = tx + 'px'; txt.style.top = ty + 'px';
-    mano.classList.add('on'); aro.classList.add('on');
-    sonido();
-    tHide = setTimeout(ocultar, DURA);
-  }
-  function ocultar(){ mano.classList.remove('on'); aro.classList.remove('on'); txt.classList.remove('on'); clearTimeout(tHide); }
-  function reiniciar(){ clearTimeout(tIdle); tIdle = setTimeout(mostrar, ESPERA); }
-  function accion(){
-    if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} }
-    ocultar(); reiniciar();
-  }
-  ['pointerdown', 'touchstart', 'click', 'keydown', 'wheel'].forEach(ev => document.addEventListener(ev, accion, true));
-  reiniciar();
-})();
-</script>
 </body>
 </html>
