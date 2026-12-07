@@ -13,7 +13,7 @@ estiloSueno.textContent =
 document.head.appendChild(estiloSueno);
 
 // Al empezar a escuchar, el personaje se presenta. Si estaba dormido, primero despierta y luego se presenta.
-const PRESENTACION = 'Hola soy Rocky !!!. Tu compañía de ahora en adelante. ¿Cómo puedo ayudarte?';   // solo la primera vez que se abre la app
+const PRESENTACION = 'Hola, soy Rocky !!!. Tu compañero de ahora en adelante. ¿Cómo puedo ayudarte?';   // solo la primera vez que se abre la app
 const SALUDO_CORTO = 'Hola, ¿cómo te ayudo?';                                           // las veces siguientes
 let yaSePresento = false;
 
