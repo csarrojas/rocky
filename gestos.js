@@ -122,6 +122,10 @@ set = function(e){
   const DORMIR_TRAS = 5;           // segundos con el dedo quieto para que se duerma
   const ABURRIDO_TRAS = 120;       // segundos sin que nadie le haga caso para que se aburra
   const DORMIR_SOLO_TRAS = 300;    // segundos sin que nadie le haga caso para que se duerma
+  // Toques mientras DUERME (se cuentan como una serie de toques seguidos):
+  //   1 toque = no pasa nada | 2 = abre un ojo hasta la mitad | 3 = despierta normal | 4 o más = se enoja
+  const PAUSA_SERIE = 0.6;         // segundos sin tocar para dar por terminada la serie de toques
+  const MITAD_SEGUNDOS = 2.5;      // cuánto se queda el ojo medio abierto antes de volver a cerrarse
   const UMBRAL_SACUDIDA = 18;      // qué tan fuerte hay que sacudir el teléfono (más alto = más fuerte)
 
   // Durante estas escenas el personaje no reacciona a los gestos (para no estropearlas)
@@ -233,7 +237,44 @@ set = function(e){
     }
   });
 
+  // ---------- Toques mientras duerme ----------
+  let serie = 0, tSerie = null, tMitad = null, serieX = 0;
+  const ojoCercano = x => ojosEls.reduce((mejor, o) => {
+    const r = o.getBoundingClientRect();
+    const d = Math.abs(x - (r.left + r.width / 2));
+    return !mejor || d < mejor.d ? { o, d } : mejor;
+  }, null).o;
+  const abrirMitad = x => {
+    const o = ojoCercano(x);
+    clearTimeout(cierraTimer);
+    clearTimeout(tMitad);
+    face.classList.remove('cerrando');
+    abrirOjo(o, 0.5);                                   // el ojo más cercano al toque se entreabre
+    tMitad = setTimeout(() => {
+      if (emo !== 'dormir') return;
+      face.classList.add('cerrando');                   // y se vuelve a cerrar despacio
+      abrirOjo(o, 0);
+      setTimeout(() => face.classList.remove('cerrando'), 1700);
+    }, MITAD_SEGUNDOS * 1000);
+  };
+  const cerrarSerie = () => {
+    const n = serie;
+    serie = 0;
+    if (emo !== 'dormir' || busy) return;               // ya no está dormido: no se hace nada
+    if (n >= 7) reaccionar(GESTOS.harto.emocion, GESTOS.harto.segundos);
+    else if (n >= 4) reaccionar(GESTOS.golpes.emocion, GESTOS.golpes.segundos);
+    else if (n === 3) despertar();                      // despierta de manera normal
+    else if (n === 2) abrirMitad(serieX);
+  };
+  const toqueDormido = x => {
+    serie++;
+    serieX = x;
+    clearTimeout(tSerie);
+    tSerie = setTimeout(cerrarSerie, PAUSA_SERIE * 1000);
+  };
+
   const registrarToque = (x, y) => {
+    if (emo === 'dormir' && !busy) { toqueDormido(x); return; }   // dormido: tiene sus propias reglas
     const ahora = Date.now();
     toques.push(ahora);
     while (toques.length && ahora - toques[0] > 1600) toques.shift();
