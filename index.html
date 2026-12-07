@@ -194,16 +194,29 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) keep
     const hayFranja = () => !enPC() && (screen.height - innerHeight) > 12;   // la ventana es más baja que la pantalla
     gestos3.forEach(ev => document.addEventListener(ev, () => { if (hayFranja()) pedirPC(); }, true));
   }
+  // Al volver a la app (reabrirla desde recientes), se vuelve a fijar el color de la barra de arriba
+  // para que Android no la deje clara.
+  function colorBarra(){
+    let m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.remove();
+    m = document.createElement('meta');
+    m.name = 'theme-color';
+    m.content = '#04070d';
+    document.head.appendChild(m);
+    document.documentElement.style.background = '#04070d';
+  }
+  ['pageshow', 'focus', 'resize'].forEach(ev => window.addEventListener(ev, colorBarra));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) colorBarra(); });
   requestAnimationFrame(paso);
 })();
 </script>
-<script src="voz.js?v=7"></script>
-<script src="emociones.js?v=7"></script>
-<script src="gestos.js?v=7"></script>
-<script src="sonidos.js?v=7"></script>
-<script src="climas.js?v=7"></script>
-<script src="fiestas.js?v=7"></script>
-<script src="tiempo.js?v=7"></script>
-<script src="panel.js?v=7"></script>
+<script src="voz.js?v=8"></script>
+<script src="emociones.js?v=8"></script>
+<script src="gestos.js?v=8"></script>
+<script src="sonidos.js?v=8"></script>
+<script src="climas.js?v=8"></script>
+<script src="fiestas.js?v=8"></script>
+<script src="tiempo.js?v=8"></script>
+<script src="panel.js?v=8"></script>
 </body>
 </html>
