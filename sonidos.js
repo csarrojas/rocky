@@ -50,6 +50,7 @@ function respirar(){
 }
 
 function empezarRonquido(){
+  if (window.splashActivo) return;   // durante la presentación inicial no ronca; empieza al terminar
   quiereRonquidos = true;
   try {
     if (!ctxAudio) prepararRonquido();
