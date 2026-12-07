@@ -52,6 +52,8 @@ html,body{height:100%;margin:0;background:var(--bg);overflow:hidden;user-select:
   bottom:calc(8vh + env(safe-area-inset-bottom,0px));text-align:center}
 #carga .pista{height:6px;border-radius:999px;background:rgba(57,255,20,.15);overflow:hidden}
 #carga .relleno{height:100%;width:0%;border-radius:999px;background:#39ff14;opacity:.6}
+#carga .creado{margin-top:8px;font:500 11px system-ui,sans-serif;color:#39ff14;letter-spacing:.08em;opacity:0;transition:opacity .6s ease}
+#carga .creado.on{opacity:.7}
 #carga .pct{margin-top:10px;font:600 14px system-ui,sans-serif;color:#39ff14;opacity:.8;letter-spacing:.1em}
 </style>
 </head>
@@ -132,20 +134,23 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) keep
   <img id="sp1" class="on" src="1.jpg" alt="">
   <img id="sp2" src="2.jpg" alt="">
   <img id="sp3" src="3.jpg" alt="">
+  <img id="sp4" src="4.jpg" alt="">
   <div id="carga">
     <div class="pista"><div class="relleno" id="relleno"></div></div>
     <div class="pct" id="pct">0%</div>
+    <div class="creado" id="creado">Creado por: César Rojas H.</div>
   </div>
 </div>
 <script>
-// Pantalla de inicio: img1 (2 s) -> img2 (2 s) -> img1 (2 s) -> img3 (3 s), con barra de carga de 9 s
+// Pantalla de inicio: img1 (2 s) -> img2 (2 s) -> img1 (2 s) -> img3 (1 s) -> img4 (2 s), con barra de carga de 9 s
 (function(){
   window.splashActivo = true;
   const TOTAL = 9000;
   const sp = document.getElementById('splash');
-  const imgs = [document.getElementById('sp1'), document.getElementById('sp2'), document.getElementById('sp3')];
+  const imgs = [document.getElementById('sp1'), document.getElementById('sp2'), document.getElementById('sp3'), document.getElementById('sp4')];
   // [imagen, hasta qué milisegundo se muestra]
-  const SECUENCIA = [[0, 2000], [1, 4000], [0, 6000], [2, 9000]];
+  const SECUENCIA = [[0, 2000], [1, 4000], [0, 6000], [2, 7000], [3, 9000]];
+  const creado = document.getElementById('creado');
   const relleno = document.getElementById('relleno'), pct = document.getElementById('pct');
   const t0 = performance.now();
   function paso(now){
@@ -155,6 +160,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) keep
     pct.textContent = Math.floor(p) + '%';
     let k = (SECUENCIA.find(([, hasta]) => t < hasta) || SECUENCIA[SECUENCIA.length - 1])[0];
     if (imgs[k].complete && imgs[k].naturalWidth === 0) k = 0;   // si una imagen no carga, se queda la 1
+    creado.classList.toggle('on', t >= 7000);   // "Creado por" los últimos 2 s
     imgs.forEach((im, n) => im.classList.toggle('on', n === k));
     if (t < TOTAL) requestAnimationFrame(paso);
     else {
