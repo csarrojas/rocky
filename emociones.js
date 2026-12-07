@@ -12,14 +12,18 @@ estiloSueno.textContent =
   '@keyframes resp{0%,100%{transform:translateY(0) scale(1)}45%{transform:translateY(1.4vmin) scale(1.04)}}';
 document.head.appendChild(estiloSueno);
 
-// Al pulsar "escuchar" estando dormido: despierta y saluda
+// Al empezar a escuchar, el personaje se presenta. Si estaba dormido, primero despierta y luego se presenta.
+const SALUDO = 'Hola, soy Rocky, tu compañero de estudio. ¿Cómo puedo ayudarte?';
+
 async function despertarSaludando(){
-  if (emo !== 'dormir') return;
-  await despertar();
-  set('alegria');
+  if (!escuchando) return;                          // el micrófono no arrancó (bloqueado, no compatible...)
+  if (emo === 'dormir') await despertar();          // despierta despacio
+  if (!escuchando) return;                          // por si lo apagaron mientras despertaba
+  const alegre = emo === 'neutral' || emo === 'aburrido';   // en una escena (clima, fiesta...) no se cambia la cara
+  if (alegre) set('alegria');
   atender();
-  hablar('Hola, ¿Cómo puedo ayudarte?', () => {
-    set('neutral');
+  hablar(SALUDO, () => {
+    if (alegre && emo === 'alegria') set('neutral');
     atender();
   });
 }
