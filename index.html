@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
 <title>Rostro</title>
 <style>
 :root{--bg:#04070d;--eye:#6af4ff;--w:24vmin;--h:32vmin}
@@ -130,18 +131,21 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) keep
 <div id="splash">
   <img id="sp1" class="on" src="1.jpg" alt="">
   <img id="sp2" src="2.jpg" alt="">
+  <img id="sp3" src="3.jpg" alt="">
   <div id="carga">
     <div class="pista"><div class="relleno" id="relleno"></div></div>
     <div class="pct" id="pct">0%</div>
   </div>
 </div>
 <script>
-// Pantalla de inicio: img1 (4 s) -> img2 (2 s) -> img1 (3 s), con barra de carga de 9 s
+// Pantalla de inicio: img1 (2 s) -> img2 (2 s) -> img1 (2 s) -> img3 (3 s), con barra de carga de 9 s
 (function(){
   window.splashActivo = true;
   const TOTAL = 9000;
   const sp = document.getElementById('splash');
-  const i1 = document.getElementById('sp1'), i2 = document.getElementById('sp2');
+  const imgs = [document.getElementById('sp1'), document.getElementById('sp2'), document.getElementById('sp3')];
+  // [imagen, hasta qué milisegundo se muestra]
+  const SECUENCIA = [[0, 2000], [1, 4000], [0, 6000], [2, 9000]];
   const relleno = document.getElementById('relleno'), pct = document.getElementById('pct');
   const t0 = performance.now();
   function paso(now){
@@ -149,9 +153,9 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) keep
     const p = t / TOTAL * 100;
     relleno.style.width = p + '%';
     pct.textContent = Math.floor(p) + '%';
-    const segundo = t >= 4000 && t < 6000;   // img1: 0-4 s, img2: 4-6 s, img1: 6-9 s
-    i2.classList.toggle('on', segundo);
-    i1.classList.toggle('on', !segundo);
+    let k = (SECUENCIA.find(([, hasta]) => t < hasta) || SECUENCIA[SECUENCIA.length - 1])[0];
+    if (imgs[k].complete && imgs[k].naturalWidth === 0) k = 0;   // si una imagen no carga, se queda la 1
+    imgs.forEach((im, n) => im.classList.toggle('on', n === k));
     if (t < TOTAL) requestAnimationFrame(paso);
     else {
       pct.textContent = '100%';
