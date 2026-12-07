@@ -169,33 +169,39 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) keep
   //   false = no se pide pantalla completa desde el navegador (sin aviso). El botón "⛶ pantalla completa" del panel sigue funcionando.
   //   true  = se activa con el primer toque (aparece el aviso del navegador).
   const PANTALLA_COMPLETA_EN_NAVEGADOR = false;
+  //   Si la app está instalada y Android deja visible la franja de arriba (la barra de estado) al reabrirla,
+  //   el primer toque la oculta. false = no hacerlo.
+  const QUITAR_FRANJA_EN_APP = true;
   const comoApp = matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const enPC = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const pedirPC = () => {
+    if (enPC()) return;
+    const el = document.documentElement;
+    const pedir = el.requestFullscreen || el.webkitRequestFullscreen;
+    try { const r = pedir && pedir.call(el); if (r && r.catch) r.catch(() => {}); } catch (e) {}
+  };
+  const gestos3 = ['click', 'touchend', 'pointerup'];
   if (PANTALLA_COMPLETA_EN_NAVEGADOR && !comoApp) {
-    const pedirPC = () => {
-      if (document.fullscreenElement || document.webkitFullscreenElement) return;
-      const el = document.documentElement;
-      const pedir = el.requestFullscreen || el.webkitRequestFullscreen;
-      try { const r = pedir && pedir.call(el); if (r && r.catch) r.catch(() => {}); } catch (e) {}
-    };
     const intentar = () => {
       pedirPC();
-      setTimeout(() => {
-        if (document.fullscreenElement || document.webkitFullscreenElement)
-          ['click', 'touchend', 'pointerup'].forEach(ev => document.removeEventListener(ev, intentar, true));
-      }, 300);
+      setTimeout(() => { if (enPC()) gestos3.forEach(ev => document.removeEventListener(ev, intentar, true)); }, 300);
     };
-    ['click', 'touchend', 'pointerup'].forEach(ev => document.addEventListener(ev, intentar, true));
+    gestos3.forEach(ev => document.addEventListener(ev, intentar, true));
+  }
+  if (QUITAR_FRANJA_EN_APP && comoApp) {
+    const hayFranja = () => !enPC() && (screen.height - innerHeight) > 12;   // la ventana es más baja que la pantalla
+    gestos3.forEach(ev => document.addEventListener(ev, () => { if (hayFranja()) pedirPC(); }, true));
   }
   requestAnimationFrame(paso);
 })();
 </script>
-<script src="voz.js?v=5"></script>
-<script src="emociones.js?v=5"></script>
-<script src="gestos.js?v=5"></script>
-<script src="sonidos.js?v=5"></script>
-<script src="climas.js?v=5"></script>
-<script src="fiestas.js?v=5"></script>
-<script src="tiempo.js?v=5"></script>
-<script src="panel.js?v=5"></script>
+<script src="voz.js?v=6"></script>
+<script src="emociones.js?v=6"></script>
+<script src="gestos.js?v=6"></script>
+<script src="sonidos.js?v=6"></script>
+<script src="climas.js?v=6"></script>
+<script src="fiestas.js?v=6"></script>
+<script src="tiempo.js?v=6"></script>
+<script src="panel.js?v=6"></script>
 </body>
 </html>

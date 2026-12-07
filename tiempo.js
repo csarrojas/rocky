@@ -12,17 +12,17 @@
   // Valores con los que arranca (si el panel no los ha cambiado)
   const POR_DEFECTO = {
     estilo: 'siete',      // siete | puntos | fino | terminal | contorno
-    colH: '#a6f5b1',      // color de la hora (verde claro)
-    colF: '#a6f5b1',      // color de la fecha
-    opH: 0.45,            // opacidad de la hora (1 = sólido, menos = más tenue)
-    opF: 0.35,            // opacidad de la fecha
+    colH: '#ff00ff',      // color de la hora (fucsia)
+    colF: '#39ff14',      // color de la fecha (verde fosforescente)
+    opH: 0.8,            // opacidad de la hora (1 = sólido, menos = más tenue)
+    opF: 0.8,            // opacidad de la fecha
     h24: true,            // true = 24 horas, false = 12 horas
     seg: true,            // mostrar segundos
   };
 
   const ESTILOS = [['siete', '7 segmentos'], ['puntos', 'Matriz de puntos'], ['fino', 'Delgado'],
                    ['terminal', 'Terminal'], ['contorno', 'Contorno']];
-  const COLORES = ['#a6f5b1', '#39ff14', '#7dffe0', '#6af4ff', '#ffffff', '#ffe08a', '#ff9aa8', '#c9b3ff'];
+  const COLORES = ['#ff00ff', '#a6f5b1', '#39ff14', '#7dffe0', '#6af4ff', '#ffffff', '#ffe08a', '#ff9aa8', '#c9b3ff'];
   const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
   const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto',
                  'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
@@ -39,6 +39,11 @@
     ajustes.h24 = !!ajustes.h24;
     ajustes.seg = !!ajustes.seg;
   };
+  // Quien nunca cambió el color (o la opacidad) con el panel pasa a los nuevos valores de arranque
+  if (ajustes.colH === '#a6f5b1') ajustes.colH = POR_DEFECTO.colH;
+  if (ajustes.colF === '#a6f5b1') ajustes.colF = POR_DEFECTO.colF;
+  if (ajustes.opH === 0.45) ajustes.opH = POR_DEFECTO.opH;
+  if (ajustes.opF === 0.35) ajustes.opF = POR_DEFECTO.opF;
   validar();
   const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(ajustes)); } catch (e) {} };
 
