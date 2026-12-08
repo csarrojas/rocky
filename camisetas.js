@@ -1,15 +1,24 @@
 // ===== CAMISETAS: el personaje se pone una camiseta =====
 // Al abrir el engranaje aparece, a la derecha, un carrusel vertical con las camisetas.
-// Un toque en una camiseta se la pone al personaje (abajo, bajo los ojos). El primer cuadro (🚫) se la quita.
+// Un toque en una camiseta se la pone al personaje: solo se ve el cuello y un poco de pecho, bajo la cabeza redonda,
+// y se mueve junto con los ojos. El primer cuadro (🚫) se la quita.
 // El último cuadro (＋) agrega camisetas nuevas desde la galería. Mantén pulsada una camiseta agregada para borrarla.
 //
 // Camisetas que vienen con la app: pon la imagen (mejor PNG sin fondo) en la carpeta y agrégala a DEFECTO.
 // Cargar este archivo DESPUÉS de panel.js.
 (function(){
+  // ancho = ancho de la imagen (en "k", ver abajo); y = cuánto baja la imagen desde el borde de la cabeza.
+  // Si una camiseta no deja ver bien el escudo o el cuello, se ajusta aquí (las agregadas usan CAMISETA_BASE).
+  const CAMISETA_BASE = { ancho: 100, y: 10 };
   const DEFECTO = [
-    { id: 'd1', src: 'camiseta1.png' },
-    { id: 'd2', src: 'camiseta2.png' },
+    { id: 'd1', src: 'camiseta1.png' },     // Alianza
+    { id: 'd2', src: 'camiseta2.png' },     // Universitario (la U queda en el pecho, lado derecho)
   ];
+  // Medidas del personaje, en vmin (iguales a las de los ojos en index.html)
+  const CABEZA_R = 36;          // radio de la cabeza redonda
+  const OJOS_ALTO = 32;         // alto de los ojos (--h)
+  const VENTANA_ANCHO = 66;     // ancho de la franja de camiseta que se ve (en k)
+  const VENTANA_ALTO = 54;      // alto de la franja de camiseta que se ve (en k)
   const MAX_LADO = 800;         // las fotos agregadas se reducen a este tamaño (px) para ocupar poco espacio
   const TOL_FONDO = 60;         // quitar fondo: qué tan parecido al color de las esquinas debe ser un píxel del borde
   const TOL_VECINO = 18;        // quitar fondo: cuánto puede cambiar el color entre píxeles vecinos (acepta degradados)
@@ -21,10 +30,21 @@
   // ---------- Estilos ----------
   const estilo = document.createElement('style');
   estilo.textContent = `
-    #camiseta{position:fixed;left:50%;bottom:0;translate:-50% 0;height:calc(50vh - 20vmin);max-width:78vw;width:auto;
-      object-fit:contain;object-position:center bottom;z-index:2;pointer-events:none;user-select:none;
-      opacity:0;transition:opacity .45s}
+    /* La camiseta vive dentro de #eyes: se mueve con los ojos sin código extra */
+    #eyes{position:relative}
+    #camiseta{--k:min(1vmin,calc((50vh + var(--sube,0vmin) - 18vmin) / ${VENTANA_ALTO}));
+      position:absolute;left:50%;top:100%;translate:-50% 0;width:calc(${VENTANA_ANCHO} * var(--k));
+      height:calc(${VENTANA_ALTO} * var(--k));overflow:hidden;pointer-events:none;user-select:none;opacity:0;transition:opacity .45s;
+      /* la cabeza redonda "tapa" la parte de arriba: queda el cuello curvo debajo */
+      -webkit-mask-image:linear-gradient(#000 78%,transparent),linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),radial-gradient(circle at 50% -${OJOS_ALTO / 2}vmin,transparent ${CABEZA_R - 0.5}vmin,#000 ${CABEZA_R + 0.5}vmin);
+      mask-image:linear-gradient(#000 78%,transparent),linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),radial-gradient(circle at 50% -${OJOS_ALTO / 2}vmin,transparent ${CABEZA_R - 0.5}vmin,#000 ${CABEZA_R + 0.5}vmin);
+      -webkit-mask-composite:source-in,source-in;mask-composite:intersect,intersect}
     #camiseta.on{opacity:1}
+    #face{transition:translate .4s ease}
+    /* en pantalla horizontal falta alto: con camiseta, la cara sube un poco */
+    @media (orientation:landscape){ body.con-camiseta{--sube:8vmin} body.con-camiseta #face{translate:0 -8vmin} }
+    #camiseta img{position:absolute;left:50%;top:calc(var(--jy,10) * var(--k));translate:-50% 0;
+      width:calc(var(--jw,100) * var(--k));height:auto;max-width:none}
     #carrusel{position:fixed;z-index:29;right:calc(8px + env(safe-area-inset-right,0px));
       bottom:calc(60px + env(safe-area-inset-bottom,0px));width:80px;box-sizing:border-box;
       max-height:calc(100vh - 78px);max-height:calc(100dvh - 78px - env(safe-area-inset-bottom,0px));
@@ -46,10 +66,13 @@
   document.head.appendChild(estilo);
 
   // ---------- Piezas ----------
+  const caja = document.createElement('div');
+  caja.id = 'camiseta';
   const img = document.createElement('img');
-  img.id = 'camiseta';
   img.alt = '';
-  document.body.appendChild(img);
+  img.draggable = false;
+  caja.appendChild(img);
+  (document.getElementById('eyes') || document.body).appendChild(caja);   // dentro de los ojos: los sigue
 
   const carrusel = document.createElement('div');
   carrusel.id = 'carrusel';
@@ -99,10 +122,17 @@
   let ficha = 0;
   function ponerCamiseta(it){
     const mia = ++ficha;
-    img.classList.remove('on');
+    caja.classList.remove('on');
+    document.body.classList.toggle('con-camiseta', !!it);
     if (!it) return;
     const t = new Image();
-    t.onload = () => { if (mia === ficha) { img.src = it.src; img.classList.add('on'); } };
+    t.onload = () => {
+      if (mia !== ficha) return;
+      img.src = it.src;
+      caja.style.setProperty('--jw', it.ancho || CAMISETA_BASE.ancho);
+      caja.style.setProperty('--jy', it.y != null ? it.y : CAMISETA_BASE.y);
+      caja.classList.add('on');
+    };
     t.src = it.src;
   }
 
