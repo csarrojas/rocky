@@ -73,7 +73,7 @@ const zz = document.getElementById('zz');
 const wait = ms => new Promise(r => setTimeout(r, ms));
 let emo = 'neutral', barTimer, busy = false;
 
-function set(e){ emo = e; face.dataset.e = e; zz.style.opacity = e === 'dormir' ? 1 : 0; }
+function set(e){ emo = e; face.dataset.e = e; zz.style.opacity = e === 'dormir' ? 0.45 : 0; }
 function blink(){ face.classList.add('blink'); setTimeout(() => face.classList.remove('blink'), 150); }
 async function despertar(){
   busy = true;
