@@ -390,6 +390,12 @@
     body.con-temp #reloj{opacity:1 !important}
     #tempBox{position:absolute;left:0;right:0;top:0;opacity:0;transition:opacity 1s;pointer-events:none}
     body.con-temp #tempBox{opacity:1}
+    /* Temporizador en marcha o en pausa: la hora y la fecha se quedan, y la cuenta aparece debajo, más pequeña */
+    body.con-temp.temp-debajo #reloj > .hora{opacity:var(--oh)}
+    body.con-temp.temp-debajo #reloj > .fecha{opacity:var(--of)}
+    body.temp-debajo #tempBox{position:static;--dig:calc(var(--h) * .24);margin-top:calc(var(--h) * .03)}
+    /* Los números del temporizador son anaranjados (las alarmas conservan el color de la hora) */
+    body.t-naranja #tempBox{--ch:#ff8c1a}
     #face.t-suena ~ #reloj #tempBox .hora{animation:parpadeaHora .6s steps(2,start) infinite}
     @keyframes parpadeaHora{0%,100%{opacity:var(--oh)}50%{opacity:.1}}
 
@@ -459,6 +465,8 @@
       horaT.innerHTML = API ? API.dibujar(texto) : texto;
       fechaT.innerHTML = '<span>' + etiqueta + '</span>';
     }
+    document.body.classList.toggle('temp-debajo', estado === 'corriendo' || estado === 'pausado');
+    document.body.classList.toggle('t-naranja', !(estado === 'sonando' && infoSuena));
     face.classList.toggle('t-alerta', estado === 'corriendo' && ms <= 10000);
     face.classList.toggle('t-pulso', estado === 'corriendo' && ms <= 5000);
     face.classList.toggle('t-suena', estado === 'sonando');
@@ -531,7 +539,7 @@
   const apagarPantalla = () => {
     clearInterval(tTick);
     tTick = null;
-    document.body.classList.remove('con-temp');
+    document.body.classList.remove('con-temp', 'temp-debajo', 't-naranja');
     face.classList.remove('t-alerta', 't-pulso', 't-suena');
     claveVista = '';
   };
