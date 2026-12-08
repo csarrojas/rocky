@@ -296,4 +296,4 @@ bar.appendChild(sndBtn);
 // 3) Estado inicial: dormido
 // (antes: sueno.js, final)
 // ──────────────────────────────────────────────────────────────────────────
-set('dormir');
+set(typeof estadoInicial === 'function' ? estadoInicial() : 'dormir');   // dormido o despierto según la hora
