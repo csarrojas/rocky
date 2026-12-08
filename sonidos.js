@@ -11,7 +11,7 @@ let ctxAudio, filtro, envolvente, ronqTimer, quiereRonquidos = false;
 function prepararRonquido(){
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
-  ctxAudio = new AC();
+  ctxAudio = ctxAudio || new AC();            // si otro sonido ya creó el audio, se reutiliza
   const buf = ctxAudio.createBuffer(1, ctxAudio.sampleRate * 2, ctxAudio.sampleRate);
   const d = buf.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -53,8 +53,8 @@ function empezarRonquido(){
   if (window.splashActivo) return;   // durante la presentación inicial no ronca; empieza al terminar
   quiereRonquidos = true;
   try {
-    if (!ctxAudio) prepararRonquido();
-    if (!ctxAudio) return;
+    if (!ctxAudio || !envolvente) prepararRonquido();   // también si el audio existía pero sin el ronquido preparado
+    if (!ctxAudio || !envolvente) return;
     ctxAudio.resume();                          // el sonido real empieza con el primer toque
   } catch (e) { return; }
   if (!ronqTimer) { respirar(); ronqTimer = setInterval(respirar, 3400); }
