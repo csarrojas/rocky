@@ -1,0 +1,340 @@
+// ===== EXAMEN DE TABLAS: sumas, restas, multiplicaciones y divisiones =====
+// "Rocky, tómame un examen"  ->  10 preguntas. Rocky dice la pregunta, abajo aparecen 3 alternativas
+// y tocas una (o dices el número). Si aciertas pasa a la siguiente; si fallas dice "Vuelve a intentarlo".
+//
+// Cómo pedirlo:  "tómame un examen" · "hazme una prueba de multiplicar" · "examen de sumas"
+//                "examen de la tabla del 7"   (también con el botón 📝 examen del panel ⚙)
+// Durante el examen:  di el número · "repite la pregunta" · "salir"
+{
+  // ===== AJUSTES (edita aquí) =====
+  const PREGUNTAS = 10;
+  const RANGO = {                       // números que se usan en cada tipo
+    suma:  [2, 30],                     // a + b, con a y b entre 2 y 30
+    resta: [10, 50],                    // a - b, con a entre 10 y 50 (b menor que a)
+    mult:  [2, 10],                     // tablas del 2 al 10
+    div:   [2, 10],                     // divisiones exactas de esas mismas tablas
+  };
+  const ELOGIOS = ['¡Correcto!', '¡Muy bien!', '¡Excelente!', '¡Eso es!', '¡Perfecto!', '¡Genial!'];
+  const REINTENTO = 'Vuelve a intentarlo.';
+
+  // ===== Utilidades =====
+  const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const barajar = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = rnd(0, i); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
+  const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[¿?¡!.,;:]/g, ' ').replace(/\s+/g, ' ').trim();
+  const NUMPAL = { uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10 };
+  const ESTILOS = { suma: 'sumas', resta: 'restas', mult: 'multiplicaciones', div: 'divisiones', mixto: 'mezcla de todo' };
+
+  // ===== Preguntas =====
+  function crearPregunta(tipo, tabla, b0) {
+    let a, b, c, signo, voz;
+    if (tipo === 'suma')  { a = rnd(...RANGO.suma); b = rnd(...RANGO.suma); c = a + b; signo = '+'; voz = a + ' más ' + b; }
+    if (tipo === 'resta') { a = rnd(...RANGO.resta); b = rnd(1, a - 1); c = a - b; signo = '−'; voz = a + ' menos ' + b; }
+    if (tipo === 'mult')  { a = tabla || rnd(...RANGO.mult); b = b0 || rnd(...RANGO.mult); c = a * b; signo = '×'; voz = a + ' por ' + b; }
+    if (tipo === 'div')   { b = tabla || rnd(...RANGO.div); c = b0 || rnd(...RANGO.div); a = b * c; signo = '÷'; voz = a + ' entre ' + b; }
+    // alternativas: la correcta y dos que se le parecen
+    const cand = new Set();
+    [1, 2, 10, a, b].forEach(d => [c + d, c - d].forEach(v => { if (v >= 0 && v !== c && v !== a && v !== b) cand.add(v); }));
+    const cerca = [...cand].sort((x, y) => Math.abs(x - c) + Math.random() * 3 - (Math.abs(y - c) + Math.random() * 3)).slice(0, 6);
+    const malas = barajar(cerca).slice(0, 2);
+    return { tipo, a, b, c, signo, voz, texto: a + ' ' + signo + ' ' + b, opciones: barajar([c, ...malas]), fallos: 0 };
+  }
+  function crearExamen(modo, tabla) {
+    const lista = [];
+    const vistos = new Set();
+    let tipos;
+    if (modo === 'mixto') tipos = barajar(['suma', 'suma', 'resta', 'resta', 'mult', 'mult', 'mult', 'div', 'div', 'div']);
+    else tipos = Array(PREGUNTAS).fill(modo);
+    const factores = barajar([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);          // para "la tabla del 7": cada factor una vez
+    tipos.forEach((tipo, k) => {
+      let q, intentos = 0;
+      do { q = crearPregunta(tipo, tabla, tabla ? factores[k % 10] : 0); intentos++; } while (vistos.has(q.texto) && intentos < 40);
+      vistos.add(q.texto);
+      lista.push(q);
+    });
+    return lista;
+  }
+
+  // ===== Pantalla =====
+  const estilo = document.createElement('style');
+  estilo.textContent = `
+    #examen{position:fixed;inset:0;z-index:40;pointer-events:none;display:none}
+    #examen.on{display:block}
+    #examen .ex-panel{position:absolute;left:50%;bottom:0;width:min(100%,560px);transform:translate(-50%,110%);
+      padding:12px 14px calc(16px + env(safe-area-inset-bottom,0px));box-sizing:border-box;pointer-events:auto;touch-action:manipulation;
+      background:linear-gradient(rgba(10,22,36,.96),rgba(4,9,16,.98));border:1px solid #1d3a52;border-bottom:0;border-radius:22px 22px 0 0;
+      box-shadow:0 -12px 40px rgba(106,244,255,.14);transition:transform .5s cubic-bezier(.2,.9,.3,1.08);font-family:system-ui,sans-serif;color:#cfe9f5}
+    #examen.abierto .ex-panel{transform:translate(-50%,0)}
+    #examen .ex-top{display:flex;align-items:center;gap:10px}
+    #examen .ex-puntos{display:flex;gap:5px;flex:1}
+    #examen .ex-punto{flex:1;height:6px;border-radius:99px;background:#16283a;transition:background .3s,box-shadow .3s}
+    #examen .ex-punto.bien{background:#39ff14;box-shadow:0 0 8px rgba(57,255,20,.6)}
+    #examen .ex-punto.regular{background:#ffb84d;box-shadow:0 0 8px rgba(255,184,77,.5)}
+    #examen .ex-punto.ahora{background:#6af4ff;animation:exLate 1.2s ease-in-out infinite}
+    @keyframes exLate{50%{opacity:.35}}
+    #examen .ex-x{width:34px;height:34px;padding:0;border-radius:50%;border:1px solid #1d3a52;background:#0b1624;color:#9bd7ee;font:600 15px/1 system-ui,sans-serif}
+    #examen .ex-num{font:600 12px system-ui,sans-serif;letter-spacing:.12em;text-align:center;color:#6f93a8;margin-top:10px}
+    #examen .ex-pregunta{font:800 clamp(38px,11vw,56px)/1.1 system-ui,sans-serif;text-align:center;color:#6af4ff;margin:4px 0 14px;
+      text-shadow:0 0 18px rgba(106,244,255,.55);animation:exEntra .35s ease}
+    @keyframes exEntra{from{opacity:0;transform:translateY(10px) scale(.96)}}
+    #examen .ex-opciones{display:flex;gap:10px}
+    #examen .ex-opciones button,#examen .ex-fin button,#examen .ex-menu button{font:800 clamp(26px,8vw,36px) system-ui,sans-serif;color:#e8fbff;
+      background:#0d2236;border:2px solid #1d4a6a;border-radius:16px;padding:16px 6px;flex:1;transition:transform .15s,background .2s,border-color .2s,box-shadow .2s,opacity .3s}
+    #examen .ex-opciones button:active,#examen .ex-fin button:active,#examen .ex-menu button:active{transform:scale(.95);background:#12405c}
+    #examen .ex-opciones button.ok{background:#0f4d1c;border-color:#39ff14;box-shadow:0 0 26px rgba(57,255,20,.65);transform:scale(1.07);color:#eaffea}
+    #examen .ex-opciones button.mal{background:#4d1010;border-color:#ff3b3b;box-shadow:0 0 18px rgba(255,59,59,.45);opacity:.5;pointer-events:none;animation:exSacude .45s}
+    #examen .ex-opciones button.apagado{opacity:.3;pointer-events:none}
+    @keyframes exSacude{20%{transform:translateX(-9px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+    #examen .ex-fin{text-align:center;animation:exEntra .4s ease}
+    #examen .ex-fin .t{font:700 15px system-ui,sans-serif;color:#9bd7ee;margin-top:12px}
+    #examen .ex-fin .g{font:900 clamp(56px,18vw,84px)/1 system-ui,sans-serif;color:#39ff14;text-shadow:0 0 24px rgba(57,255,20,.55);margin:2px 0}
+    #examen .ex-fin .e{font-size:30px;letter-spacing:.1em;margin-bottom:12px}
+    #examen .ex-fin .fila,#examen .ex-menu .fila{display:flex;gap:10px;flex-wrap:wrap}
+    #examen .ex-fin button,#examen .ex-menu button{font-size:17px;padding:13px 10px}
+    #examen .ex-menu{animation:exEntra .35s ease}
+    #examen .ex-menu .t{font:700 17px system-ui,sans-serif;text-align:center;margin:12px 0 12px;color:#e8fbff}
+    #examen .ex-menu button{flex:1 1 40%}
+    #examen .ex-fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+    @media (max-height:520px){#examen .ex-pregunta{font-size:30px;margin:2px 0 8px}#examen .ex-opciones button{padding:9px 6px;font-size:22px}#examen .ex-fin .g{font-size:46px}}
+  `;
+  document.head.appendChild(estilo);
+
+  const raiz = document.createElement('div');
+  raiz.id = 'examen';
+  raiz.innerHTML = '<div class="ex-panel"><div class="ex-top"><div class="ex-puntos"></div><button class="ex-x" type="button" aria-label="Salir">✕</button></div><div class="ex-cuerpo"></div></div><canvas class="ex-fx"></canvas>';
+  document.body.appendChild(raiz);
+  const panel = raiz.querySelector('.ex-panel'), cuerpo = raiz.querySelector('.ex-cuerpo'), puntosEl = raiz.querySelector('.ex-puntos');
+  const lienzo = raiz.querySelector('.ex-fx'), pincel = lienzo.getContext('2d');
+  // Los toques sobre el examen no llegan a los gestos del personaje (no cuentan como golpes)
+  ['pointerdown', 'pointerup', 'pointermove', 'pointercancel', 'touchstart', 'touchmove', 'touchend', 'touchcancel', 'contextmenu']
+    .forEach(ev => panel.addEventListener(ev, e => e.stopPropagation()));
+
+  // ===== Confeti =====
+  let parts = [], raf = 0;
+  const COLORES = ['#39ff14', '#6af4ff', '#ff00ff', '#ffd84d', '#ff6b6b', '#ffffff'];
+  const ajustarLienzo = () => { const d = window.devicePixelRatio || 1; lienzo.width = innerWidth * d; lienzo.height = innerHeight * d; pincel.setTransform(d, 0, 0, d, 0, 0); };
+  const animarConfeti = () => {
+    if (raf) return;
+    const paso = () => {
+      pincel.clearRect(0, 0, innerWidth, innerHeight);
+      parts = parts.filter(p => p.vida > 0 && p.y < innerHeight + 30);
+      parts.forEach(p => {
+        p.vx *= 0.99; p.vy += p.g; p.x += p.vx; p.y += p.vy; p.rot += p.vr; p.vida--;
+        pincel.save(); pincel.translate(p.x, p.y); pincel.rotate(p.rot);
+        pincel.globalAlpha = Math.min(1, p.vida / 30); pincel.fillStyle = p.c; pincel.fillRect(-p.r, -p.r / 2, p.r * 2, p.r);
+        pincel.restore();
+      });
+      raf = parts.length ? requestAnimationFrame(paso) : 0;
+      if (!parts.length) pincel.clearRect(0, 0, innerWidth, innerHeight);
+    };
+    raf = requestAnimationFrame(paso);
+  };
+  const explosion = (x, y, n, fuerza) => {
+    ajustarLienzo();
+    for (let i = 0; i < n; i++) {
+      const ang = Math.random() * Math.PI * 2, v = (0.4 + Math.random() * 0.6) * fuerza;
+      parts.push({ x, y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v - fuerza * 0.5, g: 0.16 + Math.random() * 0.1, r: 3 + Math.random() * 4,
+        c: COLORES[rnd(0, COLORES.length - 1)], rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4, vida: 70 + Math.random() * 40 });
+    }
+    animarConfeti();
+  };
+  const lluvia = n => {
+    ajustarLienzo();
+    for (let i = 0; i < n; i++) {
+      parts.push({ x: Math.random() * innerWidth, y: -10 - Math.random() * innerHeight * 0.5, vx: (Math.random() - 0.5) * 2, vy: 1 + Math.random() * 2, g: 0.05 + Math.random() * 0.05,
+        r: 3 + Math.random() * 4, c: COLORES[rnd(0, COLORES.length - 1)], rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3, vida: 160 + Math.random() * 80 });
+    }
+    animarConfeti();
+  };
+
+  // ===== Voz y cara =====
+  let turno = 0;                                      // para ignorar avisos de frases que ya fueron cortadas
+  const cara = e => { try { if (emo !== e) set(e); } catch (_) {} };
+  const decir = (texto, despues) => {
+    let hecho = false, tf;
+    const fin = () => { if (hecho) return; hecho = true; clearTimeout(tf); if (despues) despues(); };
+    tf = setTimeout(fin, 8000);
+    try { hablar(texto, fin); } catch (_) { clearTimeout(tf); tf = setTimeout(fin, 1200); }
+  };
+  const sonidoError = () => { try { if (typeof pitido === 'function') { pitido(320, 190, 0.28, 'sine', 0.14); } } catch (_) {} };
+
+  // ===== Estado del examen =====
+  let activo = false, estado = null, modo = 'mixto', tabla = 0, preguntas = [], i = 0, puntos = [], aciertos = 0;
+
+  const pintarPuntos = () => {
+    puntosEl.innerHTML = '';
+    for (let k = 0; k < preguntas.length; k++) {
+      const d = document.createElement('div');
+      d.className = 'ex-punto' + (puntos[k] ? ' ' + puntos[k] : k === i && estado !== 'fin' ? ' ahora' : '');
+      puntosEl.appendChild(d);
+    }
+  };
+  const abrir = () => {
+    raiz.classList.add('on');
+    requestAnimationFrame(() => requestAnimationFrame(() => raiz.classList.add('abierto')));
+  };
+  const cerrar = () => {
+    turno++;
+    activo = false; estado = null;
+    try { speechSynthesis.cancel(); } catch (_) {}
+    raiz.classList.remove('abierto');
+    setTimeout(() => { if (!activo) raiz.classList.remove('on'); }, 550);
+    if (emo === 'nerd' || emo === 'alegria' || emo === 'pensativo' || emo === 'emocionado') cara('neutral');
+  };
+  raiz.querySelector('.ex-x').onclick = ev => { ev.stopPropagation(); cerrar(); };
+
+  const pregunta = () => {
+    estado = 'pregunta';
+    const q = preguntas[i];
+    pintarPuntos();
+    cuerpo.innerHTML = '';
+    const n = document.createElement('div'); n.className = 'ex-num'; n.textContent = 'PREGUNTA ' + (i + 1) + ' DE ' + preguntas.length;
+    const p = document.createElement('div'); p.className = 'ex-pregunta'; p.textContent = q.texto + ' = ?';
+    const ops = document.createElement('div'); ops.className = 'ex-opciones';
+    q.opciones.forEach(v => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = v; b.dataset.v = v;
+      b.onclick = ev => { ev.stopPropagation(); elegir(v, b); };
+      ops.appendChild(b);
+    });
+    cuerpo.append(n, p, ops);
+    const intro = i === 0 ? '¡Empecemos! Pregunta uno. ' : i === preguntas.length - 1 ? 'Última pregunta. ' : 'Pregunta ' + (i + 1) + '. ';
+    const mi = ++turno;
+    decir(intro + '¿Cuánto es ' + q.voz + '?', () => { if (mi === turno) cara('nerd'); });
+  };
+  const repetir = () => { if (estado === 'pregunta') { const mi = ++turno; decir('¿Cuánto es ' + preguntas[i].voz + '?', () => { if (mi === turno) cara('nerd'); }); } };
+
+  const elegir = (v, boton) => {
+    if (estado !== 'pregunta') return;
+    const q = preguntas[i];
+    const mi = ++turno;
+    if (v === q.c) {
+      estado = 'espera';
+      if (q.fallos === 0) aciertos++;
+      puntos[i] = q.fallos ? 'regular' : 'bien';
+      pintarPuntos();
+      cuerpo.querySelectorAll('.ex-opciones button').forEach(b => b.classList.add(b === boton ? 'ok' : 'apagado'));
+      const r = boton.getBoundingClientRect();
+      explosion(r.left + r.width / 2, r.top + r.height / 2, 46, 7);
+      cara('alegria');
+      decir(ELOGIOS[rnd(0, ELOGIOS.length - 1)], () => {
+        if (mi !== turno) return;
+        cara('nerd');
+        i++;
+        i >= preguntas.length ? terminar() : pregunta();
+      });
+    } else {
+      q.fallos++;
+      boton.classList.add('mal');
+      sonidoError();
+      cara('pensativo');
+      decir(REINTENTO, () => { if (mi === turno) cara('nerd'); });
+    }
+  };
+
+  const terminar = () => {
+    estado = 'fin';
+    pintarPuntos();
+    const n = preguntas.length;
+    const estrellas = Math.round(aciertos / n * 5);
+    const msg = aciertos === n ? '¡Perfecto! Acertaste las ' + n + ' a la primera. ¡Eres un genio!'
+      : aciertos >= n * 0.8 ? '¡Muy bien! Acertaste ' + aciertos + ' de ' + n + ' a la primera.'
+      : aciertos >= n * 0.5 ? 'Buen trabajo. Acertaste ' + aciertos + ' de ' + n + ' a la primera. ¡Sigue practicando!'
+      : 'Acertaste ' + aciertos + ' de ' + n + ' a la primera. ¡No te rindas! Practicando vas a mejorar.';
+    cuerpo.innerHTML = '';
+    const f = document.createElement('div'); f.className = 'ex-fin';
+    f.innerHTML = '<div class="t">¡TERMINASTE!</div><div class="g">' + aciertos + '/' + n + '</div><div class="e">' + '⭐'.repeat(estrellas) + '<span style="opacity:.25">' + '⭐'.repeat(5 - estrellas) + '</span></div>';
+    const fila = document.createElement('div'); fila.className = 'fila';
+    const otra = document.createElement('button'); otra.type = 'button'; otra.textContent = '🔁 Otra vez';
+    const salir = document.createElement('button'); salir.type = 'button'; salir.textContent = 'Salir';
+    otra.onclick = ev => { ev.stopPropagation(); empezar(modo, tabla); };
+    salir.onclick = ev => { ev.stopPropagation(); cerrar(); };
+    fila.append(otra, salir); f.appendChild(fila); cuerpo.appendChild(f);
+    lluvia(aciertos >= n * 0.5 ? 150 : 60);
+    cara(aciertos >= n * 0.5 ? 'alegria' : 'neutral');
+    const mi = ++turno;
+    decir(msg, () => { if (mi === turno) cara('neutral'); });
+  };
+
+  const menu = () => {
+    estado = 'menu'; puntos = []; preguntas = []; puntosEl.innerHTML = '';
+    cuerpo.innerHTML = '';
+    const m = document.createElement('div'); m.className = 'ex-menu';
+    m.innerHTML = '<div class="t">📝 ¿De qué quieres el examen?</div>';
+    const fila = document.createElement('div'); fila.className = 'fila';
+    [['🎲 Mezcla', 'mixto'], ['➕ Sumas', 'suma'], ['➖ Restas', 'resta'], ['✖️ Multiplicar', 'mult'], ['➗ Dividir', 'div']].forEach(([txt, md]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = txt;
+      b.onclick = ev => { ev.stopPropagation(); empezar(md, 0); };
+      fila.appendChild(b);
+    });
+    m.appendChild(fila); cuerpo.appendChild(m);
+  };
+
+  const empezar = async (md, tb) => {
+    modo = md || 'mixto'; tabla = tb || 0;
+    const mi = ++turno;
+    const yaAbierto = activo;
+    activo = true;
+    try { atento = false; clearTimeout(atentoTimer); } catch (_) {}      // para que voz.js no cambie la cara a mitad del examen
+    if (!yaAbierto) { estado = 'espera'; }
+    if (emo === 'dormir' && !busy) await despertar();
+    while (busy) await wait(200);
+    if (mi !== turno || !activo) return;
+    preguntas = crearExamen(modo, tabla);
+    i = 0; aciertos = 0; puntos = [];
+    abrir();
+    cara('nerd');
+    pregunta();
+  };
+
+  // ===== Voz =====
+  const PIDE = t => {
+    if (!/\b(examen|prueba|test|quiz|evaluacion)\b/.test(t)) return null;
+    if (t.split(' ').length > 12) return null;
+    if (/\b(tengo|tuve|mi|mis|fue|resultado|nota|que es|que son|como|cuando|por que|cual|donde|quien)\b/.test(t)) return null;
+    if (!/\b(tomame|toma|tomar|hazme|haz|hagamos|hacer|dame|ponme|quiero|queremos|vamos|empieza|empecemos|inicia|iniciar|comienza|comencemos|practic\w+)\b/.test(t) && !/^(examen|prueba|test|quiz)\b/.test(t)) return null;
+    let tb = 0;
+    const m = t.match(/\btabla (?:del|de la|de) (\w+)/);
+    if (m) tb = parseInt(m[1], 10) || NUMPAL[m[1]] || 0;
+    const md = tb ? 'mult' : /\bsuma/.test(t) ? 'suma' : /\bresta/.test(t) ? 'resta' : /\b(multiplic|tabla)/.test(t) ? 'mult' : /\b(divisi|dividir)/.test(t) ? 'div' : 'mixto';
+    return { modo: md, tabla: tb };
+  };
+
+  const oyoSinExamen = oyo;
+  oyo = function (texto) {
+    let ocupado = false;
+    try { ocupado = hablando || Date.now() < sonandoHasta; } catch (_) {}
+    if (!activo) {
+      if (!ocupado) { const p = PIDE(norm(texto)); if (p) { empezar(p.modo, p.tabla); return; } }
+      oyoSinExamen(texto);
+      return;
+    }
+    if (ocupado) return;                                    // durante el examen no se atiende a la IA
+    const t = norm(texto);
+    if (estado === 'menu') { const p = PIDE(t); if (p) empezar(p.modo, p.tabla); else if (/\b(salir|cancelar|cancela)\b/.test(t)) cerrar(); return; }
+    if (/\b(salir|terminar|terminemos|cancelar|cancela|basta|detente|ya no quiero)\b/.test(t)) { cerrar(); return; }
+    if (estado === 'fin') {
+      if (/\b(otra vez|de nuevo|nuevo examen|repetir|empezar|empieza)\b/.test(t)) empezar(modo, tabla);
+      else if (/\b(gracias|no|listo|chao|adios)\b/.test(t)) cerrar();
+      return;
+    }
+    if (estado !== 'pregunta') return;
+    if (/\b(repite|repetir|otra vez|que dijiste|cual era)\b/.test(t)) { repetir(); return; }
+    let n = null;
+    try { n = window.matematicas && window.matematicas.numero ? window.matematicas.numero(texto) : (/^\d+$/.test(t) ? +t : null); } catch (_) {}
+    if (n === null) return;
+    const boton = [...cuerpo.querySelectorAll('.ex-opciones button')].find(b => +b.dataset.v === n && !b.classList.contains('mal'));
+    if (boton) elegir(n, boton);
+  };
+
+  // Botón en el panel ⚙ (sección "Estudio")
+  const btn = document.createElement('button');
+  btn.textContent = '📝 examen';
+  btn.dataset.cat = 'Estudio';
+  btn.onclick = ev => {
+    ev.stopPropagation();
+    if (activo) return;
+    activo = true; turno++; abrir(); if (emo !== 'dormir') cara('nerd'); menu();
+  };
+  bar.appendChild(btn);
+
+  window.examen = { empezar, cerrar, pide: texto => PIDE(norm(texto)) };
+}

@@ -278,5 +278,11 @@
     oyoSinMates(texto);
   };
 
-  window.matematicas = { resolver: resolverMate };
+  // Para otros módulos (p. ej. el examen): ¿lo dicho es solo un número? ("treinta y cinco", "es 35", "la respuesta es 35")
+  const soloNumero = texto => {
+    const t = palabrasANumeros(limpiarTexto(texto)).replace(/\b(la respuesta es|respuesta|creo que es|creo que|sera|seria|es|son|el|la)\b/g, ' ').replace(/\s+/g, ' ').trim();
+    return /^-?\d+(\.\d+)?$/.test(t) ? parseFloat(t) : null;
+  };
+
+  window.matematicas = { resolver: resolverMate, numero: soloNumero };
 }
