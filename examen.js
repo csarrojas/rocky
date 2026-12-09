@@ -309,7 +309,7 @@
     const m = document.createElement('div'); m.className = 'ex-menu';
     m.innerHTML = '<div class="t">📝 ¿De qué quieres el examen?</div>';
     const fila = document.createElement('div'); fila.className = 'fila';
-    [['🎲 Mezcla', 'mixto'], ['➕ Sumas', 'suma'], ['➖ Restas', 'resta'], ['✖️ Multiplicar', 'mult'], ['➗ Dividir', 'div'], ...(window.BANCO_CULTURA ? [['🧠 Cultura general', 'cultura']] : [])].forEach(([txt, md]) => {
+    [['🎲 Mezcla', 'mixto'], ['➕ Sumas', 'suma'], ['➖ Restas', 'resta'], ['✖️ Multiplicar', 'mult'], ['➗ Dividir', 'div'], ['🧠 Cultura general', 'cultura']].forEach(([txt, md]) => {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = txt;
       b.onclick = ev => { ev.stopPropagation(); empezar(md, 0); };
       fila.appendChild(b);
@@ -328,7 +328,7 @@
     while (busy) await wait(200);
     if (mi !== turno || !activo) return;
     preguntas = crearExamen(modo, tabla);
-    if (!preguntas || !preguntas.length) { activo = false; estado = null; raiz.classList.remove('abierto', 'on'); document.body.classList.remove('examen-on'); decir('Todavía no tengo preguntas para ese examen.'); return; }
+    if (!preguntas || !preguntas.length) { activo = false; estado = null; raiz.classList.remove('abierto', 'on'); document.body.classList.remove('examen-on'); decir(modo === 'cultura' ? 'No encuentro las preguntas de cultura general. Revisa que el archivo preguntas-cultura.js esté subido junto al index.' : 'Todavía no tengo preguntas para ese examen.'); return; }
     i = 0; aciertos = 0; puntos = [];
     abrir();
     cara('nerd');
@@ -399,6 +399,11 @@
     activo = true; turno++; abrir(); if (emo !== 'dormir') cara('nerd'); menu();
   };
   bar.appendChild(btn);
+  const btnCultura = document.createElement('button');
+  btnCultura.textContent = '🧠 cultura general';
+  btnCultura.dataset.cat = 'Estudio';
+  btnCultura.onclick = ev => { ev.stopPropagation(); if (!activo) empezar('cultura', 0); };
+  bar.appendChild(btnCultura);
 
   window.examen = { empezar, cerrar, pide: texto => PIDE(norm(texto)) };
 }
