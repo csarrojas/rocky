@@ -6,7 +6,7 @@
 //
 // Camisetas que vienen con la app: pon la imagen (mejor PNG sin fondo) en la carpeta y agrégala a DEFECTO.
 // Cargar este archivo DESPUÉS de panel.js.
-(function(){
+(function arrancar(intento){
   // ancho = ancho de la imagen (en "k", ver abajo); y = cuánto baja la imagen desde el borde de la cabeza.
   // Si una camiseta no deja ver bien el escudo o el cuello, se ajusta aquí (las agregadas usan CAMISETA_BASE).
   const CAMISETA_BASE = { ancho: 100, y: 10 };
@@ -24,8 +24,13 @@
   const TOL_VECINO = 18;        // quitar fondo: cuánto puede cambiar el color entre píxeles vecinos (acepta degradados)
   const LS = 'rostro-camiseta';
 
+  // Si el panel todavía no existe (este archivo se cargó antes que panel.js), reintenta unos segundos
   const panelEl = document.getElementById('recursos');
-  if (!panelEl) return;
+  if (!panelEl) {
+    if ((intento || 0) < 50) setTimeout(() => arrancar((intento || 0) + 1), 200);
+    else console.warn('camisetas.js: no encontré el panel (#recursos). ¿Está cargado panel.js?');
+    return;
+  }
 
   // ---------- Estilos ----------
   const estilo = document.createElement('style');
@@ -133,6 +138,7 @@
       caja.style.setProperty('--jy', it.y != null ? it.y : CAMISETA_BASE.y);
       caja.classList.add('on');
     };
+    t.onerror = () => console.warn('camisetas.js: no se pudo cargar la imagen ' + String(it.src).slice(0, 60));
     t.src = it.src;
   }
 
