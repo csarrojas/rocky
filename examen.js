@@ -1,10 +1,11 @@
-// ===== EXAMEN DE TABLAS: sumas, restas, multiplicaciones y divisiones =====
+// ===== EXÁMENES: tablas (sumas, restas, multiplicaciones, divisiones) y cultura general =====
 // "Rocky, tómame un examen"  ->  10 preguntas. Rocky dice la pregunta, abajo aparecen 3 alternativas
 // y tocas una (o dices el número). Si aciertas pasa a la siguiente; si fallas dice "Vuelve a intentarlo".
 //
 // Cómo pedirlo:  "tómame un examen" · "hazme una prueba de multiplicar" · "examen de sumas"
 //                "examen de la tabla del 7"   (también con el botón 📝 examen del panel ⚙)
-// Durante el examen:  di el número · "repite la pregunta" · "salir"
+//                "examen de cultura general"  (preguntas de nivel 1 a 3; el banco está en preguntas-cultura.js)
+// Durante el examen:  di el número o la respuesta ("Júpiter", "la B") · "repite la pregunta" · "salir"
 {
   // ===== AJUSTES (edita aquí) =====
   const PREGUNTAS = 10;
@@ -24,7 +25,30 @@
   const NUMPAL = { uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10 };
   const ESTILOS = { suma: 'sumas', resta: 'restas', mult: 'multiplicaciones', div: 'divisiones', mixto: 'mezcla de todo' };
 
-  // ===== Preguntas =====
+  // ===== Cultura general =====
+  const CATEGORIAS = { historia: ['🏛️', 'Historia'], astronomia: ['🪐', 'Astronomía'], quimica: ['⚗️', 'Química'], personajes: ['👤', 'Personajes históricos'],
+    geografia: ['🌎', 'Geografía'], ciencia: ['🔬', 'Ciencia'], arte: ['🎨', 'Arte y literatura'], peru: ['🇵🇪', 'Perú'] };
+  const CUPO_NIVEL = { 1: 4, 2: 3, 3: 3 };                           // 4 fáciles, 3 intermedias y 3 difíciles
+  const hablable = s => s.replace(/₂/g, ' 2').replace(/₃/g, ' 3');
+  const crearCultura = () => {
+    const banco = window.BANCO_CULTURA;
+    if (!banco) return null;
+    const lista = [];
+    let anterior = '';
+    [1, 2, 3].forEach(nivel => {
+      const pool = barajar((banco[nivel] || []).slice());
+      for (let n = 0; n < CUPO_NIVEL[nivel] && pool.length; n++) {
+        let k = pool.findIndex(x => x[0] !== anterior);                  // evita dos de la misma materia seguidas
+        if (k < 0) k = 0;
+        const [cat, texto, ok, m1, m2] = pool.splice(k, 1)[0];
+        anterior = cat;
+        lista.push({ cultura: true, nivel, cat, texto, habla: hablable(texto), c: ok, opciones: barajar([ok, m1, m2]), fallos: 0 });
+      }
+    });
+    return lista;
+  };
+
+  // ===== Preguntas de tablas =====
   function crearPregunta(tipo, tabla, b0) {
     let a, b, c, signo, voz;
     if (tipo === 'suma')  { a = rnd(...RANGO.suma); b = rnd(...RANGO.suma); c = a + b; signo = '+'; voz = a + ' más ' + b; }
@@ -36,9 +60,10 @@
     [1, 2, 10, a, b].forEach(d => [c + d, c - d].forEach(v => { if (v >= 0 && v !== c && v !== a && v !== b) cand.add(v); }));
     const cerca = [...cand].sort((x, y) => Math.abs(x - c) + Math.random() * 3 - (Math.abs(y - c) + Math.random() * 3)).slice(0, 6);
     const malas = barajar(cerca).slice(0, 2);
-    return { tipo, a, b, c, signo, voz, texto: a + ' ' + signo + ' ' + b, opciones: barajar([c, ...malas]), fallos: 0 };
+    return { tipo, a, b, c, signo, voz, habla: '¿Cuánto es ' + voz + '?', texto: a + ' ' + signo + ' ' + b, opciones: barajar([c, ...malas]), fallos: 0 };
   }
   function crearExamen(modo, tabla) {
+    if (modo === 'cultura') return crearCultura();
     const lista = [];
     const vistos = new Set();
     let tipos;
@@ -84,6 +109,15 @@
     #examen .ex-opciones button.mal{background:#4d1010;border-color:#ff3b3b;box-shadow:0 0 18px rgba(255,59,59,.45);opacity:.5;pointer-events:none;animation:exSacude .45s}
     #examen .ex-opciones button.apagado{opacity:.3;pointer-events:none}
     @keyframes exSacude{20%{transform:translateX(-9px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+    #examen .ex-panel{max-height:78vh;overflow-y:auto}
+    #face{transition:transform .5s ease}
+    body.examen-on #face{transform:translateY(-9vh)}
+    #examen .ex-tag{font:700 12px system-ui,sans-serif;text-align:center;color:#ffd84d;margin-top:3px;letter-spacing:.04em}
+    #examen .ex-pregunta.larga{font-size:clamp(19px,5.4vw,25px);line-height:1.3;margin:8px 2px 12px;color:#e8fbff;text-shadow:0 0 14px rgba(106,244,255,.35)}
+    #examen .ex-opciones.texto{flex-direction:column;gap:8px}
+    #examen .ex-opciones.texto button{display:flex;align-items:center;gap:12px;text-align:left;font:700 clamp(16px,4.6vw,20px) system-ui,sans-serif;padding:11px 14px;flex:none}
+    #examen .ex-opciones.texto .l{flex:none;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#16384f;color:#6af4ff;font:800 15px system-ui,sans-serif}
+    #examen .ex-opciones.texto button.ok .l{background:#39ff14;color:#062a0c}
     #examen .ex-fin{text-align:center;animation:exEntra .4s ease}
     #examen .ex-fin .t{font:700 15px system-ui,sans-serif;color:#9bd7ee;margin-top:12px}
     #examen .ex-fin .g{font:900 clamp(56px,18vw,84px)/1 system-ui,sans-serif;color:#39ff14;text-shadow:0 0 24px rgba(57,255,20,.55);margin:2px 0}
@@ -169,6 +203,7 @@
     }
   };
   const abrir = () => {
+    document.body.classList.add('examen-on');                // los ojos suben un poco para que el recuadro no los tape
     raiz.classList.add('on');
     requestAnimationFrame(() => requestAnimationFrame(() => raiz.classList.add('abierto')));
   };
@@ -177,30 +212,44 @@
     activo = false; estado = null;
     try { speechSynthesis.cancel(); } catch (_) {}
     raiz.classList.remove('abierto');
+    document.body.classList.remove('examen-on');
     setTimeout(() => { if (!activo) raiz.classList.remove('on'); }, 550);
     if (emo === 'nerd' || emo === 'alegria' || emo === 'pensativo' || emo === 'emocionado') cara('neutral');
   };
   raiz.querySelector('.ex-x').onclick = ev => { ev.stopPropagation(); cerrar(); };
 
+  const letras = ['A', 'B', 'C'];
+  const opcionesHabladas = q => q.opciones.map((v, k) => letras[k] + ', ' + hablable(String(v))).join('. ') + '.';
+  const textoPregunta = q => q.habla + (q.cultura ? ' ' + opcionesHabladas(q) : '');
   const pregunta = () => {
     estado = 'pregunta';
     const q = preguntas[i];
     pintarPuntos();
     cuerpo.innerHTML = '';
     const n = document.createElement('div'); n.className = 'ex-num'; n.textContent = 'PREGUNTA ' + (i + 1) + ' DE ' + preguntas.length;
-    const p = document.createElement('div'); p.className = 'ex-pregunta'; p.textContent = q.texto + ' = ?';
-    const ops = document.createElement('div'); ops.className = 'ex-opciones';
-    q.opciones.forEach(v => {
-      const b = document.createElement('button'); b.type = 'button'; b.textContent = v; b.dataset.v = v;
+    const p = document.createElement('div'); p.className = 'ex-pregunta' + (q.cultura ? ' larga' : ''); p.textContent = q.cultura ? q.texto : q.texto + ' = ?';
+    const ops = document.createElement('div'); ops.className = 'ex-opciones' + (q.cultura ? ' texto' : '');
+    q.opciones.forEach((v, k) => {
+      const b = document.createElement('button'); b.type = 'button'; b.dataset.v = v;
+      if (q.cultura) {
+        const l = document.createElement('span'); l.className = 'l'; l.textContent = letras[k];
+        const tx = document.createElement('span'); tx.textContent = v;
+        b.append(l, tx);
+      } else b.textContent = v;
       b.onclick = ev => { ev.stopPropagation(); elegir(v, b); };
       ops.appendChild(b);
     });
-    cuerpo.append(n, p, ops);
-    const intro = i === 0 ? '¡Empecemos! Pregunta uno. ' : i === preguntas.length - 1 ? 'Última pregunta. ' : 'Pregunta ' + (i + 1) + '. ';
+    cuerpo.append(n);
+    if (q.cultura) { const info = CATEGORIAS[q.cat] || ['❓', 'General']; const tg = document.createElement('div'); tg.className = 'ex-tag'; tg.textContent = 'NIVEL ' + q.nivel + ' · ' + info[0] + ' ' + info[1]; cuerpo.append(tg); }
+    cuerpo.append(p, ops);
+    let intro;
+    if (q.cultura) intro = (i === 0 ? '¡Empecemos! Nivel ' + q.nivel + '. ' : q.nivel !== preguntas[i - 1].nivel ? '¡Subimos al nivel ' + q.nivel + '! ' : '') +
+                           (i === preguntas.length - 1 ? 'Última pregunta. ' : 'Pregunta ' + (i + 1) + '. ');
+    else intro = i === 0 ? '¡Empecemos! Pregunta uno. ' : i === preguntas.length - 1 ? 'Última pregunta. ' : 'Pregunta ' + (i + 1) + '. ';
     const mi = ++turno;
-    decir(intro + '¿Cuánto es ' + q.voz + '?', () => { if (mi === turno) cara('nerd'); });
+    decir(intro + textoPregunta(q), () => { if (mi === turno) cara('nerd'); });
   };
-  const repetir = () => { if (estado === 'pregunta') { const mi = ++turno; decir('¿Cuánto es ' + preguntas[i].voz + '?', () => { if (mi === turno) cara('nerd'); }); } };
+  const repetir = () => { if (estado === 'pregunta') { const mi = ++turno; decir(textoPregunta(preguntas[i]), () => { if (mi === turno) cara('nerd'); }); } };
 
   const elegir = (v, boton) => {
     if (estado !== 'pregunta') return;
@@ -260,7 +309,7 @@
     const m = document.createElement('div'); m.className = 'ex-menu';
     m.innerHTML = '<div class="t">📝 ¿De qué quieres el examen?</div>';
     const fila = document.createElement('div'); fila.className = 'fila';
-    [['🎲 Mezcla', 'mixto'], ['➕ Sumas', 'suma'], ['➖ Restas', 'resta'], ['✖️ Multiplicar', 'mult'], ['➗ Dividir', 'div']].forEach(([txt, md]) => {
+    [['🎲 Mezcla', 'mixto'], ['➕ Sumas', 'suma'], ['➖ Restas', 'resta'], ['✖️ Multiplicar', 'mult'], ['➗ Dividir', 'div'], ...(window.BANCO_CULTURA ? [['🧠 Cultura general', 'cultura']] : [])].forEach(([txt, md]) => {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = txt;
       b.onclick = ev => { ev.stopPropagation(); empezar(md, 0); };
       fila.appendChild(b);
@@ -279,6 +328,7 @@
     while (busy) await wait(200);
     if (mi !== turno || !activo) return;
     preguntas = crearExamen(modo, tabla);
+    if (!preguntas || !preguntas.length) { activo = false; estado = null; raiz.classList.remove('abierto', 'on'); document.body.classList.remove('examen-on'); decir('Todavía no tengo preguntas para ese examen.'); return; }
     i = 0; aciertos = 0; puntos = [];
     abrir();
     cara('nerd');
@@ -294,7 +344,7 @@
     let tb = 0;
     const m = t.match(/\btabla (?:del|de la|de) (\w+)/);
     if (m) tb = parseInt(m[1], 10) || NUMPAL[m[1]] || 0;
-    const md = tb ? 'mult' : /\bsuma/.test(t) ? 'suma' : /\bresta/.test(t) ? 'resta' : /\b(multiplic|tabla)/.test(t) ? 'mult' : /\b(divisi|dividir)/.test(t) ? 'div' : 'mixto';
+    const md = /\b(cultura|trivia|conocimientos?|culturales?)\b/.test(t) ? 'cultura' : tb ? 'mult' : /\bsuma/.test(t) ? 'suma' : /\bresta/.test(t) ? 'resta' : /\b(multiplic|tabla)/.test(t) ? 'mult' : /\b(divisi|dividir)/.test(t) ? 'div' : 'mixto';
     return { modo: md, tabla: tb };
   };
 
@@ -318,10 +368,24 @@
     }
     if (estado !== 'pregunta') return;
     if (/\b(repite|repetir|otra vez|que dijiste|cual era)\b/.test(t)) { repetir(); return; }
+    const todos = [...cuerpo.querySelectorAll('.ex-opciones button')].filter(b => !b.classList.contains('mal'));
+    let boton = null;
+    if (preguntas[i] && preguntas[i].cultura) {
+      const L = t.match(/^(?:la |opcion |alternativa |respuesta )?(a|b|c|primera|segunda|tercera)$/);
+      if (L) boton = todos.find(b => letras[{ a: 0, b: 1, c: 2, primera: 0, segunda: 1, tercera: 2 }[L[1]]] === b.querySelector('.l').textContent);
+      if (!boton) {
+        let n = null;
+        try { n = window.matematicas && window.matematicas.numero ? window.matematicas.numero(texto) : null; } catch (_) {}
+        const coinc = todos.filter(b => { const o = norm(b.dataset.v); return (n !== null && o === String(n)) || (o.length >= 3 && (t.includes(o) || (t.length >= 4 && o.includes(t)))); });
+        if (coinc.length === 1) boton = coinc[0];
+      }
+      if (boton) elegir(boton.dataset.v, boton);
+      return;
+    }
     let n = null;
     try { n = window.matematicas && window.matematicas.numero ? window.matematicas.numero(texto) : (/^\d+$/.test(t) ? +t : null); } catch (_) {}
     if (n === null) return;
-    const boton = [...cuerpo.querySelectorAll('.ex-opciones button')].find(b => +b.dataset.v === n && !b.classList.contains('mal'));
+    boton = todos.find(b => +b.dataset.v === n);
     if (boton) elegir(n, boton);
   };
 
