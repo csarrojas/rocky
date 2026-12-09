@@ -34,25 +34,32 @@
       display:flex;align-items:center;justify-content:center;opacity:.4;transition:opacity .3s,transform .4s}
     #engranaje.abierto{opacity:.95;transform:rotate(90deg)}
     #recursos{position:fixed;z-index:30;right:calc(10px + env(safe-area-inset-right,0px));
-      bottom:calc(60px + env(safe-area-inset-bottom,0px));width:min(92vw,520px);box-sizing:border-box;
-      max-height:calc(100vh - 78px);max-height:calc(100dvh - 78px - env(safe-area-inset-bottom,0px));
-      overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;padding:8px 10px;
-      background:rgba(7,14,24,.97);border:1px solid #1d3a52;border-radius:14px;color:#cfe9f5;
-      font:600 13px system-ui,sans-serif;opacity:0;pointer-events:none;transform:translateY(8px);
+      bottom:calc(102px + env(safe-area-inset-bottom,0px));width:min(72vw,300px);box-sizing:border-box;
+      max-height:calc(100vh - 120px);max-height:calc(100dvh - 120px - env(safe-area-inset-bottom,0px));
+      overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;padding:5px 7px;
+      background:rgba(7,14,24,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+      border:1px solid rgba(29,58,82,.7);border-radius:12px;color:#cfe9f5;
+      font:600 11.5px system-ui,sans-serif;opacity:0;pointer-events:none;transform:translateY(8px);
       transition:opacity .2s,transform .2s}
     #recursos.abierto{opacity:1;pointer-events:auto;transform:none}
-    #recursos .rec-cab{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
-    #recursos .rec-cab b{font-size:14px;letter-spacing:.04em}
-    #recursos details{margin:5px 0;border:1px solid #14283a;border-radius:10px;background:#0a1320}
-    #recursos summary{list-style:none;padding:9px 11px;cursor:pointer;display:flex;justify-content:space-between}
+    #recursos .rec-cab{display:flex;align-items:center;justify-content:space-between;margin-bottom:2px}
+    #recursos .rec-cab b{font-size:12px;letter-spacing:.04em}
+    #recursos details{margin:3px 0;border:1px solid rgba(20,40,58,.8);border-radius:9px;background:rgba(10,19,32,.35)}
+    #recursos summary{list-style:none;padding:5px 9px;cursor:pointer;display:flex;justify-content:space-between}
     #recursos summary::-webkit-details-marker{display:none}
     #recursos summary span{opacity:.55;font-weight:500}
-    #recursos details[open] summary{border-bottom:1px solid #14283a}
-    #recursos .rec-lista{display:flex;flex-wrap:wrap;gap:6px;padding:8px}
-    #recursos button{font:600 13px system-ui,sans-serif;color:#9bd7ee;background:#0b1624;border:1px solid #1d3a52;
-      border-radius:999px;padding:8px 12px}
-    #recursos button:active{background:#12405c}
-    #recursos .rec-x{padding:5px 10px}
+    #recursos details[open] summary{border-bottom:1px solid rgba(20,40,58,.8)}
+    #recursos .rec-lista{display:flex;flex-wrap:wrap;gap:4px;padding:6px}
+    #recursos button{font:600 11.5px system-ui,sans-serif;color:#9bd7ee;background:rgba(11,22,36,.55);border:1px solid rgba(29,58,82,.8);
+      border-radius:999px;padding:5px 9px}
+    #recursos button:active{background:rgba(18,64,92,.8)}
+    #recursos .rec-x{padding:3px 8px}
+    /* Riel de camisetas: más pequeño y transparente (body delante para que mande sobre los estilos de camisetas.js) */
+    body #camRiel{gap:5px;padding:5px;border-radius:12px;background:rgba(7,14,24,.4);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+      border:1px solid rgba(29,58,82,.6);box-shadow:none}
+    body #camRiel button{width:42px;height:42px;padding:3px;border-radius:9px;background:rgba(11,22,36,.45);border-width:1.5px}
+    body #camRiel button.ninguna{font-size:17px}
+    body #camToggle{width:36px;height:36px;font-size:17px;bottom:calc(58px + env(safe-area-inset-bottom,0px))}
   `;
   document.head.appendChild(estilo);
 
