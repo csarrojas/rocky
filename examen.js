@@ -371,8 +371,8 @@
     const todos = [...cuerpo.querySelectorAll('.ex-opciones button')].filter(b => !b.classList.contains('mal'));
     let boton = null;
     if (preguntas[i] && preguntas[i].cultura) {
-      const L = t.match(/^(?:la |opcion |alternativa |respuesta )?(a|b|c|primera|segunda|tercera)$/);
-      if (L) boton = todos.find(b => letras[{ a: 0, b: 1, c: 2, primera: 0, segunda: 1, tercera: 2 }[L[1]]] === b.querySelector('.l').textContent);
+      const L = t.match(/^(?:(?:la|el|opcion|alternativa|respuesta|letra|es|yo digo|digo|creo que es)\s+)*(a|be|b|ve|v|ce|c|se|primera|segunda|tercera)$/);
+      if (L) boton = todos.find(b => letras[{ a: 0, b: 1, be: 1, ve: 1, v: 1, c: 2, ce: 2, se: 2, primera: 0, segunda: 1, tercera: 2 }[L[1]]] === b.querySelector('.l').textContent);
       if (!boton) {
         let n = null;
         try { n = window.matematicas && window.matematicas.numero ? window.matematicas.numero(texto) : null; } catch (_) {}
