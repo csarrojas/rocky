@@ -24,13 +24,40 @@ async function despertarSaludando(){
   const alegre = emo === 'neutral' || emo === 'aburrido';   // en una escena (clima, fiesta...) no se cambia la cara
   if (alegre) set('alegria');
   atender();
-  const frase = yaSePresento ? SALUDO_CORTO : PRESENTACION;
+  const esPresentacion = !yaSePresento;
+  const frase = esPresentacion ? PRESENTACION : SALUDO_CORTO;
   yaSePresento = true;
+  if (esPresentacion) mostrarSaltarPresentacion();   // la presentación larga se puede saltar
   hablar(frase, () => {
+    ocultarSaltarPresentacion();
     if (alegre && emo === 'alegria') set('neutral');
     atender();
   });
 }
+
+// Botón "Saltar" mientras Rocky dice la presentación larga: corta la voz y deja todo listo para hablarle
+const estiloSaltarPres = document.createElement('style');
+estiloSaltarPres.textContent =
+  '#saltarPres{position:fixed;z-index:40;left:50%;translate:-50% 0;bottom:calc(14px + env(safe-area-inset-bottom,0px));' +
+  'font:600 13px system-ui,sans-serif;color:#9bd7ee;background:rgba(11,22,36,.7);border:1px solid #1d3a52;border-radius:999px;' +
+  'padding:9px 16px;opacity:0;pointer-events:none;transition:opacity .3s}' +
+  '#saltarPres.on{opacity:1;pointer-events:auto}' +
+  '#saltarPres:active{background:rgba(18,64,92,.9)}';
+document.head.appendChild(estiloSaltarPres);
+const btnSaltarPres = document.createElement('button');
+btnSaltarPres.id = 'saltarPres';
+btnSaltarPres.type = 'button';
+btnSaltarPres.textContent = '⏭ Saltar presentación';
+['pointerdown', 'pointerup', 'pointermove', 'pointercancel', 'touchstart', 'touchmove', 'touchend', 'touchcancel', 'contextmenu']
+  .forEach(ev => btnSaltarPres.addEventListener(ev, e => e.stopPropagation()));   // no cuenta como golpe al personaje
+btnSaltarPres.onclick = ev => {
+  ev.stopPropagation();
+  ocultarSaltarPresentacion();
+  speechSynthesis.cancel();                          // al cortarse la voz se ejecuta lo que sigue a la frase
+};
+document.body.appendChild(btnSaltarPres);
+const mostrarSaltarPresentacion = () => btnSaltarPres.classList.add('on');
+const ocultarSaltarPresentacion = () => btnSaltarPres.classList.remove('on');
 const iniciarEscuchaOriginal = iniciarEscucha;
 iniciarEscucha = function(){
   iniciarEscuchaOriginal();
