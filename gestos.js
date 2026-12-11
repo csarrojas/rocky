@@ -113,11 +113,14 @@ set = function(e){
     golpes:       { emocion: 'enojo',       segundos: 5 },    // 3 o más toques rápidos
     harto:        { emocion: 'enojo',       segundos: 9 },    // 7 o más toques rápidos
     frotar:       { emocion: 'alegria',     segundos: 1.6 },  // frotar con un dedo (se renueva mientras sigues)
+    emocionado:   { emocion: 'emocionado',  segundos: 1.6 },  // frotar más de EMOCION_TRAS segundos
     caricia:      { emocion: 'enamorado',   segundos: 1.6 },  // si sigues frotando más de CARICIA_TRAS segundos
     adormilado:   { emocion: 'sueno' },                       // dedo quieto sobre la pantalla
     sacudida:     { emocion: 'asustado',    segundos: 3 },    // sacudir el teléfono
   };
-  const CARICIA_TRAS = 6;          // segundos frotando para que pase de alegría a enamorado
+  const ALEGRIA_TRAS = 2;          // segundos frotando para que se alegre
+  const EMOCION_TRAS = 4;          // segundos frotando para que se emocione
+  const CARICIA_TRAS = 6;          // segundos frotando para que se enamore
   const ADORMILADO_TRAS = 1.1;     // segundos con el dedo quieto para que se ponga adormilado
   const DORMIR_TRAS = 5;           // segundos con el dedo quieto para que se duerma
   const ABURRIDO_TRAS = 120;       // segundos sin que nadie le haga caso para que se aburra
@@ -232,8 +235,9 @@ set = function(e){
       if (!p.frotando || ahora - ultimaFrota > 2000) frotaDesde = ahora;
       p.frotando = true;
       ultimaFrota = ahora;
-      const g = (ahora - frotaDesde) / 1000 >= CARICIA_TRAS ? GESTOS.caricia : GESTOS.frotar;
-      reaccionar(g.emocion, g.segundos);
+      const seg = (ahora - frotaDesde) / 1000;
+      const g = seg >= CARICIA_TRAS ? GESTOS.caricia : seg >= EMOCION_TRAS ? GESTOS.emocionado : seg >= ALEGRIA_TRAS ? GESTOS.frotar : null;
+      if (g) reaccionar(g.emocion, g.segundos);
     }
   });
 
