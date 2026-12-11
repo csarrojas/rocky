@@ -4,8 +4,10 @@
 //   "Roky, háblame de ti"  /  "Rocky, ¿quién eres tú?"  /  (ya atento) "Cuéntame de ti"
 {
   const HISTORIA =
-    'Soy una aplicación realizada por mi creador, César Rojas Huamán, Ingeniero Electrónico de la prestigiosa ' +
-    'Universidad de Ingeniería, ubicada en Lima, Perú. ' +
+    'Soy una aplicación realizada en diciembre del 2026 por mi creador César Rojas Huamán, Ingeniero Electrónico de la prestigiosa ' +
+    'Universidad de Ingeniería, ubicada en Lima Perú. ' +
+    'Era un tiempo en el cuál necesitaba sacar la cabeza de ciertos problemas, así que se puso a programar' +
+    'Nací como una aplicación para su propio entretenimiento, posteriormente decidió compartirme con los demás' +
     'El desarrollo fue rápido: la primera versión beta la tenía lista en 3 días, y durante una semana estuvo ' +
     'implementando algunas funciones para hacerme más entretenida. ' +
     'Si bien él considera que aún estoy a un 40 por ciento de lo que tiene pensado, el avance es lento por la ' +
