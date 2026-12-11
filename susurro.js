@@ -19,7 +19,7 @@
 //     <script src="susurro.js?v=1"></script>
 {
   // ===== AJUSTES (edita aquí) =====
-  const SUSURRO_VOLUMEN = 0.3;      // 0 a 1. Volumen de la voz mientras susurra
+  const SUSURRO_VOLUMEN = 0.15;      // 0 a 1. Volumen de la voz mientras susurra
   const SUSURRO_VELOCIDAD = 0.88;   // 1 = normal; menos = más despacio
   const SUSURRO_TONO = 0.85;        // 1 = normal; menos = más grave
   const FACTOR_SONIDOS = 0.25;      // los sonidos de emociones (chillidos, gruñidos, bostezo) suenan a este nivel
