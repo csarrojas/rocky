@@ -350,6 +350,7 @@
 
   const oyoSinExamen = oyo;
   oyo = function (texto) {
+    try { const d = document.getElementById('dbgVoz'); if (d) d.textContent += '  → examen'; } catch (_) {}
     let ocupado = false;
     try { ocupado = hablando || Date.now() < sonandoHasta; } catch (_) {}
     if (!activo) {
