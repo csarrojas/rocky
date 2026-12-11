@@ -13,7 +13,15 @@ estiloSueno.textContent =
 document.head.appendChild(estiloSueno);
 
 // Al empezar a escuchar, el personaje se presenta. Si estaba dormido, primero despierta y luego se presenta.
-const PRESENTACION = 'Hola. Soy Rocky !!!. Tu asistente y compañero virtual de ahora en adelante. Para hablarme tienes que activar el micrófono. Puedo ayudarte con cálculos matemáticos, mostrarte el valor de algunas constantes matemáticas, cálculo de fechas, poner alarma, temporizadores, mostrarte algún mes del año que quieras, contarte un chiste, una adivinanza, susurrar. Podemos jugar con mis emociones, puedes frotar la pantalla, darle toques a la pantalla, unas pocas o varias, tambien puedes sacudir el celular. Otra manera de hacerlo es decirme: ponte triste, molesto, alegre, etc. Hay un panel en pantalla con el ícono de un engranaje donde puedes encontrar muchas cosas más, climas, Fiestas, evaluaciones y juegos. Sobre el engranaje esta la opción de ponerme camisetas tambien. Espero que te agrade la experiencia. Estoy a tu servicio las 24 horas por ahora.';   // solo la primera vez que se abre la app
+const PRESENTACION = 'Hola. Soy Rocky !!!. Tu asistente y compañero virtual de ahora en adelante.' +
+  'Para hablarme tienes que tener activado el micrófono de pantalla.' + 
+  'Puedo ayudarte con cálculos matemáticos, mostrarte el valor de algunas constantes matemáticas, físicas y químicas,' + 
+  'Puedo calcular cuántos días faltan para cierta fecha, poner alarmas, temporizadores, mostrarte algún mes del año que quieras ver.'+ 
+  'También puedo contarte un chiste o  una adivinanza si deseas, puedo susurrar para esos momentos en que no se deben hacer mucho ruido.' +  
+  'Podemos jugar con mis emociones, puedes frotar la pantalla por unos segundos, darle toques a la pantalla una o varias veces,'+
+  'Puedes mantener el dedo sobre la pantalla para aburrirme y luego dormirme. Puedes pedirme que no ronque. También puedes sacudir el celular para asustarme.' + 
+  'Otra manera de mostrarte mis emociones es decirme: Rocky ponte triste, molesto, alegre, etc. Hay un panel en pantalla con el ícono de un engranaje que se muestra dando un click en la pantalla, desde donde puedes encontrar muchas cosas más,' +
+  'Climas, Fiestas, Evaluaciones, Juegos, Chsites, Adivinanzas y datos curiosos. Sobre el engranaje esta la opción de ponerme camisetas también y vestirme como te guste. Espero que te agrade la experiencia. Estoy a tu servicio las 24 horas pero solo por ahora, así que aprovecha.';   // solo la primera vez que se abre la app
 const SALUDO_CORTO = 'Hola. ¿cómo puedo ayudarte?';                                           // las veces siguientes
 let yaSePresento = false;
 
