@@ -1,6 +1,6 @@
 {
-  "name": "Rostro",
-  "short_name": "Rostro",
+  "name": "Rocky",
+  "short_name": "Rocky",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
