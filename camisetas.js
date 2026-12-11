@@ -149,5 +149,18 @@
     else { abrirRiel(); decir('Elige la camiseta que quieras en el lado derecho.'); }
   };
 
+  // ===== La camiseta acompaña los movimientos de los ojos (miradas, toques, etc.) =====
+  const ojosEl = document.getElementById('eyes'), caraEl = document.getElementById('face');
+  const seguirOjos = () => {
+    if (ojosEl && caraEl && cam.classList.contains('on')) {
+      const o = ojosEl.getBoundingClientRect(), c = caraEl.getBoundingClientRect();
+      const dx = (o.left + o.width / 2) - (c.left + c.width / 2);
+      const dy = (o.top + o.height / 2) - (c.top + c.height / 2);
+      cam.style.translate = dx.toFixed(1) + 'px ' + dy.toFixed(1) + 'px';
+    }
+    requestAnimationFrame(seguirOjos);
+  };
+  requestAnimationFrame(seguirOjos);
+
   window.camisetas = { aplicar, abrir: abrirRiel, cerrar: cerrarRiel, lista: CAMISETAS, interpretar: t => interpretar(norm(t)) };
 }

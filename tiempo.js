@@ -268,7 +268,12 @@
     Object.assign(ajustes, POR_DEFECTO);
     aplicar();
   }));
-  filaOpc.appendChild(crearBoton('✕ Cerrar', () => panel.classList.remove('abierto')));
+  // El botón Cerrar va en una fila propia, abajo y al centro del cuadro
+  const filaCierre = document.createElement('div');
+  filaCierre.className = 'fila';
+  filaCierre.style.justifyContent = 'center';
+  filaCierre.appendChild(crearBoton('✕ Cerrar', () => panel.classList.remove('abierto')));
+  panel.appendChild(filaCierre);
 
   // Botón en la barra para abrir el panel
   const abrirBtn = document.createElement('button');
@@ -802,6 +807,7 @@ if (window.temporizador && window.temporizador.sonar) {
   const T = window.temporizador;
   const API = window.relojAPI;
   const CLAVE = 'rostroAlarmas';
+  const PERMITIR_ALARMA_MEDIANOCHE = false;   // false = no existen alarmas a las 00:00 (ni guardadas ni nuevas)
   const dos = n => String(n).padStart(2, '0');
   const hablarSi = t => { if (typeof hablar === 'function') hablar(t); };
 
@@ -825,7 +831,9 @@ if (window.temporizador && window.temporizador.sonar) {
 
   try {
     const g = JSON.parse(localStorage.getItem(CLAVE) || '[]');
-    if (Array.isArray(g)) alarmas = g.filter(a => a && typeof a.proxima === 'number' && a.h >= 0 && a.h < 24 && a.m >= 0 && a.m < 60);
+    if (Array.isArray(g)) alarmas = g.filter(a => a && typeof a.proxima === 'number' && a.h >= 0 && a.h < 24 && a.m >= 0 && a.m < 60 &&
+      (PERMITIR_ALARMA_MEDIANOCHE || !(a.h === 0 && a.m === 0)));   // se descartan las de medianoche que hubieran quedado guardadas
+    guardar();
     alarmas.forEach(a => {
       ultimoId = Math.max(ultimoId, a.id || 0);
       if (a.repetir !== 'una') { let n = 0; while (a.proxima <= Date.now() - 120000 && n++ < 400) a.proxima = siguiente(a); }
@@ -960,6 +968,7 @@ if (window.temporizador && window.temporizador.sonar) {
   // ---------- Crear, quitar y consultar ----------
   const crear = it => {
     const r = resolver(it, Date.now());
+    if (!PERMITIR_ALARMA_MEDIANOCHE && r.h === 0 && r.m === 0) { hablarSi('Las alarmas a medianoche están desactivadas.'); return; }
     const a = { id: ++ultimoId, h: r.h, m: r.m, repetir: it.repetir, proxima: r.t };
     if (alarmas.some(x => x.h === a.h && x.m === a.m && x.repetir === a.repetir && !x.pospuesta)) {
       hablarSi('Ya la tenía programada.');
@@ -1075,6 +1084,7 @@ if (window.temporizador && window.temporizador.sonar) {
 
   // ---------- Revisar cada segundo si llegó la hora ----------
   const revisar = () => {
+    if (window.splashActivo) return;   // durante la presentación inicial no suena nada
     if (!alarmas.length || T.estado() === 'sonando') return;
     const ahora = Date.now();
     const a = ordenadas().filter(x => x.proxima <= ahora)[0];

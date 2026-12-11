@@ -202,6 +202,49 @@
   new MutationObserver(refrescarMic).observe(micBtn, { childList: true, characterData: true, subtree: true });
   refrescarMic();
 
+  // ---------- Inactividad ----------
+  //   El micrófono se apaga solo si pasa 1 minuto sin oír a nadie (ni hablar al personaje).
+  //   El engranaje y la camiseta se ocultan tras 20 segundos sin tocar la pantalla; un toque los devuelve.
+  const MIC_INACTIVO_SEG = 60;
+  const BOTONES_INACTIVO_SEG = 20;
+  let ultimaVoz = Date.now(), ultimoToque = Date.now();
+
+  const estiloIna = document.createElement('style');
+  estiloIna.textContent = `
+    #engranaje,#camToggle{transition:opacity .6s,transform .4s,border-color .3s,background .3s}
+    body.botones-ocultos #engranaje,body.botones-ocultos #camToggle,body.botones-ocultos #camRiel{opacity:0 !important;pointer-events:none !important}
+  `;
+  document.head.appendChild(estiloIna);
+
+  const oyoSinInactividadMic = oyo;           // oír una frase cuenta como actividad del micrófono
+  oyo = function(texto){ ultimaVoz = Date.now(); oyoSinInactividadMic(texto); };
+  new MutationObserver(() => { if (micBtn.textContent.indexOf('escuchando') >= 0) ultimaVoz = Date.now(); })
+    .observe(micBtn, { childList: true, characterData: true, subtree: true });
+
+  const hayActividad = () => {
+    ultimoToque = Date.now();
+    document.body.classList.remove('botones-ocultos');
+  };
+  ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, hayActividad, true));
+
+  setInterval(() => {
+    const ahora = Date.now();
+    if (window.splashActivo) { ultimoToque = ahora; ultimaVoz = ahora; return; }
+    if (escuchando) {
+      let habla = false;
+      try { habla = hablando; } catch (_) {}
+      if (habla) ultimaVoz = ahora;
+      else if (ahora - ultimaVoz > MIC_INACTIVO_SEG * 1000) detenerEscucha();
+    }
+    const algoAbierto = panelEl.classList.contains('abierto') ||
+      !!document.querySelector('#camRiel.abierto, #panelReloj.abierto, #panelTemp.abierto');
+    if (algoAbierto) ultimoToque = ahora;
+    if (ahora - ultimoToque > BOTONES_INACTIVO_SEG * 1000 && !document.body.classList.contains('botones-ocultos')) {
+      cerrar();
+      document.body.classList.add('botones-ocultos');
+    }
+  }, 1000);
+
   // ---------- Para agregar recursos desde otros archivos ----------
   window.panel = {
     agregar(categoria, texto, alClic) {

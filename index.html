@@ -55,6 +55,10 @@ html,body{height:100%;margin:0;background:var(--bg);overflow:hidden;user-select:
 #carga .creado{margin-top:8px;font:500 11px system-ui,sans-serif;color:#39ff14;letter-spacing:.08em;opacity:.7;transition:opacity .6s ease}
 #carga .creado.on{opacity:.7}
 #carga .pct{margin-top:10px;font:600 14px system-ui,sans-serif;color:#39ff14;opacity:.8;letter-spacing:.1em}
+#saltar{position:absolute;z-index:2;top:calc(14px + env(safe-area-inset-top,0px));right:calc(14px + env(safe-area-inset-right,0px));
+  font:600 13px system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.35);
+  border-radius:999px;padding:8px 14px;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+#saltar:active{background:rgba(0,0,0,.7)}
 </style>
 </head>
 <body>
@@ -144,6 +148,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) keep
   <img id="sp2" src="2.jpg" alt="">
   <img id="sp3" src="3.jpg" alt="">
   <img id="sp4" src="4.jpg" alt="">
+  <button id="saltar" type="button">Saltar ⏭</button>
   <div id="carga">
     <div class="pista"><div class="relleno" id="relleno"></div></div>
     <div class="pct" id="pct">0%</div>
@@ -162,8 +167,9 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) keep
   const creado = document.getElementById('creado');
   const relleno = document.getElementById('relleno'), pct = document.getElementById('pct');
   const t0 = performance.now();
+  let saltar = false;   // el botón "Saltar" termina la presentación al instante
   function paso(now){
-    const t = Math.min(now - t0, TOTAL);
+    const t = saltar ? TOTAL : Math.min(now - t0, TOTAL);
     const p = t / TOTAL * 100;
     relleno.style.width = p + '%';
     pct.textContent = Math.floor(p) + '%';
@@ -226,6 +232,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) keep
   }
   ['pageshow', 'focus', 'resize'].forEach(ev => window.addEventListener(ev, colorBarra));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) colorBarra(); });
+  document.getElementById('saltar').addEventListener('click', () => { saltar = true; });
   requestAnimationFrame(paso);
 })();
 </script>
