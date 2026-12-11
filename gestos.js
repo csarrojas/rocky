@@ -118,8 +118,8 @@ set = function(e){
     adormilado:   { emocion: 'sueno' },                       // dedo quieto sobre la pantalla
     sacudida:     { emocion: 'asustado',    segundos: 3 },    // sacudir el teléfono
   };
-  const ALEGRIA_TRAS = 2;          // segundos frotando para que se alegre
-  const EMOCION_TRAS = 4;          // segundos frotando para que se emocione
+  const ALEGRIA_TRAS = 1.5;          // segundos frotando para que se alegre
+  const EMOCION_TRAS = 3.5;          // segundos frotando para que se emocione
   const CARICIA_TRAS = 6;          // segundos frotando para que se enamore
   const ADORMILADO_TRAS = 1.1;     // segundos con el dedo quieto para que se ponga adormilado
   const DORMIR_TRAS = 5;           // segundos con el dedo quieto para que se duerma
