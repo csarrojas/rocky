@@ -848,6 +848,7 @@ if (window.temporizador && window.temporizador.sonar) {
          .replace(/\bde la tarde\b/g, ' per_t ').replace(/\b(de la noche|por la noche)\b/g, ' per_n ')
          .replace(/\ba m\b|\bam\b/g, ' per_m ').replace(/\bp m\b|\bpm\b/g, ' per_t ');
     t = T.numerosACifras(t.replace(/\s+/g, ' ').trim());
+    t = t.replace(/\b(las )?(24|veinticuatro) horas\b/g, ' ');   // "las 24 horas" es una duración, no una hora del reloj
 
     let repetir = 'una';
     const laborables = /\b(de lunes a viernes|entre semana|dias laborables|dias de semana|laborables)\b/;
@@ -968,7 +969,7 @@ if (window.temporizador && window.temporizador.sonar) {
   // ---------- Crear, quitar y consultar ----------
   const crear = it => {
     const r = resolver(it, Date.now());
-    if (!PERMITIR_ALARMA_MEDIANOCHE && r.h === 0 && r.m === 0) { hablarSi('Las alarmas a medianoche están desactivadas.'); return; }
+    if (!PERMITIR_ALARMA_MEDIANOCHE && r.h === 0 && r.m === 0) { return; }   // sin avisar: así no molesta si llegó por error
     const a = { id: ++ultimoId, h: r.h, m: r.m, repetir: it.repetir, proxima: r.t };
     if (alarmas.some(x => x.h === a.h && x.m === a.m && x.repetir === a.repetir && !x.pospuesta)) {
       hablarSi('Ya la tenía programada.');

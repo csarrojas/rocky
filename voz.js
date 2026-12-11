@@ -73,7 +73,9 @@ function iniciarEscucha(){
   rec.onresult = e => {
     const r = e.results[e.results.length - 1];
     if (hablando || !r.isFinal) return;
-    oyo(r[0].transcript.trim());
+    const dicho = r[0].transcript.trim();
+    if (esEco(dicho)) return;          // es la propia voz del personaje que entró por el micrófono
+    oyo(dicho);
   };
   rec.onend = () => { if (escuchando) setTimeout(() => { try { rec.start(); } catch (e) {} }, 300); };
   rec.onerror = ev => {
@@ -153,6 +155,17 @@ oyo = async function(texto){
 // --- 3) Que no se escuche a sí mismo (evita el "Dijiste..." justo después del saludo) ---
 let ultimoDicho = '', ultimoDichoHora = 0;
 const limpiar = s => s.toLowerCase().replace(/[¿?¡!.,]/g, '').trim();
+
+// ¿Lo que oyó es, casi todo, lo que el personaje acaba de decir? (pasa con las frases largas: el micrófono las entrega
+// en trozos que llegan cuando ya terminó de hablar, y otros módulos podrían tomarlos por órdenes, p. ej. "poner alarma ... las 24 horas")
+function esEco(texto){
+  if (!ultimoDicho || Date.now() - ultimoDichoHora > 240000) return false;
+  const sinTildes = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const largas = sinTildes(limpiar(texto)).split(/\s+/).filter(w => w.length >= 4);
+  if (largas.length < 4) return false;                       // una orden corta nunca se toma por eco
+  const suyas = new Set(sinTildes(ultimoDicho).split(/\s+/));
+  return largas.filter(w => suyas.has(w)).length / largas.length >= 0.75;
+}
 
 const hablarSinFiltro = hablar;
 hablar = function(texto, despues){
