@@ -90,13 +90,24 @@ async function despertar(){
   face.style.setProperty('--vel', '1.4s');   // se entreabre despacio
   set('sueno');
   await wait(3500);                          // se queda a medio abrir
-  face.classList.add('blink');               // un solo parpadeo
-  await wait(450);
-  face.classList.remove('blink');
-  await wait(1800);                          // otra pausa a medio abrir
-  face.style.setProperty('--vel', '2.6s');   // apertura final muy lenta
+  // Dos parpadeos desde la media apertura
+  for (let i = 0; i < 2; i++) {
+    face.classList.add('blink');
+    await wait(450);
+    face.classList.remove('blink');
+    await wait(i === 0 ? 900 : 1200);        // vuelve a quedar a medio abrir
+  }
+  // Cierra los ojitos del todo (ambos párpados)
+  face.style.setProperty('--vel', '1s');
+  face.style.setProperty('--tt', '0%');
+  face.style.setProperty('--bt', '35%');
+  await wait(1000 + 900);                    // lo que tarda en cerrar + un momento con los ojos cerrados
+  // Abre los dos párpados a la vez, muy despacio, hasta quedar normal
+  face.style.setProperty('--vel', '3s');
+  face.style.removeProperty('--tt');
+  face.style.removeProperty('--bt');
   set('neutral');
-  await wait(2700);
+  await wait(3200);
   face.classList.remove('lento');
   busy = false;
 }
@@ -251,5 +262,6 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) keep
 <script src="panel.js?v=18"></script>
 <script src="camisetas.js?v=18"></script>
 <script src="historia.js?v=1"></script>
+<script src="ronquidos.js?v=1"></script>
 </body>
 </html>
