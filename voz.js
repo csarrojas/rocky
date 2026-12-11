@@ -74,6 +74,7 @@ function iniciarEscucha(){
     const r = e.results[e.results.length - 1];
     if (hablando || !r.isFinal) return;
     const dicho = r[0].transcript.trim();
+        try { let d = document.getElementById('dbgVoz'); if (!d) { d = document.createElement('div'); d.id = 'dbgVoz'; d.style.cssText = 'position:fixed;top:4px;left:4px;z-index:99999;background:#000c;color:#0f0;font:13px monospace;padding:4px 8px;border-radius:6px;pointer-events:none'; document.body.appendChild(d); } d.textContent = 'oí: ' + dicho; } catch (_) {}
     if (esEco(dicho)) return;          // es la propia voz del personaje que entró por el micrófono
     oyo(dicho);
   };
