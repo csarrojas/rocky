@@ -14,7 +14,7 @@ document.head.appendChild(estiloSueno);
 
 // Al empezar a escuchar, el personaje se presenta. Si estaba dormido, primero despierta y luego se presenta.
 const PRESENTACION = 'Hola. Soy Rocky !!!. Tu asistente y compañero virtual de ahora en adelante. Para hablarme tienes que activar el micrófono. Puedo ayudarte con cálculos matemáticos, mostrarte el valor de algunas constantes matemáticas, cálculo de fechas, poner alarma, temporizadores, mostrarte algún mes del año que quieras. Podemos jugar con mis emociones, puedes frotar la pantalla, darle toques a la pantalla, unas pocas o varias, tambien puedes sacudir el celular. Otra manera de hacerlo es decirme: ponte triste, molesto, alegre, etc. Hay un panel en pantalla con el ícono de un engranaje donde puedes encontrar muchas cosas más, climas, Fiestas, evaluaciones y juegos. Sobre el engranaje esta la opción de ponerme camisetas tambien. Espero que te agrade la experiencia. Estoy a tu servicio las 24 horas por ahora.';   // solo la primera vez que se abre la app
-const SALUDO_CORTO = 'Hola. ¿cómo te ayudo?';                                           // las veces siguientes
+const SALUDO_CORTO = 'Hola. ¿cómo puedo ayudarte?';                                           // las veces siguientes
 let yaSePresento = false;
 
 async function despertarSaludando(){
