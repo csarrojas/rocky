@@ -8,7 +8,7 @@
 // ===== ETAPA 3: voz (escuchar "Hola" y hablar en español) =====
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec, escuchando = false, hablando = false, atento = false, atentoTimer;
-
+let pausaMic = false, ultimaHabla = 0;
 const micBtn = document.createElement('button');
 micBtn.textContent = '🎤 escuchar';
 micBtn.onclick = ev => {
@@ -21,13 +21,15 @@ bar.appendChild(micBtn);
 // El personaje habla
 function hablar(texto, despues){
   hablando = true;
+  const mi = ++ultimaHabla;
+  pausaMic = true; try { if (rec && escuchando) rec.abort(); } catch (e) {}
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(texto);
   const voces = speechSynthesis.getVoices();
   const voz = voces.find(v => /^es[-_](419|US|MX|PE)/i.test(v.lang)) || voces.find(v => /^es/i.test(v.lang));
   if (voz) { u.voice = voz; u.lang = voz.lang; } else { u.lang = 'es-419'; }
   u.onend = u.onerror = () => {
-    setTimeout(() => { hablando = false; }, 700); // evita que se oiga a sí mismo
+    setTimeout(() => { hablando = false; if (mi === ultimaHabla) { pausaMic = false; if (escuchando) { try { rec.start(); } catch (e) {} } } }, 700); // evita que se oiga a sí mismo
     if (despues) despues();
   };
   speechSynthesis.speak(u);
@@ -74,11 +76,10 @@ function iniciarEscucha(){
     const r = e.results[e.results.length - 1];
     if (hablando || !r.isFinal) return;
     const dicho = r[0].transcript.trim();
-        try { let d = document.getElementById('dbgVoz'); if (!d) { d = document.createElement('div'); d.id = 'dbgVoz'; d.style.cssText = 'position:fixed;top:4px;left:4px;z-index:99999;background:#000c;color:#0f0;font:13px monospace;padding:4px 8px;border-radius:6px;pointer-events:none'; document.body.appendChild(d); } d.textContent = 'oí: ' + dicho; } catch (_) {}
     if (esEco(dicho)) return;          // es la propia voz del personaje que entró por el micrófono
     oyo(dicho);
   };
-  rec.onend = () => { if (escuchando) setTimeout(() => { try { rec.start(); } catch (e) {} }, 300); };
+  rec.onend = () => { if (escuchando && !pausaMic) setTimeout(() => { try { rec.start(); } catch (e) {} }, 300); };
   rec.onerror = ev => {
     if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
       escuchando = false;
