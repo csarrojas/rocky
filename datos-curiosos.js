@@ -15,10 +15,14 @@
 //   - Para que deje de contar datos por su cuenta: "no me cuentes datos curiosos" o el botón "🔔 datos solos".
 //     Para reactivarlos: "activa los datos curiosos" o el mismo botón.
 //
-// PARA AGREGAR MÁS DATOS: añade una línea al final de la lista DATOS (texto entre comillas simples, con coma al final).
+// FOTO, NOMBRE Y FECHA: mientras cuenta el dato, los ojos se desvanecen y aparece la foto del personaje con su nombre y,
+//   debajo, la fecha. Las fotos van en la carpeta 'personajes/' (junto a index.html) con el nombre de la lista DATOS (campo foto).
+//   Si falta una foto, se ven los ojitos con el nombre y la fecha.
+//
+// PARA AGREGAR MÁS DATOS: copia un bloque de la lista DATOS y cambia nombre, fecha, foto y texto (con coma al final).
 //
 // En index.html, agrega esta línea AL FINAL (después de susurro.js):
-//     <script src="datos-curiosos.js?v=1"></script>
+//     <script src="datos-curiosos.js?v=2"></script>
 {
   // ===== AJUSTES (edita aquí) =====
   // OJO: gestos.js lo pone aburrido a los 2 min sin atención (ABURRIDO_TRAS = 120 s) y lo DUERME a los 5 min (DORMIR_SOLO_TRAS = 300 s).
@@ -30,33 +34,55 @@
   const HABLAR_SI_SUSURRA = false;    // false = en modo susurro no cuenta datos por su cuenta (por si alguien duerme)
   const NO_HABLAR_DE_NOCHE = true;    // true = en el horario en que duerme (según estadoInicial) no habla solo
   const CLASES_QUE_PAUSAN = ['examen-on'];   // si <body> tiene alguna de estas clases, no interrumpe (agrega las de tus juegos)
+  const CARPETA_FOTOS = 'personajes/';   // carpeta con las fotos (junto a index.html). Acepta .jpg, .jpeg, .png o .webp
   const CLAVE_VISTOS = 'rostroDatosVistos';
   const CLAVE_SOLOS = 'rostroDatosSolos';
 
   const PREFIJOS = ['Dato curioso. ', '¿Sabías esto? ', 'Te cuento algo. ', 'Escucha esto. ', '¿Sabías que...? '];
 
   // ===== BASE DE DATOS (20) =====
+  // Cada dato: nombre y fecha (se ven en pantalla), foto (nombre del archivo SIN extensión, dentro de la carpeta CARPETA_FOTOS) y texto (lo que dice Rocky).
   const DATOS = [
-    /*  1 */ 'Albert Einstein recibió el Premio Nobel de Física de 1921, pero no por la Teoría de la Relatividad, sino por explicar el efecto fotoeléctrico.',
-    /*  2 */ 'En 1895, el físico alemán Wilhelm Röntgen descubrió los rayos X por casualidad, mientras trabajaba con un tubo de rayos catódicos. Como no sabía qué eran, les puso la X de incógnita. En 1901 recibió el primer Nobel de Física de la historia.',
-    /*  3 */ 'Marie Curie es la única persona que ha ganado el Premio Nobel en dos ciencias distintas: Física en 1903 y Química en 1911. Junto a su esposo Pierre descubrió el polonio y el radio.',
-    /*  4 */ 'El planeta Neptuno se descubrió primero con matemáticas. En 1846, Urbain Le Verrier calculó dónde debía estar un planeta desconocido que alteraba la órbita de Urano, y el astrónomo Johann Galle lo encontró en el cielo esa misma noche, casi en el lugar indicado.',
-    /*  5 */ 'Edmond Halley notó que los cometas vistos en 1531, 1607 y 1682 eran el mismo, y predijo que volvería en 1758. Él murió antes, pero el cometa regresó tal como dijo, y hoy lleva su nombre.',
-    /*  6 */ 'En 1928, Alexander Fleming volvió de vacaciones y vio que un moho había matado las bacterias de una de sus placas de laboratorio. Así descubrió la penicilina, el primer gran antibiótico.',
-    /*  7 */ 'Cuenta la leyenda que Arquímedes descubrió el principio de la flotación al meterse en una bañera, y salió corriendo por la calle gritando: ¡Eureka!',
-    /*  8 */ 'En 1610, Galileo Galilei apuntó su telescopio a Júpiter y descubrió cuatro de sus lunas: Ío, Europa, Ganímedes y Calisto. Hoy se les llama las lunas galileanas.',
-    /*  9 */ 'Tim Berners-Lee propuso la World Wide Web en 1989, mientras trabajaba en el CERN. Años después, el CERN la puso a disposición de todo el mundo de forma gratuita.',
-    /* 10 */ 'Cuando Dmitri Mendeléyev creó la tabla periódica en 1869, dejó espacios vacíos y predijo que existían elementos aún no descubiertos, como el galio y el germanio. Años después los encontraron.',
-    /* 11 */ 'En 1967, la astrónoma Jocelyn Bell descubrió los púlsares. Sus señales eran tan regulares que al principio las llamaron en broma LGM, por las siglas en inglés de hombrecitos verdes.',
-    /* 12 */ 'En 1885, Louis Pasteur aplicó por primera vez su vacuna contra la rabia a un niño de nueve años llamado Joseph Meister, que se salvó.',
-    /* 13 */ 'Edward Jenner creó la primera vacuna en 1796. Notó que las lecheras que se contagiaban de viruela de las vacas no se enfermaban de viruela humana. Por eso se llama vacuna: viene de vaca.',
-    /* 14 */ 'En 1924, el astrónomo Edwin Hubble demostró que Andrómeda es otra galaxia, y en 1929 descubrió que el universo se expande, porque las galaxias lejanas se alejan de nosotros.',
-    /* 15 */ 'En 1876, Alexander Graham Bell hizo la primera llamada telefónica de la historia, y la hizo a su ayudante, Thomas Watson, que estaba en la habitación de al lado.',
-    /* 16 */ 'El 17 de diciembre de 1903, los hermanos Wilbur y Orville Wright hicieron el primer vuelo de un avión con motor. Duró solo doce segundos.',
-    /* 17 */ 'Ada Lovelace escribió en 1843 lo que hoy se considera el primer programa de computadora, un siglo antes de que existieran las computadoras modernas.',
-    /* 18 */ 'En el año 1800, Alessandro Volta inventó la primera pila eléctrica, apilando discos de cobre y zinc separados por paños mojados. La palabra voltio viene de su apellido.',
-    /* 19 */ 'En 1925, el médico peruano Carlos Monge Medrano describió la enfermedad crónica de las grandes alturas, que hoy se conoce como la enfermedad de Monge.',
-    /* 20 */ 'En 1911, el explorador Hiram Bingham llegó a Machu Picchu guiado por un campesino de la zona, Melchor Arteaga, y lo dio a conocer al mundo.',
+    /*  1 */ { nombre: 'Albert Einstein', fecha: '1921', foto: 'einstein',
+             texto: 'Albert Einstein recibió el Premio Nobel de Física de 1921, pero no por la Teoría de la Relatividad, sino por explicar el efecto fotoeléctrico.' },
+    /*  2 */ { nombre: 'Wilhelm Röntgen', fecha: '8 de noviembre de 1895', foto: 'roentgen',
+             texto: 'En 1895, el físico alemán Wilhelm Röntgen descubrió los rayos X por casualidad, mientras trabajaba con un tubo de rayos catódicos. Como no sabía qué eran, les puso la X de incógnita. En 1901 recibió el primer Nobel de Física de la historia.' },
+    /*  3 */ { nombre: 'Marie Curie', fecha: '1903 y 1911', foto: 'marie-curie',
+             texto: 'Marie Curie es la única persona que ha ganado el Premio Nobel en dos ciencias distintas: Física en 1903 y Química en 1911. Junto a su esposo Pierre descubrió el polonio y el radio.' },
+    /*  4 */ { nombre: 'Urbain Le Verrier', fecha: '23 de septiembre de 1846', foto: 'le-verrier',
+             texto: 'El planeta Neptuno se descubrió primero con matemáticas. En 1846, Urbain Le Verrier calculó dónde debía estar un planeta desconocido que alteraba la órbita de Urano, y el astrónomo Johann Galle lo encontró en el cielo esa misma noche, casi en el lugar indicado.' },
+    /*  5 */ { nombre: 'Edmond Halley', fecha: '1758', foto: 'halley',
+             texto: 'Edmond Halley notó que los cometas vistos en 1531, 1607 y 1682 eran el mismo, y predijo que volvería en 1758. Él murió antes, pero el cometa regresó tal como dijo, y hoy lleva su nombre.' },
+    /*  6 */ { nombre: 'Alexander Fleming', fecha: '1928', foto: 'fleming',
+             texto: 'En 1928, Alexander Fleming volvió de vacaciones y vio que un moho había matado las bacterias de una de sus placas de laboratorio. Así descubrió la penicilina, el primer gran antibiótico.' },
+    /*  7 */ { nombre: 'Arquímedes', fecha: 'Siglo III a. C.', foto: 'arquimedes',
+             texto: 'Cuenta la leyenda que Arquímedes descubrió el principio de la flotación al meterse en una bañera, y salió corriendo por la calle gritando: ¡Eureka!' },
+    /*  8 */ { nombre: 'Galileo Galilei', fecha: '7 de enero de 1610', foto: 'galileo',
+             texto: 'En 1610, Galileo Galilei apuntó su telescopio a Júpiter y descubrió cuatro de sus lunas: Ío, Europa, Ganímedes y Calisto. Hoy se les llama las lunas galileanas.' },
+    /*  9 */ { nombre: 'Tim Berners-Lee', fecha: 'Marzo de 1989', foto: 'berners-lee',
+             texto: 'Tim Berners-Lee propuso la World Wide Web en 1989, mientras trabajaba en el CERN. Años después, el CERN la puso a disposición de todo el mundo de forma gratuita.' },
+    /* 10 */ { nombre: 'Dmitri Mendeléyev', fecha: '1869', foto: 'mendeleyev',
+             texto: 'Cuando Dmitri Mendeléyev creó la tabla periódica en 1869, dejó espacios vacíos y predijo que existían elementos aún no descubiertos, como el galio y el germanio. Años después los encontraron.' },
+    /* 11 */ { nombre: 'Jocelyn Bell', fecha: '1967', foto: 'jocelyn-bell',
+             texto: 'En 1967, la astrónoma Jocelyn Bell descubrió los púlsares. Sus señales eran tan regulares que al principio las llamaron en broma LGM, por las siglas en inglés de hombrecitos verdes.' },
+    /* 12 */ { nombre: 'Louis Pasteur', fecha: '6 de julio de 1885', foto: 'pasteur',
+             texto: 'En 1885, Louis Pasteur aplicó por primera vez su vacuna contra la rabia a un niño de nueve años llamado Joseph Meister, que se salvó.' },
+    /* 13 */ { nombre: 'Edward Jenner', fecha: '14 de mayo de 1796', foto: 'jenner',
+             texto: 'Edward Jenner creó la primera vacuna en 1796. Notó que las lecheras que se contagiaban de viruela de las vacas no se enfermaban de viruela humana. Por eso se llama vacuna: viene de vaca.' },
+    /* 14 */ { nombre: 'Edwin Hubble', fecha: '1924 y 1929', foto: 'hubble',
+             texto: 'En 1924, el astrónomo Edwin Hubble demostró que Andrómeda es otra galaxia, y en 1929 descubrió que el universo se expande, porque las galaxias lejanas se alejan de nosotros.' },
+    /* 15 */ { nombre: 'Alexander Graham Bell', fecha: '10 de marzo de 1876', foto: 'graham-bell',
+             texto: 'En 1876, Alexander Graham Bell hizo la primera llamada telefónica de la historia, y la hizo a su ayudante, Thomas Watson, que estaba en la habitación de al lado.' },
+    /* 16 */ { nombre: 'Hermanos Wright', fecha: '17 de diciembre de 1903', foto: 'hermanos-wright',
+             texto: 'El 17 de diciembre de 1903, los hermanos Wilbur y Orville Wright hicieron el primer vuelo de un avión con motor. Duró solo doce segundos.' },
+    /* 17 */ { nombre: 'Ada Lovelace', fecha: '1843', foto: 'ada-lovelace',
+             texto: 'Ada Lovelace escribió en 1843 lo que hoy se considera el primer programa de computadora, un siglo antes de que existieran las computadoras modernas.' },
+    /* 18 */ { nombre: 'Alessandro Volta', fecha: '1800', foto: 'volta',
+             texto: 'En el año 1800, Alessandro Volta inventó la primera pila eléctrica, apilando discos de cobre y zinc separados por paños mojados. La palabra voltio viene de su apellido.' },
+    /* 19 */ { nombre: 'Carlos Monge Medrano', fecha: '1925', foto: 'monge',
+             texto: 'En 1925, el médico peruano Carlos Monge Medrano describió la enfermedad crónica de las grandes alturas, que hoy se conoce como la enfermedad de Monge.' },
+    /* 20 */ { nombre: 'Hiram Bingham', fecha: '24 de julio de 1911', foto: 'bingham',
+             texto: 'En 1911, el explorador Hiram Bingham llegó a Machu Picchu guiado por un campesino de la zona, Melchor Arteaga, y lo dio a conocer al mundo.' },
   ];
 
   // ===== Estado =====
@@ -87,16 +113,69 @@
     return i;
   }
 
+
+  // ===== Ficha en pantalla: foto + nombre + fecha (los ojos se desvanecen mientras Rocky cuenta el dato) =====
+  const estilo = document.createElement('style');
+  estilo.textContent = `
+    #datoCard{position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:1.2vmin;
+      padding:0 6vw calc(7vh + env(safe-area-inset-bottom,0px));pointer-events:none;opacity:0;transition:opacity .6s ease}
+    #datoCard.on{opacity:1}
+    #datoCard.conFoto{justify-content:center;padding:3vh 6vw}
+    #datoCard img{display:none;max-width:78vw;max-height:56vh;object-fit:contain;border-radius:14px;border:2px solid var(--eye);
+      box-shadow:0 0 28px rgba(106,244,255,.35);margin-bottom:1.5vmin}
+    #datoCard.conFoto img{display:block}
+    #datoCard .dc-nombre{font:700 clamp(20px,5.5vmin,44px)/1.15 system-ui,sans-serif;color:#fff;text-align:center}
+    #datoCard .dc-fecha{font:600 clamp(15px,3.8vmin,30px)/1.2 system-ui,sans-serif;color:#39ff14;letter-spacing:.06em;text-align:center}
+    body.dato-on #camiseta.on{opacity:0}
+  `;
+  document.head.appendChild(estilo);
+  const ficha = document.createElement('div');
+  ficha.id = 'datoCard';
+  ficha.innerHTML = '<img alt=""><div class="dc-nombre"></div><div class="dc-fecha"></div>';
+  document.body.appendChild(ficha);
+  const fichaImg = ficha.querySelector('img');
+  face.style.transition = 'opacity .6s ease';
+  const EXTS = ['jpg', 'jpeg', 'png', 'webp'];
+  let tFicha = null, nFicha = 0;
+
+  function mostrarFicha(d) {
+    if (!d || !d.nombre) return;
+    const mi = ++nFicha;
+    ficha.querySelector('.dc-nombre').textContent = d.nombre;
+    ficha.querySelector('.dc-fecha').textContent = d.fecha || '';
+    ficha.classList.remove('conFoto');
+    document.body.classList.add('dato-on');
+    requestAnimationFrame(() => ficha.classList.add('on'));
+    if (d.foto) {
+      let k = 0;
+      const ruta = () => CARPETA_FOTOS + (d.foto.includes('.') ? d.foto : d.foto + '.' + EXTS[k]);
+      fichaImg.onload = () => { if (mi !== nFicha) return; ficha.classList.add('conFoto'); face.style.opacity = '0'; };   // con foto: los ojos se desvanecen
+      fichaImg.onerror = () => { k++; if (mi === nFicha && !d.foto.includes('.') && k < EXTS.length) fichaImg.src = ruta(); };   // prueba otra extensión; si no hay foto, quedan los ojos con nombre y fecha
+      fichaImg.src = ruta();
+    }
+    clearTimeout(tFicha); tFicha = setTimeout(quitarFicha, 150000);   // seguridad: nunca se queda pegada
+  }
+  function quitarFicha() {
+    nFicha++; clearTimeout(tFicha);
+    ficha.classList.remove('on');
+    face.style.opacity = '';
+    document.body.classList.remove('dato-on');
+    setTimeout(() => { if (!ficha.classList.contains('on')) { ficha.classList.remove('conFoto'); fichaImg.removeAttribute('src'); } }, 700);
+  }
+
   // ===== Contar un dato =====
   function decirDato(conAburrido) {
     if (enDato) return;
     enDato = true;
     const t0 = Date.now();
-    const texto = PREFIJOS[Math.floor(Math.random() * PREFIJOS.length)] + DATOS[elegirDato()];
+    const dato = DATOS[elegirDato()];
+    const texto = PREFIJOS[Math.floor(Math.random() * PREFIJOS.length)] + dato.texto;
     const fin = () => { enDato = false; ultima = Date.now(); nuevaEspera(); };
     const hablarlo = () => {
       set('intriga');
+      mostrarFicha(dato);
       hablar(texto, () => {
+        quitarFicha();
         fin();
         setTimeout(() => { if (emo === 'intriga') set('neutral'); }, 800);
       });
@@ -177,5 +256,5 @@
     else { poner(true); conDespierto(() => hablar('¡Genial! Cuando me aburra, te contaré datos curiosos.')); }
   };
 
-  window.datosCuriosos = { decir: pedirUno, lista: DATOS, activar: poner };
+  window.datosCuriosos = { decir: pedirUno, lista: DATOS.map(d => d.texto), activar: poner };
 }
