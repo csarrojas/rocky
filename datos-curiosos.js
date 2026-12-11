@@ -4,7 +4,8 @@
 // No repite datos hasta haber contado todos (se recuerda cuáles ya contó, aunque cierres la app).
 //
 // CUÁNDO HABLA SOLO
-//   - Solo si está despierto y tranquilo (carita neutral), y nadie le ha hablado ni tocado en un rato.
+//   - Solo si está despierto y tranquilo (carita neutral o aburrida), y nadie le ha hablado ni tocado en un rato.
+//   - Tiene que ser ANTES de que gestos.js lo duerma solo (a los 5 min sin atención), por eso la espera es de 2,3 a 4 min.
 //   - NO habla solo: dormido, de noche (en su horario de dormir), durante una conversación, en un examen,
 //     con la app en segundo plano ni mientras susurra (ver HABLAR_SI_SUSURRA).
 //
@@ -20,8 +21,10 @@
 //     <script src="datos-curiosos.js?v=1"></script>
 {
   // ===== AJUSTES (edita aquí) =====
-  const ESPERA_MIN = 3;               // minutos MÍNIMOS sin atención antes de aburrirse y contar un dato
-  const ESPERA_MAX = 6;               // minutos MÁXIMOS (cada vez elige un tiempo al azar entre ambos, para que no sea predecible)
+  // OJO: gestos.js lo pone aburrido a los 2 min sin atención (ABURRIDO_TRAS = 120 s) y lo DUERME a los 5 min (DORMIR_SOLO_TRAS = 300 s).
+  // Por eso el dato tiene que llegar entre el minuto 2 y el 5; si no, se queda dormido antes de contarlo.
+  const ESPERA_MIN = 2.3;             // minutos MÍNIMOS sin atención antes de contar un dato (poner más de 2: ya está aburrido)
+  const ESPERA_MAX = 4;               // minutos MÁXIMOS (elige un tiempo al azar entre ambos). Mantenerlo por debajo de 5
   const SEG_ABURRIDO = 3.5;           // segundos que se queda con cara de aburrido antes de hablar
   const ALEATORIO = true;             // true = datos en orden al azar (sin repetir); false = en orden 1, 2, 3...
   const HABLAR_SI_SUSURRA = false;    // false = en modo susurro no cuenta datos por su cuenta (por si alguien duerme)
@@ -98,7 +101,7 @@
         setTimeout(() => { if (emo === 'intriga') set('neutral'); }, 800);
       });
     };
-    if (!conAburrido) { hablarlo(); return; }
+    if (!conAburrido || emo === 'aburrido') { hablarlo(); return; }   // si gestos.js ya lo aburrió, habla directo
     set('aburrido');
     setTimeout(() => {
       // si mientras tanto alguien lo tocó o le habló, se cancela
@@ -116,7 +119,7 @@
   // ===== ¿Puede hablar por su cuenta ahora? =====
   function puedeHablarSolo() {
     if (!solos || enDato || window.splashActivo || document.hidden) return false;
-    if (emo !== 'neutral' || busy) return false;
+    if ((emo !== 'neutral' && emo !== 'aburrido') || busy) return false;   // gestos.js lo pone en "aburrido" a los 2 min
     try { if (hablando || atento || pensando) return false; } catch (_) {}
     try { if (NO_HABLAR_DE_NOCHE && typeof estadoInicial === 'function' && estadoInicial() === 'dormir') return false; } catch (_) {}
     try { if (!HABLAR_SI_SUSURRA && window.susurro && window.susurro.activo()) return false; } catch (_) {}
