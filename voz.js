@@ -10,6 +10,7 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec, escuchando = false, hablando = false, atento = false, atentoTimer;
 let pausaMic = false, ultimaHabla = 0, micOn = false;
 const dbg = t => { try { let d = document.getElementById('dbgVoz'); if (!d) { d = document.createElement('div'); d.id = 'dbgVoz'; d.style.cssText = 'position:fixed;top:4px;left:4px;z-index:99999;background:#000c;color:#0f0;font:13px monospace;padding:4px 8px;border-radius:6px;pointer-events:none'; document.body.appendChild(d); } d.textContent = t; } catch (_) {} };
+dbg('voz.js v24 cargado');
 const micBtn = document.createElement('button');
 micBtn.textContent = '🎤 escuchar';
 micBtn.onclick = ev => {
