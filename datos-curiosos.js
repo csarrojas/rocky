@@ -33,7 +33,7 @@
   const ALEATORIO = true;             // true = datos en orden al azar (sin repetir); false = en orden 1, 2, 3...
   const HABLAR_SI_SUSURRA = false;    // false = en modo susurro no cuenta datos por su cuenta (por si alguien duerme)
   const NO_HABLAR_DE_NOCHE = true;    // true = en el horario en que duerme (según estadoInicial) no habla solo
-  const CLASES_QUE_PAUSAN = ['examen-on'];   // si <body> tiene alguna de estas clases, no interrumpe (agrega las de tus juegos)
+  const CLASES_QUE_PAUSAN = ['examen-on', 'reto-on'];   // si <body> tiene alguna de estas clases, no interrumpe (agrega las de tus juegos)
   const CARPETA_FOTOS = 'personajes/';   // carpeta con las fotos (junto a index.html). Acepta .jpg, .jpeg, .png o .webp
   const CLAVE_VISTOS = 'rostroDatosVistos';
   const CLAVE_SOLOS = 'rostroDatosSolos';
