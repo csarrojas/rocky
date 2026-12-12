@@ -13,22 +13,26 @@ estiloSueno.textContent =
 document.head.appendChild(estiloSueno);
 
 // Al empezar a escuchar, el personaje se presenta. Si estaba dormido, primero despierta y luego se presenta.
-const PRESENTACION = 'Hola. Soy Rocky !!!. Tu asistente y compañero virtual de ahora en adelante.' +
-  'Para hablarme tienes que tener activado el micrófono de pantalla.' + 
-  'Puedo ayudarte con muchas cosas como con cálculos matemáticos, mostrarte el valor de algunas constantes matemáticas, físicas y químicas,' + 
-  'Puedo poner alarmas. Temporizadores. y cronometro. Puedo también mostrarte algún mes del año que quieras. calcular cuántos días faltan para cierta fecha. '+ 
-  'Puedo contarte un chiste o  una adivinanza si deseas. Puedo susurrar para esos momentos en que no se deben hacer mucho ruido.' +  
-  'Podemos jugar con mis emociones. Puedes frotar la pantalla por unos segundos y ver como reacciono, darle toques a la pantalla una o varias veces,'+
-  'Puedes mantener el dedo sobre la pantalla para aburrirme y luego dormirme, mientras duemo puedes dar dos toques a la pantalla, para tratar de despertarme o si gustas tratar de abrirme un ojito con dos dedos.'+
-  'Cuando estoy dormido y roncando puedes activar el micro y pedirme que no ronque. Si quieres darme un susto puedes sacudir el celular, eso me asusta, le tengo miedo a los temblores.' + 
-  'Otra manera de mostrarte mis emociones es decirme: Rocky ponte triste, molesto, alegre, etc. ' + 
-  'Cada cierto tiempo cuando entro en estado de aburrimiento te contaré un dato curioso' +
-  'También puedo contarte alguna historia curiosa o de terror, solo tienes que pedirmelo.'+
-  'Hay un panel en pantalla con el ícono de un engranaje que se muestra dando un click en la pantalla, desde donde puedes encontrar muchas cosas más,' +
-  'Climas, Festividades, Evaluaciones, Juegos, Chsites, Adivinanzas y datos curiosos. Sobre el engranaje esta la opción de ponerme camisetas también y vestirme como te guste. ' + 
-  'Espero que te agrade la experiencia. Estoy a tu servicio las 24 horas pero solo por ahora, así que aprovecha bien tu tiempo conmigo. Gracias.';   // solo la primera vez que se abre la app
-const SALUDO_CORTO = 'Hola. ¿cómo puedo ayudarte?';                                           // las veces siguientes
-let yaSePresento = false;
+// La presentación larga se dice en trozos, con una pausa entre uno y otro, y más despacio que el habla normal.
+//   PAUSA_PRESENTACION    = milisegundos de silencio entre un trozo y el siguiente (sube el número para más pausa)
+//   VELOCIDAD_PRESENTACION = velocidad de la voz: 1 = normal, 0.85 = un poco más lenta, 0.7 = bastante lenta
+const PAUSA_PRESENTACION = 700;
+const VELOCIDAD_PRESENTACION = 0.85;
+const PRESENTACION_PARTES = [          // solo la primera vez que se abre la app
+  'Hola. ¡Soy Rocky! Tu asistente y compañero virtual de ahora en adelante.',
+  'Para hablarme, tienes que activar el micrófono. Puedo ayudarte con cálculos matemáticos, mostrarte el valor de algunas constantes matemáticas, cálculo de fechas, poner alarmas y temporizadores, y mostrarte el mes del año que quieras.',
+  'Podemos jugar con mis emociones. Puedes frotar la pantalla, darle toques, unos pocos o varios, y también sacudir el celular. Otra manera de hacerlo es decirme: ponte triste, molesto, alegre, etcétera.',
+  'Hay un panel en pantalla, con el ícono de un engranaje, donde puedes encontrar muchas cosas más: climas, fiestas, evaluaciones y juegos. Sobre el engranaje, está la opción de ponerme camisetas también.',
+  'También tengo retos de ajedrez. Puedes pedírmelos con la voz, o desde el panel.',
+  'Espero que te agrade la experiencia. Estoy a tu servicio las 24 horas, por ahora.',
+];
+const SALUDO_CORTO = 'Hola. ¿Cómo puedo ayudarte?';                                           // las veces siguientes
+let yaSePresento = false, presentacionSaltada = false;
+
+// Velocidad de la voz: solo cambia mientras se dice la presentación (después vuelve a 1)
+let velocidadVoz = 1;
+const speakOriginal = speechSynthesis.speak.bind(speechSynthesis);
+speechSynthesis.speak = u => { if (velocidadVoz !== 1) u.rate = velocidadVoz; speakOriginal(u); };
 
 async function despertarSaludando(){
   if (!escuchando) return;                          // el micrófono no arrancó (bloqueado, no compatible...)
@@ -38,14 +42,23 @@ async function despertarSaludando(){
   if (alegre) set('alegria');
   atender();
   const esPresentacion = !yaSePresento;
-  const frase = esPresentacion ? PRESENTACION : SALUDO_CORTO;
   yaSePresento = true;
-  if (esPresentacion) mostrarSaltarPresentacion();   // la presentación larga se puede saltar
-  hablar(frase, () => {
+  const terminar = () => {
+    velocidadVoz = 1;
     ocultarSaltarPresentacion();
     if (alegre && emo === 'alegria') set('neutral');
     atender();
-  });
+  };
+  if (!esPresentacion) { hablar(SALUDO_CORTO, terminar); return; }
+  mostrarSaltarPresentacion();                       // la presentación larga se puede saltar
+  presentacionSaltada = false;
+  velocidadVoz = VELOCIDAD_PRESENTACION;
+  let n = 0;
+  const siguiente = () => {
+    if (presentacionSaltada || n >= PRESENTACION_PARTES.length) { terminar(); return; }
+    hablar(PRESENTACION_PARTES[n++], () => (presentacionSaltada ? siguiente() : setTimeout(siguiente, PAUSA_PRESENTACION)));
+  };
+  siguiente();
 }
 
 // Botón "Saltar" mientras Rocky dice la presentación larga: corta la voz y deja todo listo para hablarle
@@ -65,6 +78,7 @@ btnSaltarPres.textContent = '⏭ Saltar presentación';
   .forEach(ev => btnSaltarPres.addEventListener(ev, e => e.stopPropagation()));   // no cuenta como golpe al personaje
 btnSaltarPres.onclick = ev => {
   ev.stopPropagation();
+  presentacionSaltada = true;
   ocultarSaltarPresentacion();
   speechSynthesis.cancel();                          // al cortarse la voz se ejecuta lo que sigue a la frase
 };
