@@ -15,13 +15,18 @@ document.head.appendChild(estiloSueno);
 // Al empezar a escuchar, el personaje se presenta. Si estaba dormido, primero despierta y luego se presenta.
 const PRESENTACION = 'Hola. Soy Rocky !!!. Tu asistente y compañero virtual de ahora en adelante.' +
   'Para hablarme tienes que tener activado el micrófono de pantalla.' + 
-  'Puedo ayudarte con cálculos matemáticos, mostrarte el valor de algunas constantes matemáticas, físicas y químicas,' + 
-  'Puedo calcular cuántos días faltan para cierta fecha, poner alarmas, temporizadores, mostrarte algún mes del año que quieras ver.'+ 
-  'También puedo contarte un chiste o  una adivinanza si deseas, puedo susurrar para esos momentos en que no se deben hacer mucho ruido.' +  
-  'Podemos jugar con mis emociones, puedes frotar la pantalla por unos segundos, darle toques a la pantalla una o varias veces,'+
-  'Puedes mantener el dedo sobre la pantalla para aburrirme y luego dormirme. Puedes pedirme que no ronque. También puedes sacudir el celular para asustarme.' + 
-  'Otra manera de mostrarte mis emociones es decirme: Rocky ponte triste, molesto, alegre, etc. Hay un panel en pantalla con el ícono de un engranaje que se muestra dando un click en la pantalla, desde donde puedes encontrar muchas cosas más,' +
-  'Climas, Fiestas, Evaluaciones, Juegos, Chsites, Adivinanzas y datos curiosos. Sobre el engranaje esta la opción de ponerme camisetas también y vestirme como te guste. Espero que te agrade la experiencia. Estoy a tu servicio las 24 horas pero solo por ahora, así que aprovecha.';   // solo la primera vez que se abre la app
+  'Puedo ayudarte con muchas cosas como con cálculos matemáticos, mostrarte el valor de algunas constantes matemáticas, físicas y químicas,' + 
+  'Puedo poner alarmas. Temporizadores. y cronometro. Puedo también mostrarte algún mes del año que quieras. calcular cuántos días faltan para cierta fecha. '+ 
+  'Puedo contarte un chiste o  una adivinanza si deseas. Puedo susurrar para esos momentos en que no se deben hacer mucho ruido.' +  
+  'Podemos jugar con mis emociones. Puedes frotar la pantalla por unos segundos y ver como reacciono, darle toques a la pantalla una o varias veces,'+
+  'Puedes mantener el dedo sobre la pantalla para aburrirme y luego dormirme, mientras duemo puedes dar dos toques a la pantalla, para tratar de despertarme o si gustas tratar de abrirme un ojito con dos dedos.'+
+  'Cuando estoy dormido y roncando puedes activar el micro y pedirme que no ronque. Si quieres darme un susto puedes sacudir el celular, eso me asusta, le tengo miedo a los temblores.' + 
+  'Otra manera de mostrarte mis emociones es decirme: Rocky ponte triste, molesto, alegre, etc. ' + 
+  'Cada cierto tiempo cuando entro en estado de aburrimiento te contaré un dato curioso' +
+  'También puedo contarte alguna historia curiosa o de terror, solo tienes que pedirmelo.'+
+  'Hay un panel en pantalla con el ícono de un engranaje que se muestra dando un click en la pantalla, desde donde puedes encontrar muchas cosas más,' +
+  'Climas, Festividades, Evaluaciones, Juegos, Chsites, Adivinanzas y datos curiosos. Sobre el engranaje esta la opción de ponerme camisetas también y vestirme como te guste. ' + 
+  'Espero que te agrade la experiencia. Estoy a tu servicio las 24 horas pero solo por ahora, así que aprovecha bien tu tiempo conmigo. Gracias.';   // solo la primera vez que se abre la app
 const SALUDO_CORTO = 'Hola. ¿cómo puedo ayudarte?';                                           // las veces siguientes
 let yaSePresento = false;
 
