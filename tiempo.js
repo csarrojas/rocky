@@ -1,4 +1,4 @@
-// ===== TIEMPO: reloj, temporizador y alarma =====
+// ===== TIEMPO: reloj, temporizador, cronómetro y alarma =====
 // Todo lo que tiene que ver con la hora, la fecha, los avisos y las campanas.
 
 // ──────────────────────────────────────────────────────────────────────────
@@ -794,6 +794,304 @@
     iniciar: ms => iniciar(ms, false), pausar, reanudar, cancelar: () => cancelar(false),
     agregar: ms => cambiarTiempo(ms), estado: () => estado, quedan, duracionDe, manejar,
     sonar: info => sonarAlarma(info), detener: () => detenerAlarma(), normalizar, numerosACifras, decir,
+  };
+}
+
+
+// ──────────────────────────────────────────────────────────────────────────
+// 2b) Cronómetro (cuenta hacia arriba)
+// ──────────────────────────────────────────────────────────────────────────
+// ===== Cronómetro: sale debajo de la hora (el mismo lugar del temporizador) y se maneja con iconos =====
+//   Botón "⏱ cronómetro" en la barra > panel con iconos:  ↺ reiniciar · ▶/⏸ iniciar o pausar · 🚩 vuelta · ■ quitar · ✕ cerrar
+//   Por voz: "inicia el cronómetro", "pausa", "continúa", "vuelta", "¿cuánto va?", "reinicia el cronómetro", "quita el cronómetro".
+//   Si hay un temporizador o una alarma en pantalla, ellos tienen prioridad: el cronómetro se esconde (sigue contando) y vuelve al terminar.
+{
+  const CLAVE = 'rostroCronometro';
+  const COLOR = '#6af4ff';               // color de los números del cronómetro (el temporizador es anaranjado)
+  const API = window.relojAPI;           // dibuja los números con el estilo del reloj
+  const dos = n => String(n).padStart(2, '0');
+  const hablarSi = t => { if (typeof hablar === 'function') hablar(t); };
+
+  let estado = 'inactivo';               // inactivo | corriendo | pausado   (pausado con 0 = "listo")
+  let desde = 0, acum = 0, vueltas = [];  // vueltas: [{ total, parcial }]
+  let tTick = null, claveVista = '';
+
+  const transcurrido = () => (estado === 'corriendo' ? acum + (Date.now() - desde) : acum);
+  const formato = ms => {
+    const s = Math.floor(Math.max(0, ms) / 1000);
+    const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+    return h > 0 ? h + ':' + dos(m) + ':' + dos(x) : dos(m) + ':' + dos(x);
+  };
+  const decir = ms => {                  // "1 minuto y 30 segundos"
+    const s = Math.floor(ms / 1000);
+    const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+    const p = [];
+    if (h) p.push(h + (h === 1 ? ' hora' : ' horas'));
+    if (m) p.push(m + (m === 1 ? ' minuto' : ' minutos'));
+    if (x || !p.length) p.push(x + (x === 1 ? ' segundo' : ' segundos'));
+    return p.length > 1 ? p.slice(0, -1).join(', ') + ' y ' + p[p.length - 1] : p[0];
+  };
+  const normalizar = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[¿?¡!.,;:]/g, ' ').replace(/\s+/g, ' ').trim();
+
+  // ---------- Estilos ----------
+  const estilo = document.createElement('style');
+  estilo.textContent = `
+    /* La cuenta sale debajo de la hora y la fecha, más pequeña (igual que el temporizador en marcha) */
+    #cronoBox{display:none;pointer-events:none;--ch:${COLOR};--dig:calc(var(--h) * .24);margin-top:calc(var(--h) * .03)}
+    body.con-crono #cronoBox{display:block;animation:cronoEntra .6s ease}
+    @keyframes cronoEntra{from{opacity:0}to{opacity:1}}
+    body.con-temp #cronoBox{display:none !important}   /* el temporizador y las alarmas tienen prioridad */
+
+    #panelCrono{position:fixed;z-index:20;left:50%;bottom:calc(8px + env(safe-area-inset-bottom,0px));translate:-50% 0;
+      width:min(94vw,400px);box-sizing:border-box;padding:12px 14px 14px;background:rgba(7,14,24,.96);
+      border:1px solid #1d3a52;border-radius:14px;color:#cfe9f5;font:600 12px system-ui,sans-serif;display:none}
+    #panelCrono.abierto{display:block}
+    #panelCrono .botones{display:flex;align-items:center;justify-content:center;gap:14px}
+    #panelCrono button{display:flex;align-items:center;justify-content:center;width:48px;height:48px;padding:0;border-radius:50%;
+      border:1px solid #1d3a52;background:#0b1624;color:#9bd7ee;transition:opacity .2s,background .15s}
+    #panelCrono button svg{width:52%;height:52%;fill:currentColor;display:block}
+    #panelCrono button:active{background:#12405c}
+    #panelCrono button:disabled{opacity:.3}
+    #panelCrono button.principal{width:64px;height:64px;color:${COLOR};border-color:${COLOR};background:rgba(106,244,255,.1)}
+    #panelCrono button.cerrar{position:absolute;top:6px;right:6px;width:30px;height:30px;border-color:transparent;background:none;opacity:.7}
+    #panelCrono .vueltas{max-height:4.8em;overflow-y:auto;text-align:center;line-height:1.6;margin:0 0 10px;opacity:.85;
+      font-variant-numeric:tabular-nums}
+    #panelCrono .vueltas:empty{display:none}
+  `;
+  document.head.appendChild(estilo);
+
+  // ---------- Pantalla: debajo de la hora ----------
+  const reloj = document.getElementById('reloj');
+  const caja = document.createElement('div');
+  caja.id = 'cronoBox';
+  const horaC = document.createElement('div');
+  horaC.className = 'hora';
+  const fechaC = document.createElement('div');
+  fechaC.className = 'fecha';
+  caja.appendChild(horaC);
+  caja.appendChild(fechaC);
+  if (!API) {   // sin el reloj: estilo sencillo de respaldo
+    horaC.style.cssText = 'font:700 8vmin/1 ui-monospace,monospace;color:' + COLOR + ';opacity:.8';
+    fechaC.style.cssText = 'font:500 3vmin system-ui,sans-serif;color:' + COLOR + ';opacity:.6';
+  }
+  (reloj || document.body).appendChild(caja);
+
+  // ---------- Iconos y panel ----------
+  const svg = d => '<svg viewBox="0 0 24 24"><path d="' + d + '"/></svg>';
+  const I_PLAY = svg('M8 5v14l11-7z');
+  const I_PAUSA = svg('M7 5h4v14H7zM13 5h4v14h-4z');
+  const I_REINICIAR = svg('M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z');
+  const I_VUELTA = svg('M14.4 6L14 4H5v17h2v-7h5.6l.4 2h7V6z');
+  const I_QUITAR = svg('M6 6h12v12H6z');
+  const I_CERRAR = svg('M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z');
+
+  const panel = document.createElement('div');
+  panel.id = 'panelCrono';
+  ['click', 'pointerdown', 'pointerup', 'pointermove', 'pointercancel', 'touchstart', 'touchmove', 'touchend', 'touchcancel', 'contextmenu']
+    .forEach(ev => panel.addEventListener(ev, e => e.stopPropagation()));
+  const lista = document.createElement('div');
+  lista.className = 'vueltas';
+  const fila = document.createElement('div');
+  fila.className = 'botones';
+  const icono = (dibujo, titulo, alClic, clase) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.innerHTML = dibujo;
+    b.title = titulo;
+    b.setAttribute('aria-label', titulo);
+    if (clase) b.className = clase;
+    b.onclick = ev => { ev.stopPropagation(); alClic(); };
+    return b;
+  };
+  const bReiniciar = icono(I_REINICIAR, 'Reiniciar a cero', () => reiniciar());
+  const bMain = icono(I_PLAY, 'Iniciar', () => alternar(), 'principal');
+  const bVuelta = icono(I_VUELTA, 'Vuelta', () => vuelta(false));
+  const bQuitar = icono(I_QUITAR, 'Quitar el cronómetro', () => cancelar());
+  const bCerrar = icono(I_CERRAR, 'Cerrar', () => cerrarPanel(), 'cerrar');
+  [bReiniciar, bMain, bVuelta, bQuitar].forEach(b => fila.appendChild(b));
+  panel.append(bCerrar, lista, fila);
+  document.body.appendChild(panel);
+
+  const renderVueltas = () => {
+    lista.innerHTML = vueltas.slice(-4).map((v, k, arr) => {
+      const n = vueltas.length - arr.length + k + 1;
+      return 'Vuelta ' + n + ' · ' + formato(v.parcial) + ' · total ' + formato(v.total);
+    }).reverse().join('<br>');
+  };
+
+  // ---------- Dibujar ----------
+  const pintar = () => {
+    const activo = estado !== 'inactivo', corre = estado === 'corriendo', t = transcurrido();
+    document.body.classList.toggle('con-crono', activo);
+    bMain.innerHTML = corre ? I_PAUSA : I_PLAY;
+    const nombreMain = corre ? 'Pausar' : (acum > 0 ? 'Continuar' : 'Iniciar');
+    bMain.title = nombreMain;
+    bMain.setAttribute('aria-label', nombreMain);
+    bVuelta.disabled = !corre;
+    bReiniciar.disabled = !(corre || acum > 0);
+    bQuitar.disabled = !activo;
+    if (!activo) { claveVista = ''; return; }
+    const ultima = vueltas[vueltas.length - 1];
+    const etiqueta = corre ? (ultima ? 'Vuelta ' + vueltas.length + ' · ' + formato(ultima.parcial) : 'Cronómetro')
+      : (acum > 0 ? 'Cronómetro · en pausa' : 'Cronómetro · listo');
+    const texto = formato(t), est = API ? API.ajustes.estilo : '';
+    const clave = est + '|' + texto + '|' + etiqueta;
+    if (clave !== claveVista) {
+      claveVista = clave;
+      horaC.className = 'hora ' + est;
+      horaC.innerHTML = API ? API.dibujar(texto) : texto;
+      fechaC.innerHTML = '<span>' + etiqueta + '</span>';
+    }
+  };
+  const guardar = () => {
+    try {
+      if (estado === 'inactivo' || (estado === 'pausado' && acum === 0)) localStorage.removeItem(CLAVE);
+      else localStorage.setItem(CLAVE, JSON.stringify({ estado, desde, acum, vueltas }));
+    } catch (e) {}
+  };
+  const arrancarTick = () => {
+    clearInterval(tTick);
+    tTick = estado === 'corriendo' ? setInterval(pintar, 250) : null;
+  };
+
+  // ---------- El cronómetro ----------
+  const hayTempEnPantalla = () => document.body.classList.contains('con-temp');
+  const iniciar = () => {                         // inicia, o continúa si estaba en pausa
+    if (estado === 'corriendo') return true;
+    if (hayTempEnPantalla()) { hablarSi('Hay un temporizador o una alarma en pantalla. Termínalo primero.'); return false; }
+    if (estado === 'inactivo') { acum = 0; vueltas = []; }
+    desde = Date.now();
+    estado = 'corriendo';
+    arrancarTick(); pintar(); renderVueltas(); guardar();
+    return true;
+  };
+  const pausar = () => {
+    if (estado !== 'corriendo') return false;
+    acum = transcurrido();
+    estado = 'pausado';
+    arrancarTick(); pintar(); guardar();
+    return true;
+  };
+  const alternar = () => { if (estado === 'corriendo') pausar(); else iniciar(); };
+  const reiniciar = () => {                       // vuelve a cero y queda "listo" (se inicia con ▶)
+    if (estado === 'inactivo') return false;
+    acum = 0; vueltas = []; desde = Date.now();
+    estado = 'pausado';
+    arrancarTick(); pintar(); renderVueltas(); guardar();
+    return true;
+  };
+  const vuelta = hablar_ => {
+    if (estado !== 'corriendo') return null;
+    const t = transcurrido();
+    const previo = vueltas.length ? vueltas[vueltas.length - 1].total : 0;
+    vueltas.push({ total: t, parcial: t - previo });
+    pintar(); renderVueltas(); guardar();
+    if (hablar_) hablarSi('Vuelta ' + vueltas.length + ': ' + decir(t - previo) + '.');
+    return vueltas[vueltas.length - 1];
+  };
+  const cancelar = () => {
+    estado = 'inactivo'; acum = 0; vueltas = [];
+    arrancarTick(); pintar(); renderVueltas(); guardar();
+  };
+  const mostrarListo = () => { if (estado === 'inactivo') { estado = 'pausado'; acum = 0; vueltas = []; pintar(); renderVueltas(); } };
+
+  const abrirPanel = () => {
+    ['panelReloj', 'panelTemp'].forEach(id => { const o = document.getElementById(id); if (o) o.classList.remove('abierto'); });
+    mostrarListo();                               // así ves de una vez dónde saldrá la cuenta
+    panel.classList.add('abierto');
+    renderVueltas();
+  };
+  function cerrarPanel() {
+    panel.classList.remove('abierto');
+    if (estado === 'pausado' && acum === 0) cancelar();   // si no se usó, se quita de la pantalla
+  }
+
+  // Botón en la barra
+  const abrirBtn = document.createElement('button');
+  abrirBtn.textContent = '⏱ cronómetro';
+  abrirBtn.dataset.cat = 'Tiempo';
+  abrirBtn.onclick = ev => {
+    ev.stopPropagation();
+    if (panel.classList.contains('abierto')) cerrarPanel(); else abrirPanel();
+    showBar();
+  };
+  bar.appendChild(abrirBtn);
+  // Si se toca otro botón de la barra (otro panel), este panel se cierra
+  document.addEventListener('click', ev => {
+    if (!panel.classList.contains('abierto')) return;
+    const b = ev.target.closest && ev.target.closest('button');
+    if (b && b !== abrirBtn && !panel.contains(b)) cerrarPanel();
+  }, true);
+
+  // ---------- Por voz (se revisa antes de mandar la frase a la IA) ----------
+  const manejar = texto => {
+    const t = normalizar(texto);
+    if (t.split(' ').length > 10) return false;
+    let otro = 'inactivo';
+    try { if (window.temporizador) otro = window.temporizador.estado(); } catch (e) {}
+    if (otro === 'sonando') return false;        // con una alarma sonando solo se atiende a la alarma
+    const nombre = /\b(cronometro|crono)\b/.test(t);
+    const activo = estado !== 'inactivo';
+    if (!nombre && (!activo || otro !== 'inactivo')) return false;   // sin nombre, solo si el cronómetro está a la vista y no hay temporizador
+
+    const reVuelta = /\b(vuelta|parcial|lap)\b/, rePausa = /\b(pausa|pausar|pausalo)\b/;
+    const reSigue = /\b(continua|continuar|reanuda|reanudar|sigue|seguir|retoma|retomar)\b/;
+    const reCuanto = /\bcuanto (va|lleva|marca|tiempo va|tiempo lleva|tiempo marca)\b|\bque tiempo (va|lleva|marca)\b/;
+
+    if (nombre) {
+      if (/\b(cancela|cancelar|apaga|apagar|quita|quitar|borra|borrar|elimina|eliminar|cierra|cerrar|oculta|ocultar)\b/.test(t)) {
+        cancelar(); cerrarPanel(); hablarSi('Listo, quité el cronómetro.'); return true;
+      }
+      if (/\b(reinicia|reiniciar|resetea|resetear|reset|en cero|a cero|de nuevo|otra vez)\b/.test(t)) {
+        if (reiniciar()) hablarSi('Cronómetro en cero.'); else hablarSi('El cronómetro no está en pantalla.');
+        return true;
+      }
+      if (reCuanto.test(t)) {
+        hablarSi(activo ? 'Van ' + decir(transcurrido()) + '.' : 'El cronómetro no está en marcha.'); return true;
+      }
+      if (rePausa.test(t) || /\b(deten|detener|detenlo|detente|para|parar|paralo|stop)\b/.test(t)) {
+        if (pausar()) hablarSi('Detenido en ' + decir(transcurrido()) + '.'); else hablarSi(activo ? 'Ya está en pausa.' : 'El cronómetro no está en marcha.');
+        return true;
+      }
+      if (reVuelta.test(t)) {
+        if (!vuelta(true)) hablarSi('El cronómetro tiene que estar en marcha.');
+        return true;
+      }
+      if (/\b(muestra|muestrame|abre|abrir|ver)\b/.test(t)) { abrirPanel(); return true; }
+      // iniciar o continuar ("inicia el cronómetro", "pon un cronómetro", o solo "cronómetro")
+      const continuaba = estado === 'pausado' && acum > 0;
+      if (estado === 'corriendo') { hablarSi('Ya está corriendo. Van ' + decir(transcurrido()) + '.'); return true; }
+      if (iniciar()) hablarSi(continuaba ? 'Seguimos. Van ' + decir(transcurrido()) + '.' : 'Cronómetro en marcha.');
+      return true;
+    }
+    // Sin nombre, con el cronómetro a la vista: pausa, continúa, vuelta, "¿cuánto va?"
+    if (rePausa.test(t)) { if (pausar()) hablarSi('Detenido en ' + decir(transcurrido()) + '.'); return true; }
+    if (reSigue.test(t) && estado === 'pausado') { if (iniciar()) hablarSi('Seguimos. Van ' + decir(transcurrido()) + '.'); return true; }
+    if (reVuelta.test(t) && estado === 'corriendo') { vuelta(true); return true; }
+    if (reCuanto.test(t)) { hablarSi('Van ' + decir(transcurrido()) + '.'); return true; }
+    return false;
+  };
+  const oyoSinCrono = oyo;
+  oyo = function (texto) {
+    try { if (manejar(texto)) return; } catch (e) {}
+    oyoSinCrono(texto);
+  };
+
+  // ---------- Al abrir la página: continuar un cronómetro que estaba en marcha ----------
+  try {
+    const g = JSON.parse(localStorage.getItem(CLAVE) || 'null');
+    if (g && (g.estado === 'corriendo' || g.estado === 'pausado')) {
+      estado = g.estado; desde = g.desde || 0; acum = g.acum || 0;
+      vueltas = Array.isArray(g.vueltas) ? g.vueltas : [];
+      if (estado === 'corriendo' && !desde) estado = 'pausado';
+      arrancarTick(); pintar(); renderVueltas();
+    }
+  } catch (e) {}
+
+  window.cronometro = {
+    iniciar, pausar, reiniciar, vuelta: () => vuelta(false), cancelar,
+    estado: () => estado, ms: transcurrido, manejar,
   };
 }
 
