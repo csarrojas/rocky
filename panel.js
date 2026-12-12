@@ -175,6 +175,7 @@
       border:1px solid #1d3a52;background:rgba(11,22,36,.55);color:#9bd7ee;font:20px/1 system-ui,sans-serif;
       display:flex;align-items:center;justify-content:center;opacity:.6;transition:opacity .3s,background .3s,border-color .3s}
     #micFlota.escuchando{opacity:1;border-color:#39ff14;background:rgba(20,70,30,.6);animation:micPulso 1.6s ease-in-out infinite}
+    #micFlota.pausa{opacity:.9;border-color:#e0b020;background:rgba(70,55,10,.55)}   /* quiere escuchar, pero el micrófono está en pausa (Rocky habla o reintenta) */
     #micFlota.bloqueado{opacity:.25;border-color:#6b2a2a}
     @keyframes micPulso{0%,100%{box-shadow:0 0 0 0 rgba(57,255,20,.45)}50%{box-shadow:0 0 0 9px rgba(57,255,20,0)}}
   `;
@@ -193,13 +194,18 @@
     escuchando ? detenerEscucha() : iniciarEscucha();
   });
 
-  // Que el botón refleje el estado real (voz.js cambia el texto de su botón: escuchar / escuchando / bloqueado)
+  // Que el botón refleje el estado REAL del micrófono:
+  //   verde y pulsando = encendido y oyendo · ámbar = quiere escuchar pero está en pausa (Rocky habla o reintenta)
+  //   apagado = no escucha · rojizo = bloqueado por el navegador
   const refrescarMic = () => {
     const t = micBtn.textContent;
-    micFlota.classList.toggle('escuchando', t.indexOf('escuchando') >= 0);
+    const quiere = t.indexOf('escuchando') >= 0;
+    micFlota.classList.toggle('escuchando', quiere && micOn);
+    micFlota.classList.toggle('pausa', quiere && !micOn);
     micFlota.classList.toggle('bloqueado', t.indexOf('bloqueado') >= 0);
   };
   new MutationObserver(refrescarMic).observe(micBtn, { childList: true, characterData: true, subtree: true });
+  setInterval(refrescarMic, 500);
   refrescarMic();
 
   // ---------- Inactividad ----------
@@ -207,7 +213,7 @@
   //   El engranaje y la camiseta se ocultan tras 20 segundos sin tocar la pantalla; un toque los devuelve.
   const MIC_INACTIVO_SEG = 60;
   const BOTONES_INACTIVO_SEG = 20;
-  let ultimaVoz = Date.now(), ultimoToque = Date.now();
+  let ultimoToque = Date.now();             // la última vez que se oyó a la persona vive en voz.js (ultimaEscucha)
 
   const estiloIna = document.createElement('style');
   estiloIna.textContent = `
@@ -215,11 +221,6 @@
     body.botones-ocultos #engranaje,body.botones-ocultos #camToggle,body.botones-ocultos #camRiel{opacity:0 !important;pointer-events:none !important}
   `;
   document.head.appendChild(estiloIna);
-
-  const oyoSinInactividadMic = oyo;           // oír una frase cuenta como actividad del micrófono
-  oyo = function(texto){ ultimaVoz = Date.now(); oyoSinInactividadMic(texto); };
-  new MutationObserver(() => { if (micBtn.textContent.indexOf('escuchando') >= 0) ultimaVoz = Date.now(); })
-    .observe(micBtn, { childList: true, characterData: true, subtree: true });
 
   const hayActividad = () => {
     ultimoToque = Date.now();
@@ -229,12 +230,12 @@
 
   setInterval(() => {
     const ahora = Date.now();
-    if (window.splashActivo) { ultimoToque = ahora; ultimaVoz = ahora; return; }
+    if (window.splashActivo) { ultimoToque = ahora; ultimaEscucha = ahora; return; }
     if (escuchando) {
       let habla = false;
       try { habla = hablando; } catch (_) {}
-      if (habla) ultimaVoz = ahora;
-      else if (ahora - ultimaVoz > MIC_INACTIVO_SEG * 1000) detenerEscucha();
+      if (habla) ultimaEscucha = ahora;
+      else if (ahora - ultimaEscucha > MIC_INACTIVO_SEG * 1000) detenerEscucha();
     }
     const algoAbierto = panelEl.classList.contains('abierto') ||
       !!document.querySelector('#camRiel.abierto, #panelReloj.abierto, #panelTemp.abierto');

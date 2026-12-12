@@ -50,7 +50,7 @@ function respirar(){
 }
 
 function empezarRonquido(){
-  if (window.splashActivo) return;   // durante la presentación inicial no ronca; empieza al terminar
+  if (window.splashActivo || document.hidden || !sonidosActivos) return;   // no ronca en la presentación inicial, con la app en segundo plano ni con "sin sonidos"
   quiereRonquidos = true;
   try {
     if (!ctxAudio || !envolvente) prepararRonquido();   // también si el audio existía pero sin el ronquido preparado
@@ -99,7 +99,8 @@ let despertando = false;
 
 function audioListo(){
   const AC = window.AudioContext || window.webkitAudioContext;
-  if (!ctxAudio && AC) ctxAudio = new AC();   // ctxAudio viene de sueno.js
+  if (document.hidden) return null;           // con la app en segundo plano o la pantalla apagada no suena nada
+  if (!ctxAudio && AC) ctxAudio = new AC();   // el ronquido (arriba) crea el audio; si no, se crea aquí
   if (ctxAudio && ctxAudio.state !== 'running') ctxAudio.resume();
   return ctxAudio && ctxAudio.state === 'running' ? ctxAudio : null;
 }
@@ -286,10 +287,27 @@ sndBtn.onclick = ev => {
   sonidosActivos = !sonidosActivos;
   sndBtn.textContent = sonidosActivos ? '🔊 sonidos' : '🔇 sin sonidos';
   pararCiclo();
-  if (sonidosActivos && SONIDOS[emo]) ciclo(emo);
+  if (!sonidosActivos) pararRonquido();                  // "sin sonidos" también calla el ronquido
+  else if (emo === 'dormir') empezarRonquido();
+  else if (SONIDOS[emo]) ciclo(emo);
   showBar();
 };
 bar.appendChild(sndBtn);
+
+// Al esconder la app o apagar la pantalla se calla todo; al volver, retoma lo que corresponda
+document.addEventListener('visibilitychange', () => {
+  if (!ctxAudio) return;
+  if (document.hidden) {
+    pararRonquido();
+    pararCiclo();
+    ctxAudio.suspend();
+  } else {
+    ctxAudio.resume();
+    if (!sonidosActivos) return;
+    if (emo === 'dormir') empezarRonquido();
+    else if (SONIDOS[emo]) ciclo(emo);
+  }
+});
 
 
 // ──────────────────────────────────────────────────────────────────────────

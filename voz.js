@@ -3,12 +3,20 @@
 
 // ──────────────────────────────────────────────────────────────────────────
 // 1) Escuchar y hablar
-// (antes: voz.js)
 // ──────────────────────────────────────────────────────────────────────────
-// ===== ETAPA 3: voz (escuchar "Hola" y hablar en español) =====
+// IDEA CLAVE: hay UNA sola "intención" (escuchando = la persona quiere el micrófono) y UN solo vigilante
+// (vigilarMic) que es el único que enciende o apaga el micrófono. Así ya no hay varios temporizadores
+// peleándose, y si algo falla (la voz no termina, la pantalla se apaga, el celular rechaza el arranque)
+// el vigilante lo corrige solo.
+//
+//   escuchando  = la persona pidió escuchar (botón 🎤, botón flotante, "Hola"...)
+//   pausaMic    = pausa temporal porque Rocky está hablando (no cambia la intención)
+//   micOn       = el micrófono realmente está encendido ahora mismo
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-let rec, escuchando = false, hablando = false, atento = false, atentoTimer;
+let rec = null, escuchando = false, hablando = false, atento = false, atentoTimer;
 let pausaMic = false, ultimaHabla = 0, micOn = false;
+let ultimaEscucha = Date.now();             // última vez que se oyó a la persona (panel.js la usa para apagar el micrófono por inactividad)
+let micIntentoHora = 0, micFallos = 0;      // para no reintentar de golpe: espera 0,4 s, 0,8 s, 1,6 s... (máx. 6 s)
 const dbg = () => {};
 const micBtn = document.createElement('button');
 micBtn.textContent = '🎤 escuchar';
@@ -19,28 +27,86 @@ micBtn.onclick = ev => {
 };
 bar.appendChild(micBtn);
 
+// ¿Debería estar encendido el micrófono en este momento?
+function micDebeEstarOn(){
+  return escuchando && !pausaMic && !document.hidden;
+}
+
+// Único lugar que enciende o apaga el micrófono. Se llama cada 0,4 s y en cada cambio importante.
+function vigilarMic(){
+  if (!SR || !rec) return;
+  const debe = micDebeEstarOn();
+  if (debe && !micOn) {
+    const espera = Math.min(400 * Math.pow(2, micFallos), 6000);
+    if (Date.now() - micIntentoHora < espera) return;
+    micIntentoHora = Date.now();
+    try { rec.start(); } catch (e) { /* ya estaba arrancando: onstart lo confirmará */ }
+  } else if (!debe && micOn) {
+    try { rec.abort(); } catch (e) {}
+  }
+}
+setInterval(vigilarMic, 400);
+// Al esconder la app o apagar la pantalla se apaga el micrófono; al volver, se reanuda solo si la persona lo había pedido
+document.addEventListener('visibilitychange', vigilarMic);
+window.addEventListener('pagehide', () => { try { rec && rec.abort(); } catch (e) {} });
+
+function crearRec(){
+  rec = new SR();
+  rec.lang = 'es-419';
+  rec.continuous = true;
+  rec.interimResults = false;
+  rec.onresult = e => {
+    const r = e.results[e.results.length - 1];
+    if (hablando || pausaMic || !escuchando || !r.isFinal) return;   // si ya no debe escuchar, descarta lo que llegue tarde
+    const dicho = r[0].transcript.trim();
+    if (esEco(dicho)) return;          // es la propia voz del personaje que entró por el micrófono
+    ultimaEscucha = Date.now();        // oyó a una persona de verdad: reinicia la cuenta de inactividad
+    oyo(dicho);
+  };
+  rec.onstart = () => { micOn = true; micFallos = 0; dbg('mic: encendido'); };
+  rec.onend = () => { micOn = false; dbg('mic: apagado'); };   // si debe seguir encendido, vigilarMic lo reanuda
+  rec.onerror = ev => {
+    dbg('mic error: ' + ev.error);
+    if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+      escuchando = false;
+      micBtn.textContent = '🎤 micrófono bloqueado';
+    } else if (ev.error !== 'no-speech' && ev.error !== 'aborted') {
+      micFallos++;                       // error real (red, audio...): reintenta con más espera
+    }
+  };
+}
+
 // El personaje habla
 function hablar(texto, despues){
   hablando = true;
   const mi = ++ultimaHabla;
-  pausaMic = true; try { if (rec && escuchando) rec.abort(); } catch (e) {}
+  pausaMic = true;                      // pausa temporal; no toca "escuchando"
+  try { if (rec && micOn) rec.abort(); } catch (e) {}
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(texto);
   const voces = speechSynthesis.getVoices();
   const voz = voces.find(v => /^es[-_](419|US|MX|PE)/i.test(v.lang)) || voces.find(v => /^es/i.test(v.lang));
   if (voz) { u.voice = voz; u.lang = voz.lang; } else { u.lang = 'es-419'; }
-  u.onend = u.onerror = () => {
-    setTimeout(() => { if (mi === ultimaHabla) { hablando = false; pausaMic = false; reanudarMic(); } }, 700); // evita que se oiga a sí mismo
+
+  let terminada = false;
+  let seguro;
+  const terminar = () => {
+    if (terminada) return;              // onend, onerror y el seguro pueden llegar los tres: solo cuenta uno
+    terminada = true;
+    clearTimeout(seguro);
+    setTimeout(() => {                  // 0,7 s de margen para que no se oiga a sí mismo
+      if (mi === ultimaHabla) { hablando = false; pausaMic = false; vigilarMic(); }
+    }, 700);
     if (despues) despues();
   };
+  u.onend = u.onerror = terminar;
+  // SEGURO: en algunos celulares la voz a veces nunca avisa que terminó y el micrófono se quedaba pausado para siempre
+  seguro = setTimeout(terminar, 4000 + texto.length * 120);
   speechSynthesis.speak(u);
 }
-// Vuelve a encender el micrófono; si el celular aún no lo deja, reintenta cada 0,6 s (hasta 15 veces)
-function reanudarMic(intento = 0){
-  if (!escuchando || pausaMic || micOn || intento > 15) return;
-  try { rec.start(); } catch (e) {}
-  setTimeout(() => reanudarMic(intento + 1), 600);
-}
+// (se conserva por compatibilidad con otros archivos)
+function reanudarMic(){ vigilarMic(); }
+
 // Después de decir "Hola" queda atento unos segundos
 function atender(){
   atento = true;
@@ -71,37 +137,22 @@ function oyo(texto){
   });
 }
 
+// Pide encender el micrófono. Debe llamarse desde un toque de la persona (el celular lo exige para el permiso)
 function iniciarEscucha(){
   if (!SR) { alert('Este navegador no permite reconocimiento de voz. Usa Chrome en Android.'); return; }
-  if (escuchando) return;
-  rec = new SR();
-  rec.lang = 'es-419';
-  rec.continuous = true;
-  rec.interimResults = false;
-  rec.onresult = e => {
-    const r = e.results[e.results.length - 1];
-    if (hablando || !r.isFinal) return;
-    const dicho = r[0].transcript.trim();
-    if (esEco(dicho)) return;          // es la propia voz del personaje que entró por el micrófono
-    oyo(dicho);
-  };
-  rec.onstart = () => { micOn = true; dbg('mic: encendido'); };
-  rec.onend = () => { micOn = false; dbg('mic: apagado'); if (escuchando && !pausaMic) setTimeout(() => { try { rec.start(); } catch (e) {} }, 300); };
-  rec.onerror = ev => {
-    dbg('mic error: ' + ev.error);
-    if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
-      escuchando = false;
-      micBtn.textContent = '🎤 micrófono bloqueado';
-    }
-  };
+  if (!rec) crearRec();                 // se crea UNA sola vez y se reutiliza
   escuchando = true;
-  rec.start();
+  micFallos = 0;
+  micIntentoHora = 0;
+  ultimaEscucha = Date.now();           // el minuto de inactividad empieza a contar desde aquí
   micBtn.textContent = '🎤 escuchando';
+  vigilarMic();                         // arranca ya, dentro del toque
 }
 
+// Apaga el micrófono de verdad. Otros archivos (panel.js, inactividad) deben usar ESTA función, nunca rec.stop()
 function detenerEscucha(){
   escuchando = false;
-  if (rec) rec.stop();
+  try { rec && rec.abort(); } catch (e) {}
   micBtn.textContent = '🎤 escuchar';
 }
 
