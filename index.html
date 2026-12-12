@@ -152,10 +152,6 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) keep
 })();
 </script>
 <div id="splash">
-  <img id="sp1" class="on" src="1.jpg" alt="">
-  <img id="sp2" src="2.jpg" alt="">
-  <img id="sp3" src="3.jpg" alt="">
-  <img id="sp4" src="4.jpg" alt="">
   <div id="carga">
     <div class="pista"><div class="relleno" id="relleno"></div></div>
     <div class="pct" id="pct">0%</div>
@@ -168,9 +164,33 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) keep
   window.splashActivo = true;
   const TOTAL = 9000;
   const sp = document.getElementById('splash');
-  const imgs = [document.getElementById('sp1'), document.getElementById('sp2'), document.getElementById('sp3'), document.getElementById('sp4')];
-  // [imagen, hasta qué milisegundo se muestra]
-  const SECUENCIA = [[0, 2000], [1, 4000], [0, 6000], [2, 7000], [3, 9000]];
+  // ===== PRESENTACIONES: al abrir la app se elige UNA al azar (y no repite la de la vez anterior) =====
+  //   imgs      = archivos de imagen de esa presentación
+  //   secuencia = [número de imagen (0 = la primera), hasta qué milisegundo se muestra]; el último debe llegar a 9000
+  //   fondo     = color que se ve a los lados cuando el celular está en horizontal (null = el azul de siempre)
+  // Para agregar otra presentación, añade un bloque más a esta lista. Para probar una en especial: ?pres=2 al final de la dirección.
+  const PRESENTACIONES = [
+    { imgs: ['1.jpg', '2.jpg', '3.jpg', '4.jpg'], secuencia: [[0, 2000], [1, 4000], [0, 6000], [2, 7000], [3, 9000]], fondo: null },
+    { imgs: ['pres2-1.jpg', 'pres2-2.jpg', 'pres2-3.jpg'], secuencia: [[0, 3000], [1, 6000], [2, 9000]], fondo: 'linear-gradient(#5a0a0f,#1a0305 60%,#000)' },
+  ];
+  let cual = Math.floor(Math.random() * PRESENTACIONES.length);
+  try {
+    const ultima = parseInt(localStorage.getItem('rostroPresentacion'), 10);
+    if (PRESENTACIONES.length > 1 && cual === ultima) cual = (cual + 1 + Math.floor(Math.random() * (PRESENTACIONES.length - 1))) % PRESENTACIONES.length;
+    const forzada = parseInt(new URLSearchParams(location.search).get('pres'), 10);
+    if (forzada >= 1 && forzada <= PRESENTACIONES.length) cual = forzada - 1;
+    localStorage.setItem('rostroPresentacion', String(cual));
+  } catch (e) {}
+  const pres = PRESENTACIONES[cual];
+  if (pres.fondo) sp.style.background = pres.fondo;
+  const imgs = pres.imgs.map((src, n) => {
+    const im = document.createElement('img');
+    im.src = src; im.alt = '';
+    if (n === 0) im.className = 'on';
+    sp.insertBefore(im, document.getElementById('carga'));
+    return im;
+  });
+  const SECUENCIA = pres.secuencia;
   const creado = document.getElementById('creado');
   const relleno = document.getElementById('relleno'), pct = document.getElementById('pct');
   const t0 = performance.now();
