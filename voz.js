@@ -8,7 +8,8 @@
 // ===== ETAPA 3: voz (escuchar "Hola" y hablar en español) =====
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec, escuchando = false, hablando = false, atento = false, atentoTimer;
-let pausaMic = false, ultimaHabla = 0;
+let pausaMic = false, ultimaHabla = 0, micOn = false;
+const dbg = t => { try { let d = document.getElementById('dbgVoz'); if (!d) { d = document.createElement('div'); d.id = 'dbgVoz'; d.style.cssText = 'position:fixed;top:4px;left:4px;z-index:99999;background:#000c;color:#0f0;font:13px monospace;padding:4px 8px;border-radius:6px;pointer-events:none'; document.body.appendChild(d); } d.textContent = t; } catch (_) {} };
 const micBtn = document.createElement('button');
 micBtn.textContent = '🎤 escuchar';
 micBtn.onclick = ev => {
@@ -29,12 +30,17 @@ function hablar(texto, despues){
   const voz = voces.find(v => /^es[-_](419|US|MX|PE)/i.test(v.lang)) || voces.find(v => /^es/i.test(v.lang));
   if (voz) { u.voice = voz; u.lang = voz.lang; } else { u.lang = 'es-419'; }
   u.onend = u.onerror = () => {
-    setTimeout(() => { hablando = false; if (mi === ultimaHabla) { pausaMic = false; if (escuchando) { try { rec.start(); } catch (e) {} } } }, 700); // evita que se oiga a sí mismo
+    setTimeout(() => { hablando = false; if (mi === ultimaHabla) { pausaMic = false; reanudarMic(); } }, 700); // evita que se oiga a sí mismo
     if (despues) despues();
   };
   speechSynthesis.speak(u);
 }
-
+// Vuelve a encender el micrófono; si el celular aún no lo deja, reintenta cada 0,6 s (hasta 15 veces)
+function reanudarMic(intento = 0){
+  if (!escuchando || pausaMic || micOn || intento > 15) return;
+  try { rec.start(); } catch (e) {}
+  setTimeout(() => reanudarMic(intento + 1), 600);
+}
 // Después de decir "Hola" queda atento unos segundos
 function atender(){
   atento = true;
@@ -79,8 +85,10 @@ function iniciarEscucha(){
     if (esEco(dicho)) return;          // es la propia voz del personaje que entró por el micrófono
     oyo(dicho);
   };
-  rec.onend = () => { if (escuchando && !pausaMic) setTimeout(() => { try { rec.start(); } catch (e) {} }, 300); };
+  rec.onstart = () => { micOn = true; dbg('mic: encendido'); };
+  rec.onend = () => { micOn = false; dbg('mic: apagado'); if (escuchando && !pausaMic) setTimeout(() => { try { rec.start(); } catch (e) {} }, 300); };
   rec.onerror = ev => {
+    dbg('mic error: ' + ev.error);
     if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
       escuchando = false;
       micBtn.textContent = '🎤 micrófono bloqueado';
