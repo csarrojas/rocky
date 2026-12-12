@@ -182,8 +182,7 @@
     contando = true;
     const mi = ++turno;
     clearTimeout(atentoTimer);                          // que el "atento" no venza a media historia
-    const emocion = h.tipo === 'terror' ? 'asustado' : 'intriga';
-    set(emocion);
+    set('neutral');                                     // carita normal mientras cuenta
     const intro = (h.tipo === 'terror' ? 'Historia de terror. ' : 'Historia curiosa. ') + h.titulo + '.';
     const textos = [intro].concat(h.partes);
     let i = 0;
@@ -191,8 +190,6 @@
     const terminar = () => {
       if (mi !== turno) return;
       contando = false;
-      set(h.tipo === 'terror' ? 'asustado' : 'alegria');
-      setTimeout(() => { if (mi === turno && (emo === 'alegria' || emo === 'asustado')) set('neutral'); }, 1500);
       try { atender(); } catch (_) {}
     };
 
