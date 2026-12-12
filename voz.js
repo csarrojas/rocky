@@ -30,7 +30,7 @@ function hablar(texto, despues){
   const voz = voces.find(v => /^es[-_](419|US|MX|PE)/i.test(v.lang)) || voces.find(v => /^es/i.test(v.lang));
   if (voz) { u.voice = voz; u.lang = voz.lang; } else { u.lang = 'es-419'; }
   u.onend = u.onerror = () => {
-    setTimeout(() => { hablando = false; if (mi === ultimaHabla) { pausaMic = false; reanudarMic(); } }, 700); // evita que se oiga a sí mismo
+    setTimeout(() => { if (mi === ultimaHabla) { hablando = false; pausaMic = false; reanudarMic(); } }, 700); // evita que se oiga a sí mismo
     if (despues) despues();
   };
   speechSynthesis.speak(u);
