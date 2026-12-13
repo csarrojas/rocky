@@ -169,6 +169,23 @@ const URL_IA = "https://rostro-ia.csarrojas.workers.dev";
 let historial = [];
 let pensando = false;
 
+// Elige la emoción según lo que dice la respuesta de la IA
+function emocionDe(texto) {
+  const t = texto.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const reglas = [
+    ['asustado',    /\b(peligro|peligros[oa]s?|miedo|terror|fantasma|susto|aterrador)\b/],
+    ['tristeza',    /\b(lamento|triste|tristeza|pena|siento mucho|perdida|murio|fallecio)\b/],
+    ['enamorado',   /\b(amor|enamorad[oa]|romantic[oa]|te quiero|cariño|carino)\b/],
+    ['sorprendido', /\b(sorprendente|asombros[oa]|increible|impresionante|extraordinari[oa])\b/],
+    ['emocionado',  /\b(felicidades|enhorabuena|fiesta|celebrar|celebracion|genial|fantastic[oa])\b/],
+    ['nerd',        /\b(cientific[oa]s?|ciencia|matematic[oa]s?|formula|ecuacion|atomo|planeta|galaxia|teoria)\b/],
+    ['pensativo',   /\b(no se|no estoy segur[oa]|tal vez|quizas|depende|es dificil)\b/],
+    ['avergonzado', /\b(disculpa|perdon|me equivoque|error mio)\b/],
+    ['enojo',       /\b(injusto|indignante|inaceptable)\b/],
+  ];
+  for (const [e, rx] of reglas) if (rx.test(t)) return e;
+  return 'alegria';                     // si no encuentra nada, queda como antes
+}
 const oyoSinIA = oyo;
 oyo = async function(texto){
   // Si no está atento, se comporta como antes (espera el "Hola")
@@ -193,7 +210,7 @@ oyo = async function(texto){
 
     historial.push({ role: 'assistant', content: data.respuesta });
     atender();
-    set('alegria');
+    set(emocionDe(data.respuesta));
     hablar(data.respuesta, () => {
       pensando = false;
       setTimeout(() => set('neutral'), 800);
