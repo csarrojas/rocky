@@ -203,7 +203,7 @@ oyo = async function(texto){
     const r = await fetch(URL_IA, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ mensajes: historial }),
+      body: JSON.stringify({ mensajes: historial, perfil: window.perfilParaIA ? window.perfilParaIA() : null }),
     });
     const data = await r.json();
     if (!data.respuesta) throw new Error('sin respuesta');
