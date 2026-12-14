@@ -7,8 +7,8 @@
 //     panel.agregar('Calendario', '📅 hoy', () => { ... });      // crea la sección si no existe
 {
   // ---------- Secciones (el orden es el orden en el panel) ----------
-    const SECCIONES = [
-    { id: 'sistema',   titulo: '⚙️ Sistema',   abierta: true,
+      const SECCIONES = [
+    { id: 'sistema',   titulo: '⚙️ Sistema',
       palabras: ['escuchar', 'escuchando', 'micr', 'sonidos', 'pantalla completa'] },
     { id: 'tiempo',    titulo: '🕒 Tiempo',
       palabras: ['reloj', 'temporizador', 'calendario'] },
@@ -18,14 +18,16 @@
                  'avergonzado', 'enfermo', 'emocionado'] },
     { id: 'climas',    titulo: '🌦️ Climas',
       palabras: ['acalorado', 'nublado', 'lluvioso'] },
-    { id: 'fiestas',   titulo: '🎉 Fiestas',
-      palabras: ['cumpleaños', 'navidad', 'halloween'] },
+    { id: 'fiestas',   titulo: '🎉 Festividades',
+      palabras: ['cumpleaños', 'navidad', 'halloween', 'festividad'] },
     { id: 'estudio',   titulo: '📚 Estudio',
-      palabras: ['mate', 'constante', 'cultura', 'examen', 'historia', 'curios'] },
+      palabras: ['mate', 'constante', 'cultura', 'examen'] },
     { id: 'juegos',    titulo: '🎮 Juegos',
-      palabras: ['blackjack', 'ahorcado', 'galaga', 'pacman', 'sopa', 'sudoku', 'ajedrez'] },
-    { id: 'diversion', titulo: '😄 Diversión',
-      palabras: ['chiste', 'adivinanza', 'susurro', 'ronquido', 'foto'] },
+      palabras: ['blackjack', 'ahorcado', 'galaga', 'pacman', 'sopa', 'sudoku', 'ajedrez', 'retos'] },
+    { id: 'curiosidades', titulo: '🔎 Curiosidades',
+      palabras: ['dato', 'historia', 'curios'] },
+    { id: 'relax',     titulo: '😌 Relax',
+      palabras: ['chiste', 'adivinanza', 'foto', 'susurro', 'ronquido'] },
     { id: 'estilo',    titulo: '👕 Estilo',
       palabras: ['camiseta'] },
     { id: 'otros',     titulo: '🧩 Otros', palabras: [] },
@@ -119,17 +121,20 @@
 
   const quitarTildes = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const clasificar = btn => {
-    if (btn.dataset.cat) {
-      const cat = btn.dataset.cat;
+    const cat = btn.dataset.cat || '';
+    const texto = quitarTildes(btn.textContent + ' ' + cat);
+    if (cat) {
       const conocida = SECCIONES.find(s => s.id === cat || s.titulo.toLowerCase().indexOf(cat.toLowerCase()) >= 0);
       if (conocida) return conocida.id;
+    }
+    const hallada = SECCIONES.find(s => s.palabras.some(w => texto.indexOf(quitarTildes(w)) >= 0));
+    if (hallada) return hallada.id;
+    if (cat) {
       const id = 'cat_' + quitarTildes(cat).replace(/\W+/g, '_');
       if (!secciones[id]) crearSeccion(id, '🧩 ' + cat, false);
       return id;
     }
-    const texto = quitarTildes(btn.textContent);
-    const hallada = SECCIONES.find(s => s.palabras.some(w => texto.indexOf(quitarTildes(w)) >= 0));
-    return hallada ? hallada.id : 'otros';
+    return 'otros';
   };
   const colocar = btn => {
     if (btn.tagName !== 'BUTTON' || btn.dataset.enPanel) return;
