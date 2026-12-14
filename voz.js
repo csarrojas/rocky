@@ -213,6 +213,7 @@ oyo = async function(texto){
     set(emocionDe(data.respuesta));
     hablar(data.respuesta, () => {
       pensando = false;
+      atender();
       setTimeout(() => set('neutral'), 800);
     });
   } catch (e) {
@@ -220,6 +221,7 @@ oyo = async function(texto){
     set('tristeza');
     hablar('Perdón, no pude conectarme. ¿Me lo repites?', () => {
       pensando = false;
+      atender();
       setTimeout(() => set('neutral'), 800);
     });
   }
