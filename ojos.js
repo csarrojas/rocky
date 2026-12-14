@@ -1,37 +1,32 @@
-// ===== OJOS: pupilas, brillo, mirada tierna y ojos de gatito =====
+// ===== OJOS: pupilas negras con brillo y ojos de gatito =====
 // Archivo independiente: no cambia ningún otro archivo. Agrega una pupila (con brillo) dentro de cada ojo
 // y se activa o se apaga desde el panel (sección Estilo) o con la voz. Si quitas la línea <script> de
 // ojos.js en index.html, Rocky vuelve a tener los ojos de siempre.
 //
 // Estados (el botón del panel los recorre en este orden):
-//   sin pupilas · pupilas azules · pupilas negras · mirada tierna · ojos de gatito
+//   sin pupilas · pupilas negras · ojos de gatito
 //
 // Por voz (cuando está atento):
-//   "pupilas azules" / "pupilas negras" / "sin pupilas"   -> se quedan (se guardan en este celular)
-//   "mirada tierna" / "ojitos tiernos"                    -> unos segundos y vuelve a lo anterior
+//   "pupilas negras" / "sin pupilas"                      -> se quedan (se guardan en este celular)
 //   "haz ojos de gatito" / "ponte como un gatito"         -> unos segundos y vuelve a lo anterior
 (() => {
   const CLAVE = 'rocky_ojos';
-  const SEG_TEMPORAL = 8;                    // cuánto dura "mirada tierna" o "gatito" pedidos por voz
+  const SEG_TEMPORAL = 8;                    // cuánto dura "ojos de gatito" cuando se pide por voz
   const face = document.getElementById('face');
   const ojosEl = document.getElementById('eyes');
   if (!face || !ojosEl) return;
 
   const ESTADOS = {
-    off:    { modo: null,     color: 'azul',  etiqueta: 'ojos: sin pupilas' },
-    azul:   { modo: 'normal', color: 'azul',  etiqueta: 'ojos: pupilas azules' },
-    negra:  { modo: 'normal', color: 'negra', etiqueta: 'ojos: pupilas negras' },
-    tierna: { modo: 'tierna', color: 'azul',  etiqueta: 'ojos: mirada tierna' },
-    gato:   { modo: 'gato',   color: 'negra', etiqueta: 'ojos: de gatito' },
+    off:   { modo: null,     etiqueta: 'ojos: sin pupilas' },
+    negra: { modo: 'normal', etiqueta: 'ojos: pupilas negras' },
+    gato:  { modo: 'gato',   etiqueta: 'ojos: de gatito' },
   };
-  const ORDEN = ['off', 'azul', 'negra', 'tierna', 'gato'];
+  const ORDEN = ['off', 'negra', 'gato'];
 
   // ---------- Estilos ----------
   const estilo = document.createElement('style');
   estilo.textContent = `
-    #face{--pup1:#06194d;--pup2:#1a52b8}
-    #face[data-pcolor=negra]{--pup1:#000;--pup2:#171b26}
-    #face[data-pcolor=azul][data-e=enojo]{--pup1:#3a0612;--pup2:#7a1226}
+    #face{--pup1:#000;--pup2:#171b26}
 
     .ojoP{position:absolute;left:50%;top:var(--py,48%);width:var(--pw,44%);height:var(--ph,33%);
       translate:calc(-50% + var(--pdx,0vmin)) calc(-50% + var(--pdy,0vmin));
@@ -49,11 +44,6 @@
     /* Pupilas normales */
     #face[data-pupila=normal]{--pw:50%;--ph:37.5%;--b1:.09;--b2:.042}
     #face[data-pupila=normal][data-e=asustado]{--pw:17%;--ph:13%}          /* ojo enorme y pupila diminuta */
-
-    /* Mirada tierna: pupila muy dilatada, brillos grandes y un pulso suave */
-    #face[data-pupila=tierna]{--pw:70%;--ph:52%;--py:50%;--b1:.13;--b2:.07}
-    #face[data-pupila=tierna] .pup{animation:pupTierna 2.6s ease-in-out infinite}
-    @keyframes pupTierna{0%,100%{transform:scale(1)}50%{transform:scale(.92)}}
 
     /* Ojos de gatito: pupila alargada, vertical */
     #face[data-pupila=gato]{--pw:19%;--ph:84%;--py:50%;--b1:.055}
@@ -89,7 +79,7 @@
   mirada();
 
   // ---------- Estado ----------
-  let base = 'azul';                         // por defecto: pupilas azules
+  let base = 'negra';                        // por defecto: pupilas negras
   try { const g = localStorage.getItem(CLAVE); if (ESTADOS[g]) base = g; } catch (e) {}
   let temporal = null, tTemporal = null;
   let boton = null;
@@ -97,7 +87,6 @@
   function mostrar() {
     const e = ESTADOS[temporal || base];
     if (e.modo) face.dataset.pupila = e.modo; else delete face.dataset.pupila;
-    face.dataset.pcolor = e.color;
     if (boton) boton.textContent = ESTADOS[base].etiqueta;
   }
   function fijar(id) {                       // cambio permanente (se recuerda en este celular)
@@ -129,9 +118,7 @@
         const t = norm(texto);
         let hecho = true;
         if (/\b(sin pupilas|quita(?:te)? las pupilas|quitale las pupilas|ojos sin pupilas)\b/.test(t)) fijar('off');
-        else if (/\bpupilas negras\b/.test(t)) fijar('negra');
-        else if (/\bpupilas (azules|normales)\b|\bponte pupilas\b|\bponle pupilas\b/.test(t)) fijar('azul');
-        else if (/\b(mirada tierna|ojitos tiernos|ojos tiernos|carita tierna|ojos de cachorro|ojitos de cachorro)\b/.test(t)) pasajero('tierna');
+        else if (/\bpupilas (negras|normales)\b|\bponte pupilas\b|\bponle pupilas\b/.test(t)) fijar('negra');
         else if (/\b(ojos|ojitos) de gat[oa]s?\b|\b(haz|hazte|ponte|pon)\b.*\bgat(o|ito|a|ita)\b|\bcomo (un |una )?gat(o|ito|a|ita)\b/.test(t)) pasajero('gato');
         else hecho = false;
         if (hecho) { try { atender(); } catch (e) {} return; }
