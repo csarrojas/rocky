@@ -7,11 +7,11 @@
 //     panel.agregar('Calendario', '📅 hoy', () => { ... });      // crea la sección si no existe
 {
   // ---------- Secciones (el orden es el orden en el panel) ----------
-  const SECCIONES = [
+    const SECCIONES = [
     { id: 'sistema',   titulo: '⚙️ Sistema',   abierta: true,
       palabras: ['escuchar', 'escuchando', 'micr', 'sonidos', 'pantalla completa'] },
     { id: 'tiempo',    titulo: '🕒 Tiempo',
-      palabras: ['reloj', 'temporizador'] },
+      palabras: ['reloj', 'temporizador', 'calendario'] },
     { id: 'emociones', titulo: '😊 Emociones',
       palabras: ['neutral', 'alegria', 'enojo', 'tristeza', 'sueno', 'dormir', 'despertar', 'intriga', 'enamorado',
                  'pensativo', 'asustado', 'nerd', 'llorando', 'mariposa', 'conejito', 'sorprendido', 'aburrido',
@@ -20,6 +20,14 @@
       palabras: ['acalorado', 'nublado', 'lluvioso'] },
     { id: 'fiestas',   titulo: '🎉 Fiestas',
       palabras: ['cumpleaños', 'navidad', 'halloween'] },
+    { id: 'estudio',   titulo: '📚 Estudio',
+      palabras: ['mate', 'constante', 'cultura', 'examen', 'historia', 'curios'] },
+    { id: 'juegos',    titulo: '🎮 Juegos',
+      palabras: ['blackjack', 'ahorcado', 'galaga', 'pacman', 'sopa', 'sudoku', 'ajedrez'] },
+    { id: 'diversion', titulo: '😄 Diversión',
+      palabras: ['chiste', 'adivinanza', 'susurro', 'ronquido', 'foto'] },
+    { id: 'estilo',    titulo: '👕 Estilo',
+      palabras: ['camiseta'] },
     { id: 'otros',     titulo: '🧩 Otros', palabras: [] },
   ];
   const SE_QUEDA_ABIERTO = ['sonidos'];       // botones que no cierran el panel al tocarlos
