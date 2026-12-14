@@ -32,7 +32,7 @@
       palabras: ['camiseta'] },
     { id: 'otros',     titulo: '🧩 Otros', palabras: [] },
   ];
-  const SE_QUEDA_ABIERTO = ['sonidos'];       // botones que no cierran el panel al tocarlos
+    const SE_QUEDA_ABIERTO = ['sonidos', 'ojos:'];       // botones que no cierran el panel al tocarlos
     const OCULTOS = ['constante'];              // botones que no se muestran en el panel
 
   // ---------- Estilos ----------
