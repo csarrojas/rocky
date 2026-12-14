@@ -34,7 +34,7 @@
       display:flex;align-items:center;justify-content:center;opacity:.4;transition:opacity .3s,transform .4s}
     #engranaje.abierto{opacity:.95;transform:rotate(90deg)}
     #recursos{position:fixed;z-index:30;right:calc(10px + env(safe-area-inset-right,0px));
-      bottom:calc(102px + env(safe-area-inset-bottom,0px));width:min(72vw,300px);box-sizing:border-box;
+      bottom:calc(102px + env(safe-area-inset-bottom,0px));width:min(46vw,190px);box-sizing:border-box;
       max-height:calc(100vh - 120px);max-height:calc(100dvh - 120px - env(safe-area-inset-bottom,0px));
       overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;padding:5px 7px;
       background:rgba(7,14,24,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
