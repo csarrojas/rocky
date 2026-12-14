@@ -21,18 +21,19 @@
     { id: 'fiestas',   titulo: '🎉 Festividades',
       palabras: ['cumpleaños', 'navidad', 'halloween', 'festividad'] },
     { id: 'estudio',   titulo: '📚 Estudio',
-      palabras: ['mate', 'constante', 'cultura', 'examen'] },
+      palabras: ['examen', 'cultura'] },
     { id: 'juegos',    titulo: '🎮 Juegos',
-      palabras: ['blackjack', 'ahorcado', 'galaga', 'pacman', 'sopa', 'sudoku', 'ajedrez', 'retos'] },
+      palabras: ['blackjack', 'ahorcado', 'galaga', 'pacman', 'sopa', 'sudoku', 'ajedrez', 'retos', 'mate en'] },
     { id: 'curiosidades', titulo: '🔎 Curiosidades',
       palabras: ['dato', 'historia', 'curios'] },
     { id: 'relax',     titulo: '😌 Relax',
-      palabras: ['chiste', 'adivinanza', 'foto', 'susurro', 'ronquido'] },
+     palabras: ['chiste', 'adivinanza', 'selfie', 'foto'] },
     { id: 'estilo',    titulo: '👕 Estilo',
       palabras: ['camiseta'] },
     { id: 'otros',     titulo: '🧩 Otros', palabras: [] },
   ];
   const SE_QUEDA_ABIERTO = ['sonidos'];       // botones que no cierran el panel al tocarlos
+    const OCULTOS = ['constante'];              // botones que no se muestran en el panel
 
   // ---------- Estilos ----------
   const estilo = document.createElement('style');
@@ -139,6 +140,7 @@
   const colocar = btn => {
     if (btn.tagName !== 'BUTTON' || btn.dataset.enPanel) return;
     btn.dataset.enPanel = '1';
+    if (OCULTOS.some(w => quitarTildes(btn.textContent + ' ' + (btn.dataset.cat || '')).indexOf(w) >= 0)) return;   // no se muestra en el panel
     const sec = secciones[clasificar(btn)];
     sec.lista.appendChild(btn);
     sec.cuenta++;
