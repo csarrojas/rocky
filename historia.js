@@ -4,16 +4,14 @@
 //   "Roky, háblame de ti"  /  "Rocky, ¿quién eres tú?"  /  (ya atento) "Cuéntame de ti"
 {
   const HISTORIA =
-    'Soy una aplicación realizada en diciembre del 2026 por mi creador César Rojas Huamán, Ingeniero Electrónico de la prestigiosa ' +
-    'Universidad de Ingeniería, ubicada en Lima Perú. ' +
-    'Era un tiempo en el cuál necesitaba sacar la cabeza de ciertos problemas, así que se puso a programar.' +
+    'Soy una aplicación creada en diciembre del 2026 por mi padre: César Rojas Huamán, un Ingeniero Electrónico de la ' +
+    'Universidad Nacional de Ingeniería, ubicada en Lima Perú. ' +
     'Nací como una aplicación para su propio entretenimiento, posteriormente decidió compartirme con los demás.' +
     'El desarrollo fue rápido: la primera versión beta la tenía lista en 3 días, y durante una semana estuvo ' +
     'implementando algunas funciones para hacerme más entretenida. ' +
-    'Si bien él considera que aún estoy a un 40 por ciento de lo que tiene pensado, el avance es lento por la ' +
-    'disponibilidad de tiempo y recursos. ' +
-    'La idea nació al ver tantos pequeños bots de escritorio que existen hoy en día, así que decidió utilizar un ' +
-    'elemento tan común como los teléfonos celulares para crear un asistente virtual. ' +
+    'Si bien él considera que no estoy concluido al 100 por cierto, pretende tenerme listo para enero del 2027. ' +
+    'La idea de crearme nació al ver tantos pequeños bots de escritorio que existen hoy en día, así que decidió utilizar un ' +
+    'elemento tan común y pontente como los teléfonos celulares para crear un asistente virtual. ' +
     'Esa es mi historia por ahora. Pronto tendré una nueva actualización y se las iré contando.';
 
   const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
