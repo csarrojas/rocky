@@ -12,7 +12,7 @@
 (() => {
   const SEG_AUTOCIERRE = 300;                  // la tarjeta se cierra sola tras 5 min sin usarla
   const TOPE_PX = 90;                         // espacio libre arriba (para que se vea la hora). Súbelo si aún la tapa
-  const BAJO_PX = 60;                          // separación con el borde inferior de la pantalla
+  const BAJO_PX = 100;                         // hasta dónde llega la tarjeta por ABAJO (distancia al borde inferior). Más alto = tarjeta más corta
 
   // ---------- Las recetas ----------
   // Para agregar una nueva: copia un bloque, cambia los datos y pon su foto en la carpeta indicada.
@@ -255,7 +255,7 @@
   estilo.textContent = `
     #recCaja{position:fixed;z-index:43;left:50%;bottom:auto;top:calc(${TOPE_PX}px + env(safe-area-inset-top,0px));
       translate:-50% -24px;width:min(94vw,520px);
-      max-height:calc(100dvh - ${TOPE_PX}px - ${BAJO_PX}px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+      height:calc(100dvh - ${TOPE_PX}px - ${BAJO_PX}px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
       box-sizing:border-box;padding:8px;border-radius:16px;color:#e8f6ff;
       background:rgba(7,14,24,.92);border:1px solid rgba(29,58,82,.9);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
       font:600 13px system-ui,sans-serif;opacity:0;pointer-events:none;transition:translate .35s ease,opacity .3s;
@@ -271,7 +271,7 @@
     #recCaja .tabs{flex:none;display:flex;gap:6px}
     #recCaja .tabs button{flex:1}
     #recCaja .tabs button.act{background:rgba(18,64,92,.95);color:#e8f6ff}
-    #recCaja .lista{flex:1 1 auto;min-height:92px;height:150px;overflow-y:auto;scroll-behavior:smooth;
+    #recCaja .lista{flex:1 1 0;min-height:92px;overflow-y:auto;scroll-behavior:smooth;
       display:flex;flex-direction:column;gap:6px;padding:2px 2px 8px;-webkit-overflow-scrolling:touch}
     #recCaja .it{flex:none;font-size:13px;font-weight:500;line-height:1.35;padding:7px 9px;border-radius:10px;
       background:rgba(255,255,255,.04);opacity:.55;transition:opacity .25s,background .25s}
@@ -287,7 +287,7 @@
     @media (orientation:landscape) and (max-height:520px){
       #recCaja{width:min(96vw,640px)}
       #recCaja .foto{flex-basis:70px;min-height:40px}
-      #recCaja .lista{height:110px;min-height:70px}
+      #recCaja .lista{min-height:70px}
     }
   `;
   document.head.appendChild(estilo);
