@@ -82,15 +82,15 @@
   // ---------- Tarjeta en pantalla ----------
   const estilo = document.createElement('style');
   estilo.textContent = `
-    #imgCaja{position:fixed;z-index:43;left:50%;bottom:calc(8px + env(safe-area-inset-bottom,0px));translate:-50% 110%;
-      width:min(94vw,520px);max-height:50dvh;box-sizing:border-box;padding:8px;border-radius:16px;color:#e8f6ff;
+    #imgCaja{position:fixed;z-index:43;left:50%;top:50%;translate:-50% -42%;
+      width:min(94vw,560px);max-height:84dvh;box-sizing:border-box;padding:8px;border-radius:16px;color:#e8f6ff;
       background:rgba(7,14,24,.86);border:1px solid rgba(29,58,82,.9);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
       font:600 13px system-ui,sans-serif;opacity:0;pointer-events:none;transition:translate .35s ease,opacity .3s;
       display:flex;flex-direction:column;gap:6px}
-    #imgCaja.on{translate:-50% 0;opacity:1;pointer-events:auto}
+    #imgCaja.on{translate:-50% -50%;opacity:1;pointer-events:auto}
     #imgCaja .vis{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;
       background:rgba(255,255,255,.04);border-radius:10px;overflow:hidden}
-    #imgCaja img{max-width:100%;max-height:calc(50dvh - 110px);object-fit:contain;display:block;background:#fff;border-radius:6px}
+    #imgCaja img{max-width:100%;max-height:calc(84dvh - 150px);object-fit:contain;display:block;background:#fff;border-radius:6px}
     #imgCaja .tit{font-size:14px}
     #imgCaja .cre{font-size:10.5px;opacity:.6;font-weight:500;overflow-wrap:anywhere}
     #imgCaja .desc{font-size:11.5px;opacity:.85;font-weight:500;line-height:1.3;max-height:3.9em;overflow:hidden}
