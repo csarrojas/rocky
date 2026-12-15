@@ -11,7 +11,7 @@
 // Cárgalo DESPUÉS de imagenes.js en index.html:  <script src="recetario.js"></script>
 (() => {
   const SEG_AUTOCIERRE = 300;                  // la tarjeta se cierra sola tras 5 min sin usarla
-  const TOPE_PX = 90;                         // espacio libre arriba (para que se vea la hora). Súbelo si aún la tapa
+  const TOPE_PX = 98;                         // espacio libre arriba (para que se vea la hora). Súbelo si aún la tapa
   const FOTO_VH = 32;                          // alto máximo de la foto (% de la pantalla). La foto se ve COMPLETA; súbelo para foto más grande
   const DEPURAR = true;                        // true = borde ROJO en la tarjeta para confirmar que este archivo se carga. Ponlo en false al terminar
   const BAJO_PX = 100;                         // hasta dónde llega la tarjeta por ABAJO (distancia al borde inferior). Más alto = tarjeta más corta
@@ -261,7 +261,7 @@
       box-sizing:border-box;padding:8px;border-radius:16px;color:#e8f6ff;
       background:rgba(7,14,24,.92);border:1px solid rgba(29,58,82,.9);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
       font:600 13px system-ui,sans-serif;opacity:0;pointer-events:none;transition:translate .35s ease,opacity .3s;
-      display:flex;flex-direction:column;gap:6px;overflow:hidden${DEPURAR ? ';outline:4px solid red' : ''}}
+      display:flex;flex-direction:column;gap:6px;overflow:hidden${DEPURAR ? ';outline:1px solid rgba(200,205,210,.55)' : ''}}
     #recCaja.on{translate:-50% 0;opacity:1;pointer-events:auto}
     #recCaja .foto{flex:none;min-height:64px;border-radius:10px;overflow:hidden;background:rgba(255,255,255,.05);
       display:flex;align-items:center;justify-content:center}
