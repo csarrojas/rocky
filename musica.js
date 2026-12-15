@@ -63,6 +63,7 @@
     #musCaja button,#musCaja a.yt{font:600 12px system-ui,sans-serif;color:#9bd7ee;background:rgba(11,22,36,.75);text-decoration:none;
       border:1px solid rgba(29,58,82,.9);border-radius:999px;padding:6px 11px}
     #musCaja button:active,#musCaja a.yt:active{background:rgba(18,64,92,.9)}
+    #musCaja.enlace img,#musCaja.enlace .barra,#musCaja.enlace [data-a=play],#musCaja.enlace [data-a=otra]{display:none}
   `;
   document.head.appendChild(estilo);
 
@@ -73,7 +74,7 @@
     '<a class="yt" target="_blank" rel="noopener">▶ completa en YouTube</a><span class="nota">Vista previa de 30 s · Apple</span></div>';
   document.body.appendChild(caja);
   const q = s => caja.querySelector(s);
-  const portada = q('img'), titEl = q('.tit'), artEl = q('.art'), barra = q('.barra i'), ytEl = q('a.yt'), playEl = q('[data-a=play]');
+  const portada = q('img'), titEl = q('.tit'), artEl = q('.art'), barra = q('.barra i'), ytEl = q('a.yt'), playEl = q('[data-a=play]'), notaEl = q('.nota');
 
   // ---------- Reproducción ----------
   const audio = new Audio();
@@ -91,6 +92,8 @@
   setInterval(() => { if (sonando) { try { pausaMic = true; } catch (e) {} } }, 200);
 
   function pintarPista() {
+    caja.classList.remove('enlace');
+    notaEl.textContent = 'Vista previa de 30 s · Apple';
     portada.src = (pista.artworkUrl100 || '').replace('100x100', '300x300');
     titEl.textContent = pista.trackName;
     artEl.textContent = pista.artistName + (pista.collectionName ? ' · ' + pista.collectionName : '');
@@ -148,6 +151,23 @@
     });
   }
 
+  // Si no se puede reproducir aquí (no hay vista previa, falló la conexión...) o se pide "en YouTube": solo el enlace
+  let tEnlace = null;
+  function tarjetaEnlace(consulta, frase) {
+    detener(false);
+    pista = null;
+    caja.classList.add('enlace');
+    titEl.textContent = consulta;
+    artEl.textContent = 'Toca el botón para escucharla en YouTube';
+    ytEl.href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(consulta);
+    notaEl.textContent = 'Enlace a YouTube';
+    caja.classList.add('on');
+    clearTimeout(tEnlace);
+    tEnlace = setTimeout(() => { if (!pista) cerrarTarjeta(); }, 60000);
+    try { set('alegria'); atender(); } catch (e) {}
+    hablar(frase, () => { try { atender(); } catch (e) {} setTimeout(() => { try { if (emo === 'alegria') set('neutral'); } catch (e) {} }, 800); });
+  }
+
   function reproducirActual() {
     const mio = ++ticket;
     hablar('Te pongo ' + pista.trackName + ', de ' + pista.artistName + '.', () => setTimeout(() => { if (mio === ticket) iniciar(); }, RETRASO_ARRANQUE_MS));
@@ -161,8 +181,7 @@
     let lista = [];
     try { lista = await buscar(consulta); } catch (e) {}
     if (!lista.length) {
-      try { set('tristeza'); } catch (e) {}
-      hablar('No encontré esa canción.', () => setTimeout(() => { try { if (emo === 'tristeza') set('neutral'); } catch (e) {} }, 800));
+      tarjetaEnlace(consulta, 'No pude reproducirla aquí, pero te dejé el enlace a YouTube. Toca el botón.');
       return;
     }
     tema = consulta;
@@ -212,24 +231,24 @@
   const RX_VERBO = /\b(reproduceme|reproduce|reproducir|ponme|pon|ponga|toca|tocame|quiero escuchar|quiero oir|escuchar|dame|busca|buscame)\b/;
   const RX_NOMBRE = /\b(canciones|cancion|musica)\b/;
 
-  function pedidoDeMusica(texto) {              // devuelve { consulta, aleatorio } o null
+  function pedidoDeMusica(texto) {              // devuelve { consulta, aleatorio, soloEnlace } o null
     const f = plegar(texto).replace(/[¿?¡!.,;:]/g, ' ').replace(/\s+/g, ' ').trim();
+    const mv = RX_VERBO.exec(f);
+    if (!mv) return null;
+    const yt = /\byoutube\b/.test(f);
     const reproduce = /\b(reproduceme|reproduce|reproducir)\b/.test(f);
-    if (!(RX_VERBO.test(f) && RX_NOMBRE.test(f)) && !reproduce) return null;
+    const m = RX_NOMBRE.exec(f);
+    if (!m && !yt && !reproduce) return null;
     if (/\b(para|deten|detener|apaga|quita|silencio|pausa)\b.*\b(musica|cancion)\b/.test(f)) return null;
     if (/\b(otra|siguiente)\b/.test(f) && !/\bde\b/.test(f)) return null;
-    let resto;
-    const m = RX_NOMBRE.exec(f);
-    if (m) resto = f.slice(m.index + m[0].length);
-    else resto = f.replace(/^.*?\b(reproduceme|reproduce|reproducir)\b/, '');
-    resto = resto.replace(/\bpor favor\b/g, ' ').replace(/\s+/g, ' ').trim();
-    if (!resto && !m) return null;
-    for (const [rx, term] of ATAJOS) if (rx.test(resto) || rx.test(f)) return { consulta: term, aleatorio: true };
+    let resto = m ? f.slice(m.index + m[0].length) : f.slice(mv.index + mv[0].length);
+    resto = resto.replace(/\b(?:en|por|desde|con|a traves de)\s+youtube\b/g, ' ').replace(/\byoutube\b/g, ' ').replace(/\bpor favor\b/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!resto && !m && !yt) return null;
+    for (const [rx, term] of ATAJOS) if (rx.test(resto) || rx.test(f)) return { consulta: term, aleatorio: true, soloEnlace: yt };
     const empiezaConDe = /^(?:de|del|de la)\s+/.test(resto);
     resto = resto.replace(/^(?:de|del|de la|la|el|una|un|que se llama|llamada|llamado|titulada)\s+/, '').replace(/\s+(?:de|del)\s+/g, ' ').trim();
-    if (!resto) return { consulta: '', aleatorio: true };
-    // Para conservar las tildes en la búsqueda, se usa el texto plegado: iTunes las ignora igualmente
-    return { consulta: resto, aleatorio: empiezaConDe };
+    if (!resto) return { consulta: '', aleatorio: true, soloEnlace: yt };
+    return { consulta: resto, aleatorio: empiezaConDe, soloEnlace: yt };
   }
 
   function procesarEtapa(texto) {
@@ -264,7 +283,8 @@
             tEspera = setTimeout(() => { etapa = null; }, 30000);
             try { atender(); } catch (e) {}
             hablar('¿Qué quieres escuchar? Dime un artista o una canción.');
-          } else tocar(ped.consulta, ped.aleatorio);
+          } else if (ped.soloEnlace) tarjetaEnlace(ped.consulta, 'Aquí tienes el enlace para escucharla en YouTube. Toca el botón.');
+          else tocar(ped.consulta, ped.aleatorio);
           return;
         }
       }
