@@ -11,7 +11,7 @@
 // Cárgalo DESPUÉS de imagenes.js en index.html:  <script src="recetario.js"></script>
 (() => {
   const SEG_AUTOCIERRE = 300;                  // la tarjeta se cierra sola tras 5 min sin usarla
-  const TOPE_PX = 130;                         // espacio libre arriba (para que se vea la hora). Súbelo si aún la tapa
+  const TOPE_PX = 90;                         // espacio libre arriba (para que se vea la hora). Súbelo si aún la tapa
   const BAJO_PX = 12;                          // separación con el borde inferior de la pantalla
 
   // ---------- Las recetas ----------
