@@ -1,24 +1,28 @@
-// ===== RECETARIO PERUANO: "Rocky, ¿cómo se prepara el ceviche?" =====
-// Archivo independiente. Rocky muestra la foto del plato, dice los ingredientes (para 4 personas)
-// y te guía paso a paso. Las fotos van en la carpeta "platos/" junto a index.html.
+// ===== RECETARIO PERUANO: platos y tragos =====
+// Archivo independiente. Rocky muestra la foto, dice los ingredientes y te guía paso a paso.
+// Fotos:  platos/ceviche.jpg, platos/lomo-saltado.jpg, platos/aji-de-gallina.jpg, platos/causa-rellena.jpg
+//         tragos/pisco-sour.jpg, tragos/chilcano.jpg, tragos/capitan.jpg, tragos/algarrobina.jpg, tragos/chicha-morada.jpg
 //
 // Por voz (cuando está atento):
 //   "receta del ceviche"  ·  "¿cómo se prepara el lomo saltado?"  ·  "ingredientes de la causa"
-//   "muéstrame el plato de ají de gallina"  ·  "qué recetas tienes"
+//   "receta del pisco sour"  ·  "cómo se hace un chilcano"  ·  "qué recetas tienes"  ·  "qué tragos tienes"
 //   Con la receta abierta: "ingredientes"  ·  "preparación" / "empezar"  ·  "siguiente"  ·  "anterior"
 //                          "repite"  ·  "cierra la receta"
 // Cárgalo DESPUÉS de imagenes.js en index.html:  <script src="recetario.js"></script>
 (() => {
-  const CARPETA_FOTOS = 'platos/';             // ceviche.jpg, lomo-saltado.jpg, aji-de-gallina.jpg, causa-rellena.jpg
-  const SEG_AUTOCIERRE = 300;                  // la tarjeta se cierra sola tras 5 min sin usarla (se cocina con calma)
+  const SEG_AUTOCIERRE = 300;                  // la tarjeta se cierra sola tras 5 min sin usarla
+  const TOPE_PX = 130;                         // espacio libre arriba (para que se vea la hora). Súbelo si aún la tapa
+  const BAJO_PX = 12;                          // separación con el borde inferior de la pantalla
 
-  // ---------- Las recetas (para 4 personas) ----------
-  // Para agregar un plato nuevo: copia un bloque, cambia los datos y pon su foto en platos/.
+  // ---------- Las recetas ----------
+  // Para agregar una nueva: copia un bloque, cambia los datos y pon su foto en la carpeta indicada.
+  // tipo: 'plato' o 'trago'   ·   cierre: frase final opcional que dice Rocky al terminar
+  const CUIDADO = ' Y recuerda: si tomas alcohol, que sea con responsabilidad.';
   const RECETAS = [
+    // ===================== PLATOS =====================
     {
-      id: 'ceviche',
-      nombre: 'Ceviche',
-      foto: 'ceviche.jpg',
+      tipo: 'plato', id: 'ceviche', nombre: 'Ceviche', para: 'para 4 personas',
+      foto: 'platos/ceviche.jpg',
       claves: /\b(ceviche|cebiche|seviche)\b/,
       resumen: 'El plato bandera del Perú: pescado fresco "cocido" en limón.',
       ingredientes: [
@@ -39,13 +43,12 @@
         'Sazona el pescado con la sal, la pimienta, el ajo molido y el ají limo picado. Mezcla suavemente.',
         'Agrega el jugo de limón recién exprimido y la cebolla. Revuelve y deja reposar solo de tres a cinco minutos. El pescado debe quedar jugoso por dentro.',
         'Prueba y corrige la sal y el limón. Añade el culantro picado al final.',
-        'Sirve de inmediato en platos hondos, con el jugo de la leche de tigre. Acompaña con el camote, el choclo, la lechuga y la cancha.',
+        'Sirve de inmediato en platos hondos, con su leche de tigre. Acompaña con el camote, el choclo, la lechuga y la cancha.',
       ],
     },
     {
-      id: 'lomo-saltado',
-      nombre: 'Lomo saltado',
-      foto: 'lomo-saltado.jpg',
+      tipo: 'plato', id: 'lomo-saltado', nombre: 'Lomo saltado', para: 'para 4 personas',
+      foto: 'platos/lomo-saltado.jpg',
       claves: /\b(lomo saltado|lomito saltado|lomo)\b/,
       resumen: 'La fusión criolla y china: lomo salteado al wok con papas fritas.',
       ingredientes: [
@@ -73,11 +76,10 @@
       ],
     },
     {
-      id: 'aji-de-gallina',
-      nombre: 'Ají de gallina',
-      foto: 'aji-de-gallina.jpg',
-      claves: /\b(aji de gallina|ajiaco de gallina)\b/,
-      resumen: 'Una cremosa crema de ají amarillo con pollo deshilachado.',
+      tipo: 'plato', id: 'aji-de-gallina', nombre: 'Ají de gallina', para: 'para 4 personas',
+      foto: 'platos/aji-de-gallina.jpg',
+      claves: /\b(aji de gallina)\b/,
+      resumen: 'Una cremosa salsa de ají amarillo con pollo deshilachado.',
       ingredientes: [
         '500 gramos de pechuga de pollo',
         '4 rebanadas de pan de molde, sin corteza',
@@ -101,9 +103,8 @@
       ],
     },
     {
-      id: 'causa-rellena',
-      nombre: 'Causa rellena',
-      foto: 'causa-rellena.jpg',
+      tipo: 'plato', id: 'causa-rellena', nombre: 'Causa rellena', para: 'para 4 personas',
+      foto: 'platos/causa-rellena.jpg',
       claves: /\b(causa rellena|causa limena|causa)\b/,
       resumen: 'Una torre fría de papa amarilla sazonada con limón y ají, rellena de pollo.',
       ingredientes: [
@@ -128,6 +129,115 @@
         'Desmolda, decora con rodajas de huevo duro, aceitunas y palta, y sirve bien fría.',
       ],
     },
+
+    // ===================== TRAGOS =====================
+    {
+      tipo: 'trago', id: 'pisco-sour', nombre: 'Pisco sour', para: 'para 4 tragos',
+      foto: 'tragos/pisco-sour.jpg',
+      claves: /\b(pisco sour|pisco sauer|pisco sauer)\b/,
+      resumen: 'El trago bandera del Perú: pisco, limón y una espuma suave.',
+      cierre: CUIDADO,
+      ingredientes: [
+        '240 mililitros de pisco quebranta, o sea, ocho onzas',
+        '120 mililitros de jugo de limón recién exprimido',
+        '90 mililitros de jarabe de goma, o azúcar disuelta en agua',
+        '2 claras de huevo',
+        'Una taza de hielo en cubos',
+        'Gotas de amargo de angostura, para decorar',
+      ],
+      pasos: [
+        'Pon en la licuadora el pisco, el jugo de limón, el jarabe de goma y las claras de huevo.',
+        'Agrega el hielo y licúa solo de diez a quince segundos. Si licúas más, el hielo se deshace y el trago queda aguado.',
+        'Cuela y sirve en vasos o copas frías, sin hielo.',
+        'Deja reposar un momento para que se forme la espuma arriba.',
+        'Decora con tres gotas de amargo de angostura sobre la espuma. ¡Salud!',
+      ],
+    },
+    {
+      tipo: 'trago', id: 'chilcano', nombre: 'Chilcano de pisco', para: 'para 4 tragos',
+      foto: 'tragos/chilcano.jpg',
+      claves: /\b(chilcano|chilcano de pisco)\b/,
+      resumen: 'Un trago largo y refrescante: pisco, limón y ginger ale.',
+      cierre: CUIDADO,
+      ingredientes: [
+        '200 mililitros de pisco',
+        'El jugo de 2 limones',
+        '600 mililitros de ginger ale bien frío',
+        'Hielo en cubos',
+        'Rodajas de limón, para decorar',
+        'Gotas de amargo de angostura, opcional',
+      ],
+      pasos: [
+        'Llena cuatro vasos altos con hielo hasta arriba.',
+        'En cada vaso echa cincuenta mililitros de pisco y un chorrito de jugo de limón.',
+        'Completa con ginger ale, sin llenar del todo, y mezcla muy suavemente con una cuchara larga.',
+        'Decora con una rodaja de limón y, si quieres, unas gotas de amargo de angostura. ¡Salud!',
+      ],
+    },
+    {
+      tipo: 'trago', id: 'capitan', nombre: 'Capitán', para: 'para 4 tragos',
+      foto: 'tragos/capitan.jpg',
+      claves: /\b(capitan|el capitan)\b/,
+      resumen: 'Un clásico peruano de pisco con vermut rojo, fuerte y aromático.',
+      cierre: CUIDADO,
+      ingredientes: [
+        '240 mililitros de pisco quebranta',
+        '120 mililitros de vermut rojo',
+        'Gotas de amargo de angostura',
+        'Hielo en cubos',
+        '4 cerezas, para decorar',
+      ],
+      pasos: [
+        'Llena una jarra mezcladora con hielo.',
+        'Añade el pisco, el vermut rojo y unas gotas de amargo de angostura.',
+        'Revuelve con una cuchara larga por veinte segundos, para enfriar sin diluir demasiado.',
+        'Cuela en copas frías y decora cada una con una cereza. ¡Salud!',
+      ],
+    },
+    {
+      tipo: 'trago', id: 'algarrobina', nombre: 'Cóctel de algarrobina', para: 'para 4 tragos',
+      foto: 'tragos/algarrobina.jpg',
+      claves: /\b(algarrobina|coctel de algarrobina)\b/,
+      resumen: 'Cremoso y dulce, con el jarabe de algarrobo típico del norte del Perú.',
+      cierre: CUIDADO,
+      ingredientes: [
+        '240 mililitros de pisco',
+        '160 mililitros de leche evaporada bien fría',
+        '4 cucharadas de algarrobina',
+        '2 yemas de huevo fresco',
+        'Una taza de hielo',
+        'Canela en polvo, para decorar',
+      ],
+      pasos: [
+        'Pon en la licuadora el pisco, la leche evaporada, la algarrobina y las yemas.',
+        'Agrega el hielo y licúa por unos quince segundos, hasta que quede cremoso y con espuma.',
+        'Sirve en copas frías, sin colar el hielo si te gusta bien espeso, o colado si lo prefieres suave.',
+        'Espolvorea un poco de canela encima. ¡Salud!',
+      ],
+    },
+    {
+      tipo: 'trago', id: 'chicha-morada', nombre: 'Chicha morada', para: 'para 4 vasos',
+      foto: 'tragos/chicha-morada.jpg',
+      claves: /\b(chicha morada|chicha)\b/,
+      resumen: 'La bebida sin alcohol más querida del Perú, hecha con maíz morado.',
+      ingredientes: [
+        '250 gramos de maíz morado, secado',
+        '1 manzana, con cáscara',
+        'La cáscara de media piña',
+        '1 rama de canela',
+        '3 clavos de olor',
+        'Media taza de azúcar, o a tu gusto',
+        'El jugo de 2 limones',
+        '1 litro y medio de agua',
+      ],
+      pasos: [
+        'Lava bien el maíz morado y ponlo en una olla con el agua, la cáscara de piña, la manzana en trozos, la canela y los clavos.',
+        'Hierve a fuego medio por unos cuarenta minutos, hasta que el agua tome un color morado intenso.',
+        'Apaga el fuego, cuela y deja enfriar.',
+        'Añade el azúcar, mezcla hasta que se disuelva y agrega el jugo de limón.',
+        'Sirve bien fría, con hielo. ¡Salud!',
+      ],
+    },
   ];
 
   const oyoSinRecetario = oyo;
@@ -137,39 +247,48 @@
   const plegar = s => s.replace(/[áéíóúüñÁÉÍÓÚÜÑ]/g, c => SIN[CON.indexOf(c)]).toLowerCase();
   const norm = s => plegar(s).replace(/[¿?¡!.,;:]/g, ' ').replace(/\s+/g, ' ').trim();
   const safe = fn => { try { fn(); } catch (e) {} };
+  const delTipo = t => RECETAS.filter(r => r.tipo === t);
 
   // ---------- Tarjeta en pantalla ----------
+  // Va pegada ABAJO y nunca sube más allá de TOPE_PX, para no tapar la hora.
   const estilo = document.createElement('style');
   estilo.textContent = `
-    #recCaja{position:fixed;z-index:43;left:50%;top:50%;translate:-50% -42%;
-      width:min(94vw,520px);max-height:88dvh;box-sizing:border-box;padding:8px;border-radius:16px;color:#e8f6ff;
-      background:rgba(7,14,24,.9);border:1px solid rgba(29,58,82,.9);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+    #recCaja{position:fixed;z-index:43;left:50%;top:auto;bottom:calc(${BAJO_PX}px + env(safe-area-inset-bottom,0px));
+      translate:-50% 24px;width:min(94vw,520px);
+      max-height:calc(100dvh - ${TOPE_PX}px - ${BAJO_PX}px - env(safe-area-inset-bottom,0px));
+      box-sizing:border-box;padding:8px;border-radius:16px;color:#e8f6ff;
+      background:rgba(7,14,24,.92);border:1px solid rgba(29,58,82,.9);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
       font:600 13px system-ui,sans-serif;opacity:0;pointer-events:none;transition:translate .35s ease,opacity .3s;
-      display:flex;flex-direction:column;gap:6px}
-    #recCaja.on{translate:-50% -50%;opacity:1;pointer-events:auto}
-    #recCaja .foto{flex:none;height:min(26dvh,190px);border-radius:10px;overflow:hidden;background:rgba(255,255,255,.05);
+      display:flex;flex-direction:column;gap:6px;overflow:hidden}
+    #recCaja.on{translate:-50% 0;opacity:1;pointer-events:auto}
+    #recCaja .foto{flex:0 1 150px;min-height:64px;border-radius:10px;overflow:hidden;background:rgba(255,255,255,.05);
       display:flex;align-items:center;justify-content:center}
     #recCaja .foto img{width:100%;height:100%;object-fit:cover;display:block}
     #recCaja .foto.sin img{display:none}
-    #recCaja .foto.sin::after{content:"🍽";font-size:44px;opacity:.6}
-    #recCaja .tit{font-size:15px}
-    #recCaja .res{font-size:11px;opacity:.7;font-weight:500;margin-top:-4px}
-    #recCaja .tabs{display:flex;gap:6px}
+    #recCaja .foto.sin::after{content:"🍽";font-size:40px;opacity:.6}
+    #recCaja .tit{flex:none;font-size:15px}
+    #recCaja .res{flex:none;font-size:11px;opacity:.7;font-weight:500;margin-top:-4px}
+    #recCaja .tabs{flex:none;display:flex;gap:6px}
     #recCaja .tabs button{flex:1}
     #recCaja .tabs button.act{background:rgba(18,64,92,.95);color:#e8f6ff}
-    #recCaja .lista{flex:1;min-height:0;height:min(26dvh,170px);overflow-y:auto;scroll-behavior:smooth;
+    #recCaja .lista{flex:1 1 auto;min-height:92px;height:150px;overflow-y:auto;scroll-behavior:smooth;
       display:flex;flex-direction:column;gap:6px;padding:2px 2px 8px;-webkit-overflow-scrolling:touch}
-    #recCaja .it{font-size:13px;font-weight:500;line-height:1.35;padding:7px 9px;border-radius:10px;
+    #recCaja .it{flex:none;font-size:13px;font-weight:500;line-height:1.35;padding:7px 9px;border-radius:10px;
       background:rgba(255,255,255,.04);opacity:.55;transition:opacity .25s,background .25s}
-    #recCaja .it.ing{opacity:.9;padding:4px 9px}
+    #recCaja .it.ing{opacity:.92;padding:4px 9px}
     #recCaja .it.act{opacity:1;background:rgba(18,64,92,.85);outline:1px solid rgba(155,215,238,.55)}
     #recCaja .it.sig{opacity:.85}
     #recCaja .it b{color:#9bd7ee;margin-right:4px}
-    #recCaja .bt{display:flex;gap:6px;align-items:center}
+    #recCaja .bt{flex:none;display:flex;gap:6px;align-items:center}
     #recCaja .bt span{flex:1;text-align:center;font-size:11px;opacity:.7}
     #recCaja button{font:600 13px system-ui,sans-serif;color:#9bd7ee;background:rgba(11,22,36,.75);
       border:1px solid rgba(29,58,82,.9);border-radius:999px;padding:6px 12px}
     #recCaja button:active{background:rgba(18,64,92,.9)}
+    @media (orientation:landscape) and (max-height:520px){
+      #recCaja{width:min(96vw,640px)}
+      #recCaja .foto{flex-basis:70px;min-height:40px}
+      #recCaja .lista{height:110px;min-height:70px}
+    }
   `;
   document.head.appendChild(estilo);
 
@@ -202,7 +321,7 @@
 
   function pintar() {
     if (!rec) return;
-    titEl.textContent = rec.nombre + ' · para 4 personas';
+    titEl.textContent = rec.nombre + ' · ' + rec.para;
     resEl.textContent = rec.resumen;
     tabIng.classList.toggle('act', vista === 'ing');
     tabPas.classList.toggle('act', vista === 'pas');
@@ -238,13 +357,13 @@
   }
   function leerIngredientes() {
     safe(() => set('alegria'));
-    hablar('Para ' + rec.nombre + ', para cuatro personas, necesitas: ' + rec.ingredientes.join('. ') +
+    hablar('Para ' + rec.nombre + ', ' + rec.para + ', necesitas: ' + rec.ingredientes.join('. ') +
       '. Cuando quieras, dime preparación para empezar.', volverNeutral);
   }
   function leerPaso() {
     safe(() => set('alegria'));
     const ultimo = paso === rec.pasos.length - 1;
-    hablar('Paso ' + (paso + 1) + '. ' + rec.pasos[paso] + (ultimo ? ' ¡Listo! Buen provecho.' : ''), volverNeutral);
+    hablar('Paso ' + (paso + 1) + '. ' + rec.pasos[paso] + (ultimo ? ' ¡Listo!' + (rec.cierre || ' Buen provecho.') : ''), volverNeutral);
   }
 
   // ---------- Acciones ----------
@@ -264,7 +383,7 @@
     if (vista === 'ing') { verPreparacion(0); return; }
     if (paso >= rec.pasos.length - 1) {
       safe(() => atender());
-      hablar('Ese era el último paso. ¡Buen provecho!');
+      hablar('Ese era el último paso.' + (rec.cierre || ' ¡Buen provecho!'));
       return;
     }
     paso++;
@@ -291,22 +410,23 @@
     rec = r; vista = 'ing'; paso = 0;
     fotoEl.classList.remove('sin');
     imgEl.onerror = () => fotoEl.classList.add('sin');   // si aún no está la foto, no se rompe nada
-    imgEl.src = CARPETA_FOTOS + r.foto;
+    imgEl.src = r.foto;
     abierta = true;
     pintar();
     caja.classList.add('on');
     safe(() => atender());
     safe(() => set('alegria'));
-    hablar('Aquí tienes la receta de ' + r.nombre + '. ' + r.resumen + ' Para cuatro personas necesitas: ' +
-      r.ingredientes.join('. ') + '. Cuando quieras, dime preparación para empezar.', volverNeutral);
+    hablar('Aquí tienes la receta de ' + r.nombre + '. ' + r.resumen + ' ' + r.para.charAt(0).toUpperCase() + r.para.slice(1) +
+      ' necesitas: ' + r.ingredientes.join('. ') + '. Cuando quieras, dime preparación para empezar.', volverNeutral);
   }
 
-  function listarRecetas() {
+  function listar(tipo) {
     safe(() => atender());
     safe(() => set('alegria'));
-    const nombres = RECETAS.map(r => r.nombre);
+    const nombres = delTipo(tipo).map(r => r.nombre);
     const lista = nombres.length > 1 ? nombres.slice(0, -1).join(', ') + ' y ' + nombres[nombres.length - 1] : nombres[0];
-    hablar('En mi recetario peruano tengo: ' + lista + '. Pídeme, por ejemplo, la receta del ' + nombres[0].toLowerCase() + '.', volverNeutral);
+    const que = tipo === 'trago' ? 'tragos y bebidas peruanas' : 'platos peruanos';
+    hablar('En mi recetario tengo estos ' + que + ': ' + lista + '. Pídeme, por ejemplo, la receta de ' + nombres[0].toLowerCase() + '.', volverNeutral);
   }
 
   caja.addEventListener('click', ev => {
@@ -324,8 +444,9 @@
   document.addEventListener('click', ev => { if (abierta && !ev.target.closest('#recCaja')) cerrar(); });
 
   // ---------- Voz ----------
-  const RX_PEDIDO = /\b(receta|recetas|recetario|prepar\w*|ingredientes?|cocin\w*|como (se )?(hace|hago|hacer|cocina|preparo)|plato)\b/;
-  const RX_LISTA = /\b(que|cuales|cuantas?)\b.*\b(recetas|platos|platillos|comidas)\b|\brecetario\b|\bmuestrame (las )?recetas\b/;
+  const RX_PEDIDO = /\b(receta|recetas|recetario|prepar\w*|ingredientes?|cocin\w*|como (se )?(hace|hago|hacer|cocina|preparo)|plato|trago|tragos|coctel|cocteles|bebida)\b/;
+  const RX_LISTA_TRAGOS = /\b(que|cuales|cuantos|cuantas)\b.*\b(tragos|cocteles|bebidas|tragos peruanos)\b|\b(carta|lista) de (tragos|cocteles|bebidas)\b|\brecetario de (tragos|bebidas)\b/;
+  const RX_LISTA_PLATOS = /\b(que|cuales|cuantas)\b.*\b(recetas|platos|platillos|comidas)\b|\brecetario\b|\bmuestrame (las )?recetas\b/;
 
   function plato(t) { return RECETAS.find(r => r.claves.test(t)) || null; }
 
@@ -336,7 +457,7 @@
 
         // Con la receta abierta: órdenes de navegación
         if (abierta && rec) {
-          if (/\b(cierra|cerrar|quita|quitar|oculta|ocultar|guarda)\b.*\b(receta|tarjeta|plato)\b|\bya termine\b|\bya esta\b|\bgracias rocky\b/.test(t)) {
+          if (/\b(cierra|cerrar|quita|quitar|oculta|ocultar|guarda)\b.*\b(receta|tarjeta|plato|trago)\b|\bya termine\b|\bya esta\b|\bgracias rocky\b/.test(t)) {
             cerrar(); safe(() => atender()); return;
           }
           if (/^(siguiente|sigue|continua|continuar|listo|ya|otro paso|siguiente paso|el siguiente)$/.test(t) || /\b(siguiente|proximo) paso\b/.test(t)) {
@@ -354,31 +475,33 @@
           if (/^(la )?(preparacion|pasos|empezar|empieza|comenzar|comienza|empecemos|vamos a cocinar)$/.test(t) || /\b(la )?preparacion\b|\bempezar a cocinar\b|\bme dices los pasos\b/.test(t)) {
             verPreparacion(0); safe(() => atender()); return;
           }
-          const p = /\b(receta|prepar|ingrediente|plato)/.test(t) ? plato(t) : null;
-          if (p && p !== rec) { mostrar(p); return; }
+          const otra = /\b(receta|prepar|ingrediente|plato|trago)/.test(t) ? plato(t) : null;
+          if (otra && otra !== rec) { mostrar(otra); return; }
         }
 
-        // Pedir una receta
-        if (RX_LISTA.test(t) && !plato(t)) { listarRecetas(); return; }
-        const p = plato(t);
-        if (p && RX_PEDIDO.test(t)) {
-          mostrar(p);
-          if (/\bingredientes?\b/.test(t) && !/\b(receta|prepar|como)\b/.test(t)) { /* mostrar ya los dice */ }
-          return;
+        // Preguntar qué hay en el recetario
+        if (!plato(t)) {
+          if (RX_LISTA_TRAGOS.test(t)) { listar('trago'); return; }
+          if (RX_LISTA_PLATOS.test(t)) { listar('plato'); return; }
         }
+        // Pedir una receta
+        const p = plato(t);
+        if (p && RX_PEDIDO.test(t)) { mostrar(p); return; }
       }
     } catch (e) { console.error('recetario.js:', e); }
     oyoSinRecetario(texto);
   };
 
-  // ---------- Botón del panel ----------
+  // ---------- Botones del panel ----------
+  function pedirPorPanel(tipo, pregunta) {
+    const q = window.prompt(pregunta + ' (' + delTipo(tipo).map(r => r.nombre).join(', ') + ')');
+    if (!q) return;
+    const p = delTipo(tipo).find(r => r.claves.test(norm(q)));
+    if (p) mostrar(p); else hablar('No tengo esa receta todavía.');
+  }
   if (window.panel && window.panel.agregar) {
-    window.panel.agregar('Curiosidades', '🍲 recetario', () => {
-      const q = window.prompt('¿Qué receta quieres? (' + RECETAS.map(r => r.nombre).join(', ') + ')');
-      if (!q) return;
-      const p = plato(norm(q));
-      if (p) mostrar(p); else hablar('No tengo esa receta todavía.');
-    });
+    window.panel.agregar('Curiosidades', '🍲 recetario', () => pedirPorPanel('plato', '¿Qué plato quieres preparar?'));
+    window.panel.agregar('Curiosidades', '🍹 tragos', () => pedirPorPanel('trago', '¿Qué trago quieres preparar?'));
   }
 
   window.recetario = { mostrar, cerrar, recetas: RECETAS };
