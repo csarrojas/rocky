@@ -20,11 +20,12 @@ const PAUSA_PRESENTACION = 700;
 const VELOCIDAD_PRESENTACION = 0.85;
 const PRESENTACION_PARTES = [          // solo la primera vez que se abre la app
   'Hola. ¡Soy Rocky! Tu asistente y compañero virtual de ahora en adelante.',
-  'Para hablarme, tienes que activar el icono de micrófono en pantalla. Puedo ayudarte con cálculos matemáticos, mostrarte el valor de algunas constantes matemáticas, cálculo de fechas, mostrarte el mes del año que quieras,poner alarmas y temporizadores',
+  'Para hablarme, tienes que activar el ícono de micrófono en pantalla. Puedo ayudarte con cálculos matemáticos, mostrarte el valor de algunas constantes matemáticas, cálculo de fechas, mostrarte el mes del año que quieras,poner alarmas y temporizadores',
   'Podemos jugar con mis emociones, para ello puedes frotar la pantalla por unos segundos, darle uno o varios toques a la pantalla o también sacudir el celular. Otra manera de hacerlo es decirme: ponte triste, molesto, alegre, etcétera.',
-  'Ahora puedes pedirme tambien que te muestre alguna imagen referida a algún tema que quieras como dinosaurios, planetas, celulas, lo que desees o quizas quieras que resproduzca alguna canción que te guste, solo tienes q pedirmelo.',
-  'Hay un panel en pantalla, con el ícono de un engranaje, donde puedes encontrar muchas cosas más: climas, fiestas, evaluaciones y juegos ( Black Jack, Sopa de letras, Sudoku, retos de ajedrez, etc). Sobre el engranaje, está la opción de ponerme camisetas ed futbol también por si te interesa.',
-  'Espero que te agrade la experiencia. Estoy a tu servicio las 24 horas, por ahora, solo por ahora, asi que será mejor que aproveches esta oportunidad.',
+  'Ahora puedes pedirme también que te muestre alguna imagen referida a algún tema que quieras como dinosaurios, planetas, células, lo que desees o quizás deseas que reproduzca alguna canción que te guste, sólo tienes que pedirmelo.',
+  'Hay un panel en pantalla, con el ícono de un engranaje, donde puedes encontrar muchas cosas más: climas, fiestas, evaluaciones y juegos ( Black Jack, Sopa de letras, Sudoku, retos de ajedrez, etc). Sobre el engranaje, está la opción de ponerme camisetas de fútbol también por si te interesa.',
+  'Podemos establecer conversaciones fluidas sobre el tema que quieras o en su defecto me puedes preguntar lo que desees',
+  'Espero que te agrade la experiencia de estar conectado conmigo. Estoy a tu servicio las 24 horas, por ahora, así que será mejor que aproveches esta oportunidad.',
 ];
 const SALUDO_CORTO = 'Hola. ¿Cómo puedo ayudarte?';                                           // las veces siguientes
 let yaSePresento = false, presentacionSaltada = false;
