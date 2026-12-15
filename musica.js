@@ -46,8 +46,8 @@
   // ---------- Tarjeta ----------
   const estilo = document.createElement('style');
   estilo.textContent = `
-    #musCaja{position:fixed;z-index:43;left:50%;top:calc(10px + env(safe-area-inset-top,0px));translate:-50% -150%;
-      width:min(94vw,420px);box-sizing:border-box;padding:8px 10px;border-radius:16px;color:#e8f6ff;
+    #musCaja{position:fixed;z-index:43;left:50%;bottom:calc(64px + env(safe-area-inset-bottom,0px));translate:-50% 160%;
+      width:min(72vw,400px);box-sizing:border-box;padding:8px 10px;border-radius:16px;color:#e8f6ff;
       background:rgba(7,14,24,.88);border:1px solid rgba(29,58,82,.9);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
       font:600 13px system-ui,sans-serif;opacity:0;pointer-events:none;transition:translate .35s ease,opacity .3s}
     #musCaja.on{translate:-50% 0;opacity:1;pointer-events:auto}
