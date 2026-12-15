@@ -250,12 +250,12 @@
   const delTipo = t => RECETAS.filter(r => r.tipo === t);
 
   // ---------- Tarjeta en pantalla ----------
-  // Va pegada ABAJO y nunca sube más allá de TOPE_PX, para no tapar la hora.
+  // Va pegada ARRIBA, justo debajo del espacio de la hora (TOPE_PX), y crece hacia abajo.
   const estilo = document.createElement('style');
   estilo.textContent = `
-    #recCaja{position:fixed;z-index:43;left:50%;top:auto;bottom:calc(${BAJO_PX}px + env(safe-area-inset-bottom,0px));
-      translate:-50% 24px;width:min(94vw,520px);
-      max-height:calc(100dvh - ${TOPE_PX}px - ${BAJO_PX}px - env(safe-area-inset-bottom,0px));
+    #recCaja{position:fixed;z-index:43;left:50%;bottom:auto;top:calc(${TOPE_PX}px + env(safe-area-inset-top,0px));
+      translate:-50% -24px;width:min(94vw,520px);
+      max-height:calc(100dvh - ${TOPE_PX}px - ${BAJO_PX}px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
       box-sizing:border-box;padding:8px;border-radius:16px;color:#e8f6ff;
       background:rgba(7,14,24,.92);border:1px solid rgba(29,58,82,.9);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
       font:600 13px system-ui,sans-serif;opacity:0;pointer-events:none;transition:translate .35s ease,opacity .3s;
