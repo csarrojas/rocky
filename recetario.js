@@ -12,7 +12,7 @@
 (() => {
   const SEG_AUTOCIERRE = 300;                  // la tarjeta se cierra sola tras 5 min sin usarla
   const TOPE_PX = 90;                         // espacio libre arriba (para que se vea la hora). Súbelo si aún la tapa
-  const BAJO_PX = 100;                         // hasta dónde llega la tarjeta por ABAJO (distancia al borde inferior). Más alto = tarjeta más corta
+  const BAJO_PX = 50;                         // hasta dónde llega la tarjeta por ABAJO (distancia al borde inferior). Más alto = tarjeta más corta
 
   // ---------- Las recetas ----------
   // Para agregar una nueva: copia un bloque, cambia los datos y pon su foto en la carpeta indicada.
