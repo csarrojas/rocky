@@ -12,7 +12,9 @@
 (() => {
   const SEG_AUTOCIERRE = 300;                  // la tarjeta se cierra sola tras 5 min sin usarla
   const TOPE_PX = 90;                         // espacio libre arriba (para que se vea la hora). Súbelo si aún la tapa
-  const BAJO_PX = 50;                         // hasta dónde llega la tarjeta por ABAJO (distancia al borde inferior). Más alto = tarjeta más corta
+  const FOTO_VH = 32;                          // alto máximo de la foto (% de la pantalla). La foto se ve COMPLETA; súbelo para foto más grande
+  const DEPURAR = true;                        // true = borde ROJO en la tarjeta para confirmar que este archivo se carga. Ponlo en false al terminar
+  const BAJO_PX = 100;                         // hasta dónde llega la tarjeta por ABAJO (distancia al borde inferior). Más alto = tarjeta más corta
 
   // ---------- Las recetas ----------
   // Para agregar una nueva: copia un bloque, cambia los datos y pon su foto en la carpeta indicada.
@@ -259,11 +261,11 @@
       box-sizing:border-box;padding:8px;border-radius:16px;color:#e8f6ff;
       background:rgba(7,14,24,.92);border:1px solid rgba(29,58,82,.9);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
       font:600 13px system-ui,sans-serif;opacity:0;pointer-events:none;transition:translate .35s ease,opacity .3s;
-      display:flex;flex-direction:column;gap:6px;overflow:hidden}
+      display:flex;flex-direction:column;gap:6px;overflow:hidden${DEPURAR ? ';outline:4px solid red' : ''}}
     #recCaja.on{translate:-50% 0;opacity:1;pointer-events:auto}
-    #recCaja .foto{flex:0 1 150px;min-height:64px;border-radius:10px;overflow:hidden;background:rgba(255,255,255,.05);
+    #recCaja .foto{flex:none;min-height:64px;border-radius:10px;overflow:hidden;background:rgba(255,255,255,.05);
       display:flex;align-items:center;justify-content:center}
-    #recCaja .foto img{width:100%;height:100%;object-fit:cover;display:block}
+    #recCaja .foto img{width:auto;max-width:100%;height:auto;max-height:${FOTO_VH}vh;object-fit:contain;display:block}
     #recCaja .foto.sin img{display:none}
     #recCaja .foto.sin::after{content:"🍽";font-size:40px;opacity:.6}
     #recCaja .tit{flex:none;font-size:15px}
@@ -286,7 +288,8 @@
     #recCaja button:active{background:rgba(18,64,92,.9)}
     @media (orientation:landscape) and (max-height:520px){
       #recCaja{width:min(96vw,640px)}
-      #recCaja .foto{flex-basis:70px;min-height:40px}
+      #recCaja .foto{min-height:40px}
+      #recCaja .foto img{max-height:30vh}
       #recCaja .lista{min-height:70px}
     }
   `;
@@ -305,6 +308,14 @@
   const fotoEl = el('.foto'), imgEl = el('.foto img'), titEl = el('.tit'), resEl = el('.res'),
         listaEl = el('.lista'), cuentaEl = el('.bt span'),
         tabIng = el('[data-a="ing"]'), tabPas = el('[data-a="pas"]');
+
+  // Altura calculada con JavaScript (no depende de 100dvh): desde donde empieza la tarjeta hasta BAJO_PX del borde inferior
+  function ajustarAlto() {
+    const h = Math.max(220, window.innerHeight - caja.offsetTop - BAJO_PX);
+    caja.style.height = h + 'px';
+    caja.style.maxHeight = 'none';
+  }
+  window.addEventListener('resize', ajustarAlto);
 
   let rec = null, vista = 'ing', paso = 0, abierta = false, tCierre = null, ocupado = false;
 
@@ -412,6 +423,7 @@
     imgEl.onerror = () => fotoEl.classList.add('sin');   // si aún no está la foto, no se rompe nada
     imgEl.src = r.foto;
     abierta = true;
+    ajustarAlto();
     pintar();
     caja.classList.add('on');
     safe(() => atender());
