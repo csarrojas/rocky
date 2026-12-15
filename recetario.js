@@ -1,0 +1,385 @@
+// ===== RECETARIO PERUANO: "Rocky, ¿cómo se prepara el ceviche?" =====
+// Archivo independiente. Rocky muestra la foto del plato, dice los ingredientes (para 4 personas)
+// y te guía paso a paso. Las fotos van en la carpeta "platos/" junto a index.html.
+//
+// Por voz (cuando está atento):
+//   "receta del ceviche"  ·  "¿cómo se prepara el lomo saltado?"  ·  "ingredientes de la causa"
+//   "muéstrame el plato de ají de gallina"  ·  "qué recetas tienes"
+//   Con la receta abierta: "ingredientes"  ·  "preparación" / "empezar"  ·  "siguiente"  ·  "anterior"
+//                          "repite"  ·  "cierra la receta"
+// Cárgalo DESPUÉS de imagenes.js en index.html:  <script src="recetario.js"></script>
+(() => {
+  const CARPETA_FOTOS = 'platos/';             // ceviche.jpg, lomo-saltado.jpg, aji-de-gallina.jpg, causa-rellena.jpg
+  const SEG_AUTOCIERRE = 300;                  // la tarjeta se cierra sola tras 5 min sin usarla (se cocina con calma)
+
+  // ---------- Las recetas (para 4 personas) ----------
+  // Para agregar un plato nuevo: copia un bloque, cambia los datos y pon su foto en platos/.
+  const RECETAS = [
+    {
+      id: 'ceviche',
+      nombre: 'Ceviche',
+      foto: 'ceviche.jpg',
+      claves: /\b(ceviche|cebiche|seviche)\b/,
+      resumen: 'El plato bandera del Perú: pescado fresco "cocido" en limón.',
+      ingredientes: [
+        '800 gramos de filete de pescado blanco muy fresco (lenguado, corvina o pejerrey)',
+        'El jugo de 20 limones, más o menos una taza',
+        '1 cebolla roja grande en pluma fina',
+        '1 ají limo, o ají amarillo, picado sin venas ni pepas',
+        '1 diente de ajo pequeño, molido',
+        '2 cucharadas de culantro picado',
+        '1 cucharadita de sal, y una pizca de pimienta',
+        '2 camotes sancochados, en rodajas',
+        '2 choclos sancochados, desgranados',
+        'Hojas de lechuga y un poco de cancha para acompañar',
+      ],
+      pasos: [
+        'Lava la cebolla en pluma con agua fría y sal por cinco minutos. Escúrrela bien. Así pierde el picor fuerte.',
+        'Corta el pescado en cubos de dos centímetros y ponlo en un bol grande. Mantenlo frío.',
+        'Sazona el pescado con la sal, la pimienta, el ajo molido y el ají limo picado. Mezcla suavemente.',
+        'Agrega el jugo de limón recién exprimido y la cebolla. Revuelve y deja reposar solo de tres a cinco minutos. El pescado debe quedar jugoso por dentro.',
+        'Prueba y corrige la sal y el limón. Añade el culantro picado al final.',
+        'Sirve de inmediato en platos hondos, con el jugo de la leche de tigre. Acompaña con el camote, el choclo, la lechuga y la cancha.',
+      ],
+    },
+    {
+      id: 'lomo-saltado',
+      nombre: 'Lomo saltado',
+      foto: 'lomo-saltado.jpg',
+      claves: /\b(lomo saltado|lomito saltado|lomo)\b/,
+      resumen: 'La fusión criolla y china: lomo salteado al wok con papas fritas.',
+      ingredientes: [
+        '600 gramos de lomo fino de res, cortado en tiras',
+        '2 cebollas rojas grandes, en gajos gruesos',
+        '3 tomates firmes, en gajos',
+        '1 ají amarillo, en tiras',
+        '3 cucharadas de sillao, la salsa de soya',
+        '1 cucharada de vinagre tinto',
+        '2 dientes de ajo picados',
+        'Comino, pimienta y sal al gusto',
+        '4 papas amarillas grandes, para freír',
+        '2 tazas de arroz blanco cocido',
+        'Culantro picado y aceite',
+      ],
+      pasos: [
+        'Corta las papas en bastones, fríelas en aceite caliente hasta que estén doradas y resérvalas.',
+        'Sazona la carne con sal, pimienta y comino. Mezcla el sillao con el vinagre en una taza.',
+        'Calienta muy bien el wok o una sartén grande con aceite. Es clave que esté bien caliente.',
+        'Saltea la carne en tandas, sin amontonar, un minuto por lado, hasta que dore. Resérvala.',
+        'En el mismo wok, saltea el ajo, la cebolla y el ají amarillo por un minuto. Deben quedar crocantes.',
+        'Devuelve la carne, agrega el tomate y la mezcla de sillao y vinagre. Salta todo por un minuto más.',
+        'Apaga el fuego, añade el culantro picado y las papas fritas, y mezcla rápido.',
+        'Sirve enseguida, acompañado con el arroz blanco.',
+      ],
+    },
+    {
+      id: 'aji-de-gallina',
+      nombre: 'Ají de gallina',
+      foto: 'aji-de-gallina.jpg',
+      claves: /\b(aji de gallina|ajiaco de gallina)\b/,
+      resumen: 'Una cremosa crema de ají amarillo con pollo deshilachado.',
+      ingredientes: [
+        '500 gramos de pechuga de pollo',
+        '4 rebanadas de pan de molde, sin corteza',
+        '1 lata de leche evaporada',
+        '3 ajíes amarillos, o media taza de pasta de ají amarillo',
+        '1 cebolla roja mediana, picada fina',
+        '2 dientes de ajo picados',
+        '3 cucharadas de queso parmesano rallado',
+        '3 cucharadas de nueces o maní molido',
+        'Sal, pimienta y un poco de aceite',
+        '4 papas amarillas sancochadas',
+        '2 huevos duros, aceitunas negras y 2 tazas de arroz blanco, para servir',
+      ],
+      pasos: [
+        'Hierve la pechuga con un poco de sal hasta que esté tierna. Sácala, deshilácha y guarda un poco del caldo.',
+        'Remoja el pan en la leche evaporada. Licúalo con el ají amarillo hasta tener una crema suave.',
+        'En una olla, calienta aceite y sofríe la cebolla y el ajo a fuego medio hasta que estén transparentes.',
+        'Agrega la crema de ají y el pan, y cocina cinco minutos moviendo siempre. Si está muy espesa, suéltala con el caldo.',
+        'Incorpora el pollo deshilachado, las nueces y el queso parmesano. Cocina cinco minutos más y rectifica la sal.',
+        'Sirve sobre las papas amarillas en rodajas, con el huevo duro, las aceitunas y el arroz blanco al lado.',
+      ],
+    },
+    {
+      id: 'causa-rellena',
+      nombre: 'Causa rellena',
+      foto: 'causa-rellena.jpg',
+      claves: /\b(causa rellena|causa limena|causa)\b/,
+      resumen: 'Una torre fría de papa amarilla sazonada con limón y ají, rellena de pollo.',
+      ingredientes: [
+        '1 kilo de papa amarilla',
+        'El jugo de 4 limones',
+        '3 cucharadas de pasta de ají amarillo',
+        '3 cucharadas de aceite',
+        'Sal al gusto',
+        '300 gramos de pechuga de pollo cocida y deshilachada',
+        'Media taza de mayonesa',
+        '1 cebolla pequeña picada fina',
+        '2 paltas maduras, en rodajas',
+        '2 huevos duros y aceitunas negras, para decorar',
+      ],
+      pasos: [
+        'Sancocha las papas con cáscara hasta que estén suaves. Pélalas calientes y aplástalas hasta tener un puré sin grumos.',
+        'Deja entibiar y amasa con la pasta de ají amarillo, el aceite, el jugo de limón y la sal, hasta que quede una masa suave y uniforme.',
+        'Mezcla el pollo deshilachado con la mayonesa, la cebolla picada y una pizca de sal.',
+        'Cubre un molde con film. Pon una capa de masa de papa y apriétala bien.',
+        'Extiende el relleno de pollo y encima unas rodajas de palta.',
+        'Cubre con otra capa de masa y presiona suavemente. Lleva a la refrigeradora por 30 minutos.',
+        'Desmolda, decora con rodajas de huevo duro, aceitunas y palta, y sirve bien fría.',
+      ],
+    },
+  ];
+
+  const oyoSinRecetario = oyo;
+
+  // ---------- Utilidades ----------
+  const CON = 'áéíóúüñÁÉÍÓÚÜÑ', SIN = 'aeiouunAEIOUUN';
+  const plegar = s => s.replace(/[áéíóúüñÁÉÍÓÚÜÑ]/g, c => SIN[CON.indexOf(c)]).toLowerCase();
+  const norm = s => plegar(s).replace(/[¿?¡!.,;:]/g, ' ').replace(/\s+/g, ' ').trim();
+  const safe = fn => { try { fn(); } catch (e) {} };
+
+  // ---------- Tarjeta en pantalla ----------
+  const estilo = document.createElement('style');
+  estilo.textContent = `
+    #recCaja{position:fixed;z-index:43;left:50%;top:50%;translate:-50% -42%;
+      width:min(94vw,520px);max-height:88dvh;box-sizing:border-box;padding:8px;border-radius:16px;color:#e8f6ff;
+      background:rgba(7,14,24,.9);border:1px solid rgba(29,58,82,.9);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+      font:600 13px system-ui,sans-serif;opacity:0;pointer-events:none;transition:translate .35s ease,opacity .3s;
+      display:flex;flex-direction:column;gap:6px}
+    #recCaja.on{translate:-50% -50%;opacity:1;pointer-events:auto}
+    #recCaja .foto{flex:none;height:min(26dvh,190px);border-radius:10px;overflow:hidden;background:rgba(255,255,255,.05);
+      display:flex;align-items:center;justify-content:center}
+    #recCaja .foto img{width:100%;height:100%;object-fit:cover;display:block}
+    #recCaja .foto.sin img{display:none}
+    #recCaja .foto.sin::after{content:"🍽";font-size:44px;opacity:.6}
+    #recCaja .tit{font-size:15px}
+    #recCaja .res{font-size:11px;opacity:.7;font-weight:500;margin-top:-4px}
+    #recCaja .tabs{display:flex;gap:6px}
+    #recCaja .tabs button{flex:1}
+    #recCaja .tabs button.act{background:rgba(18,64,92,.95);color:#e8f6ff}
+    #recCaja .lista{flex:1;min-height:0;height:min(26dvh,170px);overflow-y:auto;scroll-behavior:smooth;
+      display:flex;flex-direction:column;gap:6px;padding:2px 2px 8px;-webkit-overflow-scrolling:touch}
+    #recCaja .it{font-size:13px;font-weight:500;line-height:1.35;padding:7px 9px;border-radius:10px;
+      background:rgba(255,255,255,.04);opacity:.55;transition:opacity .25s,background .25s}
+    #recCaja .it.ing{opacity:.9;padding:4px 9px}
+    #recCaja .it.act{opacity:1;background:rgba(18,64,92,.85);outline:1px solid rgba(155,215,238,.55)}
+    #recCaja .it.sig{opacity:.85}
+    #recCaja .it b{color:#9bd7ee;margin-right:4px}
+    #recCaja .bt{display:flex;gap:6px;align-items:center}
+    #recCaja .bt span{flex:1;text-align:center;font-size:11px;opacity:.7}
+    #recCaja button{font:600 13px system-ui,sans-serif;color:#9bd7ee;background:rgba(11,22,36,.75);
+      border:1px solid rgba(29,58,82,.9);border-radius:999px;padding:6px 12px}
+    #recCaja button:active{background:rgba(18,64,92,.9)}
+  `;
+  document.head.appendChild(estilo);
+
+  const caja = document.createElement('div');
+  caja.id = 'recCaja';
+  caja.innerHTML =
+    '<div class="foto"><img alt=""></div>' +
+    '<div class="tit"></div><div class="res"></div>' +
+    '<div class="tabs"><button type="button" data-a="ing">Ingredientes</button><button type="button" data-a="pas">Preparación</button></div>' +
+    '<div class="lista"></div>' +
+    '<div class="bt"><button type="button" data-a="ant">◀</button><span></span><button type="button" data-a="sig">▶</button><button type="button" data-a="rep">🔊</button><button type="button" data-a="x">✕</button></div>';
+  document.body.appendChild(caja);
+  const el = s => caja.querySelector(s);
+  const fotoEl = el('.foto'), imgEl = el('.foto img'), titEl = el('.tit'), resEl = el('.res'),
+        listaEl = el('.lista'), cuentaEl = el('.bt span'),
+        tabIng = el('[data-a="ing"]'), tabPas = el('[data-a="pas"]');
+
+  let rec = null, vista = 'ing', paso = 0, abierta = false, tCierre = null, ocupado = false;
+
+  function programarCierre() {
+    clearTimeout(tCierre);
+    tCierre = setTimeout(cerrar, SEG_AUTOCIERRE * 1000);
+  }
+  function cerrar() {
+    abierta = false;
+    caja.classList.remove('on');
+    clearTimeout(tCierre);
+    safe(() => speechSynthesis.cancel());
+  }
+
+  function pintar() {
+    if (!rec) return;
+    titEl.textContent = rec.nombre + ' · para 4 personas';
+    resEl.textContent = rec.resumen;
+    tabIng.classList.toggle('act', vista === 'ing');
+    tabPas.classList.toggle('act', vista === 'pas');
+    listaEl.innerHTML = '';
+    if (vista === 'ing') {
+      rec.ingredientes.forEach(t => {
+        const d = document.createElement('div');
+        d.className = 'it ing';
+        d.textContent = '• ' + t;
+        listaEl.appendChild(d);
+      });
+      cuentaEl.textContent = rec.ingredientes.length + ' ingredientes';
+      listaEl.scrollTop = 0;
+    } else {
+      rec.pasos.forEach((t, i) => {
+        const d = document.createElement('div');
+        d.className = 'it' + (i === paso ? ' act' : (i === paso + 1 ? ' sig' : ''));
+        d.innerHTML = '<b>' + (i + 1) + '.</b>';
+        d.appendChild(document.createTextNode(t));
+        listaEl.appendChild(d);
+      });
+      cuentaEl.textContent = 'Paso ' + (paso + 1) + ' de ' + rec.pasos.length;
+      const activo = listaEl.querySelector('.act');
+      if (activo) listaEl.scrollTop = Math.max(0, activo.offsetTop - listaEl.offsetTop - 2);
+    }
+    programarCierre();
+  }
+
+  // ---------- Hablar ----------
+  function volverNeutral() {
+    safe(() => atender());
+    setTimeout(() => safe(() => { if (emo === 'alegria') set('neutral'); }), 800);
+  }
+  function leerIngredientes() {
+    safe(() => set('alegria'));
+    hablar('Para ' + rec.nombre + ', para cuatro personas, necesitas: ' + rec.ingredientes.join('. ') +
+      '. Cuando quieras, dime preparación para empezar.', volverNeutral);
+  }
+  function leerPaso() {
+    safe(() => set('alegria'));
+    const ultimo = paso === rec.pasos.length - 1;
+    hablar('Paso ' + (paso + 1) + '. ' + rec.pasos[paso] + (ultimo ? ' ¡Listo! Buen provecho.' : ''), volverNeutral);
+  }
+
+  // ---------- Acciones ----------
+  function verIngredientes(hablarlo) {
+    vista = 'ing';
+    pintar();
+    if (hablarlo) leerIngredientes();
+  }
+  function verPreparacion(desde) {
+    vista = 'pas';
+    if (typeof desde === 'number') paso = desde;
+    pintar();
+    leerPaso();
+  }
+  function siguiente() {
+    if (!rec) return;
+    if (vista === 'ing') { verPreparacion(0); return; }
+    if (paso >= rec.pasos.length - 1) {
+      safe(() => atender());
+      hablar('Ese era el último paso. ¡Buen provecho!');
+      return;
+    }
+    paso++;
+    pintar();
+    leerPaso();
+  }
+  function anterior() {
+    if (!rec) return;
+    if (vista === 'ing') return;
+    if (paso === 0) { verIngredientes(false); return; }
+    paso--;
+    pintar();
+    leerPaso();
+  }
+  function repetir() {
+    if (!rec) return;
+    vista === 'ing' ? leerIngredientes() : leerPaso();
+  }
+
+  function mostrar(r) {
+    if (ocupado) return;
+    ocupado = true; setTimeout(() => { ocupado = false; }, 600);
+    if (window.imagenes && window.imagenes.cerrar) safe(() => window.imagenes.cerrar());
+    rec = r; vista = 'ing'; paso = 0;
+    fotoEl.classList.remove('sin');
+    imgEl.onerror = () => fotoEl.classList.add('sin');   // si aún no está la foto, no se rompe nada
+    imgEl.src = CARPETA_FOTOS + r.foto;
+    abierta = true;
+    pintar();
+    caja.classList.add('on');
+    safe(() => atender());
+    safe(() => set('alegria'));
+    hablar('Aquí tienes la receta de ' + r.nombre + '. ' + r.resumen + ' Para cuatro personas necesitas: ' +
+      r.ingredientes.join('. ') + '. Cuando quieras, dime preparación para empezar.', volverNeutral);
+  }
+
+  function listarRecetas() {
+    safe(() => atender());
+    safe(() => set('alegria'));
+    const nombres = RECETAS.map(r => r.nombre);
+    const lista = nombres.length > 1 ? nombres.slice(0, -1).join(', ') + ' y ' + nombres[nombres.length - 1] : nombres[0];
+    hablar('En mi recetario peruano tengo: ' + lista + '. Pídeme, por ejemplo, la receta del ' + nombres[0].toLowerCase() + '.', volverNeutral);
+  }
+
+  caja.addEventListener('click', ev => {
+    ev.stopPropagation();
+    const b = ev.target.closest('button');
+    if (!b) { programarCierre(); return; }
+    const a = b.dataset.a;
+    if (a === 'x') cerrar();
+    else if (a === 'ing') { verIngredientes(false); }
+    else if (a === 'pas') { vista = 'pas'; pintar(); }
+    else if (a === 'sig') { vista === 'ing' ? (vista = 'pas', pintar()) : (paso < rec.pasos.length - 1 && (paso++, pintar())); }
+    else if (a === 'ant') { vista === 'pas' && (paso === 0 ? verIngredientes(false) : (paso--, pintar())); }
+    else if (a === 'rep') repetir();
+  });
+  document.addEventListener('click', ev => { if (abierta && !ev.target.closest('#recCaja')) cerrar(); });
+
+  // ---------- Voz ----------
+  const RX_PEDIDO = /\b(receta|recetas|recetario|prepar\w*|ingredientes?|cocin\w*|como (se )?(hace|hago|hacer|cocina|preparo)|plato)\b/;
+  const RX_LISTA = /\b(que|cuales|cuantas?)\b.*\b(recetas|platos|platillos|comidas)\b|\brecetario\b|\bmuestrame (las )?recetas\b/;
+
+  function plato(t) { return RECETAS.find(r => r.claves.test(t)) || null; }
+
+  oyo = function (texto) {
+    try {
+      if (atento) {
+        const t = norm(texto);
+
+        // Con la receta abierta: órdenes de navegación
+        if (abierta && rec) {
+          if (/\b(cierra|cerrar|quita|quitar|oculta|ocultar|guarda)\b.*\b(receta|tarjeta|plato)\b|\bya termine\b|\bya esta\b|\bgracias rocky\b/.test(t)) {
+            cerrar(); safe(() => atender()); return;
+          }
+          if (/^(siguiente|sigue|continua|continuar|listo|ya|otro paso|siguiente paso|el siguiente)$/.test(t) || /\b(siguiente|proximo) paso\b/.test(t)) {
+            siguiente(); safe(() => atender()); return;
+          }
+          if (/^(anterior|atras|vuelve|regresa)$/.test(t) || /\b(paso anterior|anterior paso|vuelve al paso)\b/.test(t)) {
+            anterior(); safe(() => atender()); return;
+          }
+          if (/^(repite|repetir|repitelo|otra vez|de nuevo|repite el paso|repite eso)$/.test(t) || /\brepite\b.*\b(paso|ingredientes)\b/.test(t)) {
+            repetir(); safe(() => atender()); return;
+          }
+          if (/^(los )?ingredientes( de nuevo)?$|\bque (lleva|necesito|ingredientes)\b/.test(t)) {
+            verIngredientes(true); safe(() => atender()); return;
+          }
+          if (/^(la )?(preparacion|pasos|empezar|empieza|comenzar|comienza|empecemos|vamos a cocinar)$/.test(t) || /\b(la )?preparacion\b|\bempezar a cocinar\b|\bme dices los pasos\b/.test(t)) {
+            verPreparacion(0); safe(() => atender()); return;
+          }
+          const p = /\b(receta|prepar|ingrediente|plato)/.test(t) ? plato(t) : null;
+          if (p && p !== rec) { mostrar(p); return; }
+        }
+
+        // Pedir una receta
+        if (RX_LISTA.test(t) && !plato(t)) { listarRecetas(); return; }
+        const p = plato(t);
+        if (p && RX_PEDIDO.test(t)) {
+          mostrar(p);
+          if (/\bingredientes?\b/.test(t) && !/\b(receta|prepar|como)\b/.test(t)) { /* mostrar ya los dice */ }
+          return;
+        }
+      }
+    } catch (e) { console.error('recetario.js:', e); }
+    oyoSinRecetario(texto);
+  };
+
+  // ---------- Botón del panel ----------
+  if (window.panel && window.panel.agregar) {
+    window.panel.agregar('Curiosidades', '🍲 recetario', () => {
+      const q = window.prompt('¿Qué receta quieres? (' + RECETAS.map(r => r.nombre).join(', ') + ')');
+      if (!q) return;
+      const p = plato(norm(q));
+      if (p) mostrar(p); else hablar('No tengo esa receta todavía.');
+    });
+  }
+
+  window.recetario = { mostrar, cerrar, recetas: RECETAS };
+})();
