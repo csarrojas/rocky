@@ -118,7 +118,7 @@ function atender(){
 function oyo(texto){
   const t = texto.toLowerCase();
   if (!atento) {
-    if (/\bhola\b/.test(t)) {
+    if (/\b(hola|rocky|roky|rocki|roqui|roquy|rockie)\b/.test(t)) {
       atender();
       const listo = emo === 'dormir' ? despertar() : Promise.resolve();
       listo.then(() => {
