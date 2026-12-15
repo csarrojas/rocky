@@ -12,7 +12,7 @@
 (() => {
   const SEG_AUTOCIERRE = 300;                  // la tarjeta se cierra sola tras 5 min sin usarla
   const TOPE_PX = 90;                         // espacio libre arriba (para que se vea la hora). Súbelo si aún la tapa
-  const BAJO_PX = 12;                          // separación con el borde inferior de la pantalla
+  const BAJO_PX = 60;                          // separación con el borde inferior de la pantalla
 
   // ---------- Las recetas ----------
   // Para agregar una nueva: copia un bloque, cambia los datos y pon su foto en la carpeta indicada.
