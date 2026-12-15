@@ -63,13 +63,15 @@
     #musCaja button,#musCaja a.yt{font:600 12px system-ui,sans-serif;color:#9bd7ee;background:rgba(11,22,36,.75);text-decoration:none;
       border:1px solid rgba(29,58,82,.9);border-radius:999px;padding:6px 11px}
     #musCaja button:active,#musCaja a.yt:active{background:rgba(18,64,92,.9)}
-    #musCaja.enlace img,#musCaja.enlace .barra,#musCaja.enlace [data-a=play],#musCaja.enlace [data-a=otra]{display:none}
+    #musCaja.enlace img,#musCaja.enlace .barra,#musCaja.enlace [data-a=play],#musCaja.enlace [data-a=otra],#musCaja.enlace [data-a=stop]{display:none}
+    #musCaja .x{position:absolute;top:6px;right:8px;padding:3px 9px}
+    #musCaja .info{padding-right:30px}
   `;
   document.head.appendChild(estilo);
 
   const caja = document.createElement('div');
   caja.id = 'musCaja';
-  caja.innerHTML = '<div class="fila"><img alt=""><div class="info"><div class="tit"></div><div class="art"></div><div class="barra"><i></i></div></div></div>' +
+  caja.innerHTML = '<button type="button" class="x" data-a="x" aria-label="Cerrar">✕</button><div class="fila"><img alt=""><div class="info"><div class="tit"></div><div class="art"></div><div class="barra"><i></i></div></div></div>' +
     '<div class="bt"><button type="button" data-a="play">▶</button><button type="button" data-a="stop">⏹</button><button type="button" data-a="otra">⏭ otra</button>' +
     '<a class="yt" target="_blank" rel="noopener">▶ completa en YouTube</a><span class="nota">Vista previa de 30 s · Apple</span></div>';
   document.body.appendChild(caja);
@@ -207,13 +209,14 @@
     ev.stopPropagation();
     const b = ev.target.closest('button');
     if (!b) return;
-    if (b.dataset.a === 'stop') detener(true);
+    if (b.dataset.a === 'stop' || b.dataset.a === 'x') detener(true);
     else if (b.dataset.a === 'otra') otra();
     else if (b.dataset.a === 'play') {
       if (audio.paused && pista) { sonando = true; pausarMic(true); audio.play().catch(() => {}); }
       else { audio.pause(); sonando = false; pausarMic(false); }
     }
   });
+  document.addEventListener('click', ev => { if (caja.classList.contains('on') && !sonando && !ev.target.closest('#musCaja')) detener(true); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && sonando) { audio.pause(); terminarSonido(); } });
 
   // ---------- Voz ----------
