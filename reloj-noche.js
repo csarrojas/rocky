@@ -10,15 +10,19 @@
 //     arriba y los ojos reaparecen mientras se abren.
 //   · Brillo nocturno: botón en el panel (sección Estilo) que recorre  auto · 100% · 60% · 35% · 15%.
 //     "auto" atenúa el reloj entre las 10 pm y las 7 am (las mismas horas que ya usa Rocky para dormir).
+//   · Pensado para el celular acostado (horizontal): la hora se agranda hasta ocupar casi toda la pantalla.
+//   · Segundos: de noche se ocultan por defecto (así los números salen mucho más grandes). Hay un botón
+//     en el panel para mostrarlos. Tu ajuste de segundos del panel 🕒 reloj NO se modifica.
 //   · Cuida la pantalla (AMOLED): cada minuto el reloj se corre unos pocos píxeles.
 //
 // Va DESPUÉS de tiempo.js y de panel.js (por ejemplo, justo después de ojos.js).
 (() => {
   const CLAVE = 'rocky_reloj_noche';
+  const CLAVE_SEG = 'rocky_reloj_noche_seg';
   const NIVELES = ['auto', 1, 0.6, 0.35, 0.15];
   const BRILLO_AUTO_NOCHE = 0.35;           // brillo del modo "auto" entre las 10 pm y las 7 am
   const SEG_DESPLAZAR = 60;                 // cada cuántos segundos se mueve un poquito el reloj
-  const K_MAX = 3.2;                        // cuánto se puede agrandar como máximo
+  const K_MAX = 8;                          // cuánto se puede agrandar como máximo
 
   const face = document.getElementById('face');
   const reloj = document.getElementById('reloj');
@@ -74,8 +78,28 @@
     aplicarBrillo();
   }
 
+  // ---------- Segundos de noche ----------
+  let ocultarSeg = true;                     // por defecto, sin segundos: los números salen más grandes
+  try { if (localStorage.getItem(CLAVE_SEG) === 'mostrar') ocultarSeg = false; } catch (e) {}
+  let segTocado = false, botonSeg = null;
+  const ajustesReloj = () => (window.relojAPI && window.relojAPI.ajustes) || null;
+
+  function aplicarSegundos() {
+    const a = ajustesReloj();
+    if (botonSeg) botonSeg.textContent = '🌙 segundos de noche: ' + (ocultarSeg ? 'ocultos' : 'visibles');
+    if (!a) return;
+    if (activo && ocultarSeg && a.seg) { a.seg = false; segTocado = true; }       // solo en memoria: no se guarda
+    else if (segTocado && (!activo || !ocultarSeg)) { a.seg = true; segTocado = false; }
+    setTimeout(ajustarEscala, 1200);         // el reloj se redibuja en el siguiente segundo; luego se vuelve a medir
+  }
+  function alternarSegundos() {
+    ocultarSeg = !ocultarSeg;
+    try { localStorage.setItem(CLAVE_SEG, ocultarSeg ? 'ocultar' : 'mostrar'); } catch (e) {}
+    aplicarSegundos();
+  }
+
   // ---------- Tamaño y posición ----------
-  let activo = false, limiteX = 0, limiteY = 0, tMover = null, tAjuste = null;
+  var activo = false; let limiteX = 0, limiteY = 0, tMover = null, tAjuste = null;
 
   // Agranda el reloj hasta que ocupe casi todo el ancho (sin pasarse del alto)
   function ajustarEscala() {
@@ -84,7 +108,7 @@
     reloj.querySelectorAll('.hora').forEach(e => { anchoNat = Math.max(anchoNat, e.offsetWidth); });
     const altoNat = reloj.offsetHeight || 1;               // offsetWidth/Height no cuentan la escala
     const kAncho = innerWidth * 0.94 / anchoNat;
-    const kAlto = innerHeight * 0.55 / altoNat;
+    const kAlto = innerHeight * 0.90 / altoNat;
     const k = Math.max(1, Math.min(kAncho, kAlto, K_MAX));
     reloj.style.setProperty('--k', k.toFixed(3));
     // Cuánto puede desplazarse sin salirse de la pantalla
@@ -104,17 +128,19 @@
     if (activo) return;
     activo = true;
     document.body.classList.add('modo-noche');
+    aplicarSegundos();
     aplicarBrillo();
     ajustarEscala();
     desplazar();
     tMover = setInterval(desplazar, SEG_DESPLAZAR * 1000);
-    tAjuste = setInterval(() => { ajustarEscala(); aplicarBrillo(); }, 5000);   // por si cambias el estilo o llega la hora del brillo "auto"
+    tAjuste = setInterval(() => { ajustarEscala(); aplicarBrillo(); }, 2000);   // por si cambias el estilo o llega la hora del brillo "auto"
   }
   function salir() {
     if (!activo) return;
     activo = false;
     clearInterval(tMover); clearInterval(tAjuste);
     document.body.classList.remove('modo-noche');
+    aplicarSegundos();
     reloj.style.removeProperty('--nx');
     reloj.style.removeProperty('--ny');
     reloj.style.removeProperty('--k');
@@ -134,6 +160,9 @@
     boton = document.createElement('button');
     boton.onclick = ev => { ev.stopPropagation(); siguienteBrillo(); if (typeof showBar === 'function') showBar(); };
     bar.appendChild(boton);
+  }
+  if (window.panel && window.panel.agregar) {
+    botonSeg = window.panel.agregar('Estilo', '🌙 segundos de noche: ocultos', alternarSegundos);
   }
   aplicarBrillo();
   revisar();                                 // por si la app ya arrancó dormida
