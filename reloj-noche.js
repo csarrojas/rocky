@@ -194,6 +194,7 @@
   function mostrar() {
     if (visible) return;
     visible = true;
+    try { pararRonquido(); } catch (e) {}
     rn.classList.add('on');
     pintar();
     tic = setInterval(pintar, 1000);
@@ -207,6 +208,8 @@
     ctl.classList.remove('ver');
     candado?.release().catch(() => {});
     candado = null;
+    try { screen.orientation?.unlock?.(); } catch (e) {}
+    try { if (emo === 'dormir') empezarRonquido(); } catch (e) {}
   }
   document.addEventListener('visibilitychange', () => { if (visible && !document.hidden) pantallaEncendida(); });
 
@@ -301,5 +304,5 @@
   }
 
   programar();
-  window.relojNoche = { abrir, cerrar: ocultar };
+  window.relojNoche = { abrir, cerrar: ocultar, activo: () => visible };
 })();
