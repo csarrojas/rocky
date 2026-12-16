@@ -50,7 +50,7 @@ function respirar(){
 }
 
 function empezarRonquido(){
-  if (window.splashActivo || document.hidden || !sonidosActivos) return;   // no ronca en la presentación inicial, con la app en segundo plano ni con "sin sonidos"
+  if (window.splashActivo || document.hidden || !sonidosActivos || (window.relojNoche && window.relojNoche.activo())) return;   // no ronca en la presentación inicial, con la app en segundo plano ni con "sin sonidos"
   quiereRonquidos = true;
   try {
     if (!ctxAudio || !envolvente) prepararRonquido();   // también si el audio existía pero sin el ronquido preparado
