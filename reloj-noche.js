@@ -4,7 +4,7 @@
 // Toca la pantalla mientras se ve la hora para abrir los controles.
 (() => {
   const CLAVE = 'rocky_reloj_noche_v2';
-  const COLORES = { rojo: '#d54b37', ambar: '#e8992e', azul: '#5aa9e6', blanco: '#e8e8e8' };
+  const COLORES = { rojo: '#d54b37', ambar: '#e8992e', azul: '#5aa9e6', blanco: '#e8e8e8', verde: '#4ccf6a' };
   const BRILLOS = [['auto', 'Auto'], [1, '100%'], [0.6, '60%'], [0.35, '35%'], [0.15, '15%']];
   const ESPERAS = [0, 1, 3, 5, 10];          // minutos dormido antes de mostrar el reloj
   const face = document.getElementById('face');
@@ -22,6 +22,20 @@
     #rn.on{opacity:1;visibility:visible}
     #rn .vista{display:flex;flex-direction:column;align-items:center;width:100%;transition:translate 3s}
     #rn svg{width:96vw;max-height:80vh;fill:var(--c)}
+    #rn .flip{display:none;gap:calc(var(--w)*.14);justify-content:center;align-items:center;--h:calc(var(--w)*1.5)}
+    #rn .carta{position:relative;width:var(--w);height:var(--h);perspective:600px}
+    #rn .carta>div{position:absolute;left:0;width:100%;height:50%;overflow:hidden;background:#262626;backface-visibility:hidden}
+    #rn .carta span{display:block;height:var(--h);line-height:var(--h);text-align:center;font:700 calc(var(--w)*1.15)/var(--h) Arial,Helvetica,sans-serif}
+    #rn .arriba,#rn .cae{top:0;border-radius:10px 10px 0 0;border-bottom:1px solid #000;box-sizing:border-box;transform-origin:bottom}
+    #rn .abajo,#rn .sube{top:50%;border-radius:0 0 10px 10px;transform-origin:top}
+    #rn .abajo span,#rn .sube span{margin-top:calc(var(--h)/-2)}
+    #rn .cae,#rn .sube{visibility:hidden}
+    #rn .gira .cae{visibility:visible;animation:rnCae .25s ease-in forwards}
+    #rn .gira .sube{visibility:visible;transform:rotateX(90deg);animation:rnSube .25s .25s ease-out forwards}
+    @keyframes rnCae{to{transform:rotateX(-90deg)}}
+    @keyframes rnSube{to{transform:rotateX(0)}}
+    #rn .dp{display:flex;flex-direction:column;gap:calc(var(--w)*.4)}
+    #rn .dp i{width:calc(var(--w)*.16);height:calc(var(--w)*.16);border-radius:50%;background:var(--c);opacity:.5}
     #rn .info{font-size:max(15px,5vmin);letter-spacing:.06em;margin-top:2vmin;text-align:center;opacity:.75}
     #rn .ctl{position:absolute;left:50%;bottom:calc(8px + env(safe-area-inset-bottom,0px));translate:-50% 0;width:min(96vw,720px);
       max-height:92vh;overflow:auto;box-sizing:border-box;padding:8px 12px;background:#0d0f13;border:1px solid #30343c;border-radius:16px;color:#ddd;display:none}
@@ -34,10 +48,10 @@
 
   const rn = document.createElement('div');
   rn.id = 'rn';
-  rn.innerHTML = '<div class="vista"><svg></svg><div class="info"></div></div><div class="ctl"></div>';
+  rn.innerHTML = '<div class="vista"><svg></svg><div class="flip"></div><div class="info"></div></div><div class="ctl"></div>';
   document.body.appendChild(rn);
   const vista = rn.querySelector('.vista'), svg = rn.querySelector('svg'),
-        info = rn.querySelector('.info'), ctl = rn.querySelector('.ctl');
+        info = rn.querySelector('.info'), flip = rn.querySelector('.flip'), ctl = rn.querySelector('.ctl');
 
   // ---------- Números de 7 segmentos, inclinados ----------
   const POLI = [                                  // segmentos a b c d e f g
@@ -50,43 +64,89 @@
     '9,52 15.5,45.5 46.5,45.5 53,52 46.5,58.5 15.5,58.5'];
   const DIG = ['abcdef', 'bc', 'abdeg', 'abcdg', 'bcfg', 'acdfg', 'acdefg', 'abc', 'abcdefg', 'abcdfg'];
 
-  // Números altos (trazos) para los estilos grueso, medio y fino
+  // Alto fino (trazos, 60 x 150)
   const ALTOS = [
-    'M0 30A30 30 0 0 1 60 30V170A30 30 0 0 1 0 170Z',
-    'M6 34L38 4V200',
-    'M0 58V30A30 30 0 0 1 60 30V50L4 200H62',
-    'M0 55V30A30 30 0 0 1 60 30V70C60 90 46 97 22 97C46 97 60 108 60 128V170A30 30 0 0 1 0 170V145',
-    'M44 200V0L2 144H64',
-    'M58 0H3V92C10 80 21 76 32 76C50 76 60 90 60 112V170A30 30 0 0 1 0 170V145',
-    'M60 52V30A30 30 0 0 0 0 30V170A30 30 0 0 0 60 170V118A30 30 0 0 0 0 118',
-    'M0 0H60L18 200',
-    'M30 0C48 0 58 12 58 30V66C58 85 46 96 30 96C14 96 2 85 2 66V30C2 12 12 0 30 0ZM30 96C48 96 60 111 60 130V170A30 30 0 0 1 0 170V130C0 111 12 96 30 96Z',
-    'M60 82A30 30 0 0 1 0 82V30A30 30 0 0 1 60 30V170A30 30 0 0 1 0 170V148'];
-  const GROSOR = { grueso: 24, medio: 15, fino: 8 };
-  const ESTILOS = { segmentos: 'Digital', cuadrado: 'Digital cuadrado', grueso: 'Alto grueso', medio: 'Alto medio', fino: 'Alto fino' };
+    'M0 22.5A30 22.5 0 0 1 60 22.5V127.5A30 22.5 0 0 1 0 127.5Z',
+    'M6 25.5L38 3V150',
+    'M0 43.5V22.5A30 22.5 0 0 1 60 22.5V37.5L4 150H62',
+    'M0 41.25V22.5A30 22.5 0 0 1 60 22.5V52.5C60 67.5 46 72.75 22 72.75C46 72.75 60 81 60 96V127.5A30 22.5 0 0 1 0 127.5V108.75',
+    'M44 150V0L2 108H64',
+    'M58 0H3V69C10 60 21 57 32 57C50 57 60 67.5 60 84V127.5A30 22.5 0 0 1 0 127.5V108.75',
+    'M60 39V22.5A30 22.5 0 0 0 0 22.5V127.5A30 22.5 0 0 0 60 127.5V88.5A30 22.5 0 0 0 0 88.5',
+    'M0 0H60L18 150',
+    'M30 0C48 0 58 9 58 22.5V49.5C58 63.75 46 72 30 72C14 72 2 63.75 2 49.5V22.5C2 9 12 0 30 0ZM30 72C48 72 60 83.25 60 97.5V127.5A30 22.5 0 0 1 0 127.5V97.5C0 83.25 12 72 30 72Z',
+    'M60 61.5A30 22.5 0 0 1 0 61.5V22.5A30 22.5 0 0 1 60 22.5V127.5A30 22.5 0 0 1 0 127.5V111'];
+  // Redondeado: ancho y bajo (100 x 60)
+  const REDONDOS = [
+    'M30 0H70A30 30 0 0 1 70 60H30A30 30 0 0 1 30 0ZM30 30H70',
+    'M35 0H45Q57 0 57 12V60',
+    'M0 0H85A15 15 0 0 1 85 30H15A15 15 0 0 0 15 60H100',
+    'M0 0H85A15 15 0 0 1 85 30H28M85 30A15 15 0 0 1 85 60H0',
+    'M4 0V14Q4 32 24 32H90M90 0V60',
+    'M100 0H15A15 15 0 0 0 15 30H85A15 15 0 0 1 85 60H0',
+    'M100 0H30A30 30 0 0 0 30 60H82A15 15 0 0 0 82 30H32',
+    'M4 0H86C101 0 104 14 88 20L4 60',
+    'M15 0H85A15 15 0 0 1 85 30H15A15 15 0 0 1 15 0ZM15 30A15 15 0 0 0 15 60H85A15 15 0 0 0 85 30',
+    'M100 60V20Q100 0 80 0H15A15 15 0 0 0 15 30H100'];
+  const TRAZOS = {
+    fino:    { d: ALTOS,    ancho: 60,  alto: 150, g: 8,  paso: 22, puntos: [46, 104], r: 7 },
+    redondo: { d: REDONDOS, ancho: 100, alto: 60,  g: 12, paso: 32, puntos: [16, 44],  r: 7 } };
+  const ESTILOS = { segmentos: 'Digital', cuadrado: 'Digital cuadrado', fino: 'Alto fino', redondo: 'Redondeado', flip: 'Flip' };
+  if (!ESTILOS[cfg.estilo]) cfg.estilo = 'fino';   // quien tenía grueso o medio
 
-  function dibujarAlto(texto, g) {
+  // Segmentos rectos con puntas redondas (estilo "Digital")
+  const BARRAS = ['M15 6H47', 'M55.5 14V44', 'M55.5 60V90', 'M15 98H47', 'M6.5 60V90', 'M6.5 14V44', 'M15 52H47'];
+
+  function dibujarTrazos(texto, t) {
     let x = 0, s = '';
-    const r = 6 + g / 4;
     for (const c of texto.trim()) {
       if (c === ':') {
-        s += `<circle cx="${x + r}" cy="62" r="${r}"/><circle cx="${x + r}" cy="138" r="${r}"/>`;
-        x += 2 * r + g / 2 + 12;
+        s += t.puntos.map(y => `<circle cx="${x + t.r}" cy="${y}" r="${t.r}"/>`).join('');
+        x += 2 * t.r + t.paso;
       } else {
-        s += `<path transform="translate(${x} 0)" d="${ALTOS[+c]}" fill="none" stroke="var(--c)" stroke-width="${g}" stroke-linejoin="round"/>`;
-        x += 72 + g;
+        s += `<path transform="translate(${x} 0)" d="${t.d[+c]}" fill="none" stroke="var(--c)" stroke-width="${t.g}" stroke-linecap="round" stroke-linejoin="round"/>`;
+        x += t.ancho + t.paso;
       }
     }
-    const m = g / 2 + 3;
-    svg.setAttribute('viewBox', `${-m} ${-m} ${x - 12 - g + 2 * m} ${200 + 2 * m}`);
+    const m = t.g / 2 + 3;
+    svg.setAttribute('viewBox', `${-m} ${-m} ${x - t.paso + 2 * m} ${t.alto + 2 * m}`);
     svg.innerHTML = s;
   }
 
+  // ---------- Flip (tarjetas que giran) ----------
+  let forma = '';
+  function dibujarFlip(texto) {
+    const nueva = texto.replace(/[^:]/g, '0');
+    if (nueva !== forma) {
+      forma = nueva;
+      flip.style.setProperty('--w', texto.length > 5 ? 'min(13.5vw,45vh)' : 'min(20vw,45vh)');
+      flip.innerHTML = [...nueva].map(c => c === ':' ? '<div class="dp"><i></i><i></i></div>'
+        : '<div class="carta">' + ['arriba', 'abajo', 'cae', 'sube'].map(k => `<div class="${k}"><span></span></div>`).join('') + '</div>').join('');
+    }
+    [...texto].forEach((c, i) => {
+      const el = flip.children[i];
+      if (c === ':' || el.dataset.v === c) return;
+      const antes = el.dataset.v ?? c;
+      el.dataset.v = c;
+      el.querySelectorAll('span').forEach((sp, k) => sp.textContent = k === 0 || k === 3 ? c : antes);
+      el.classList.remove('gira');
+      if (antes !== c) { void el.offsetWidth; el.classList.add('gira'); }
+      el.onanimationend = e => {
+        if (e.animationName !== 'rnSube') return;
+        el.querySelector('.abajo span').textContent = el.dataset.v;
+        el.classList.remove('gira');
+      };
+    });
+  }
+
   function dibujar(texto) {
-    if (GROSOR[cfg.estilo]) return dibujarAlto(texto, GROSOR[cfg.estilo]);
-    const punto = y => cfg.estilo === 'cuadrado'
-      ? `<rect x="${x + 2}" y="${y - 7}" width="14" height="14"/>`
-      : `<circle cx="${x + 9}" cy="${y}" r="7"/>`;
+    const esFlip = cfg.estilo === 'flip';
+    svg.style.display = esFlip ? 'none' : '';
+    flip.style.display = esFlip ? 'flex' : 'none';
+    if (esFlip) return dibujarFlip(texto);
+    if (TRAZOS[cfg.estilo]) return dibujarTrazos(texto, TRAZOS[cfg.estilo]);
+    const recto = cfg.estilo === 'segmentos';
+    const punto = y => `<circle cx="${x + 9}" cy="${y}" r="${recto ? 5.5 : 7}"/>`;
     let x = 0, s = '';
     for (const c of texto) {
       if (c === ':') {
@@ -94,12 +154,14 @@
         x += 32;
       } else {
         const segs = c === ' ' ? '' : DIG[+c];
-        s += `<g transform="translate(${x} 0)">` + POLI.map((p, i) => segs.includes('abcdefg'[i]) ? `<polygon points="${p}"/>` : '').join('') + '</g>';
+        s += `<g transform="translate(${x} 0)">` + POLI.map((p, i) => !segs.includes('abcdefg'[i]) ? '' : recto
+          ? `<path d="${BARRAS[i]}" fill="none" stroke="var(--c)" stroke-width="11" stroke-linecap="round"/>`
+          : `<polygon points="${p}"/>`).join('') + '</g>';
         x += 76;
       }
     }
     svg.setAttribute('viewBox', `-12 -2 ${x} 108`);
-    svg.innerHTML = `<g transform="skewX(-6)">${s}</g>`;
+    svg.innerHTML = recto ? s : `<g transform="skewX(-6)">${s}</g>`;
   }
 
   // ---------- Pintar ----------
