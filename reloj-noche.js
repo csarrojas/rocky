@@ -1,171 +1,205 @@
-// ===== RELOJ NOCHE: cuando Rocky duerme, los ojos se desvanecen y la hora queda grande en el centro =====
-// Archivo independiente: no cambia ningún otro archivo. Reutiliza el reloj que ya existe en tiempo.js
-// (mismo estilo de números, colores, opacidad, 12/24 h, segundos y fecha que eliges en el panel 🕒 reloj).
-// Si quitas la línea <script> de reloj-noche.js en index.html, todo vuelve a ser como antes.
-//
-// Qué hace:
-//   · Al entrar en "dormir" (hora de dormir, botón 😴 o por voz): los ojos y las Z z z se desvanecen
-//     y el reloj baja al centro de la pantalla, más grande.
-//   · Al despertar (cualquier otro estado, "Hola Rocky", una alarma...): el reloj sube de nuevo
-//     arriba y los ojos reaparecen mientras se abren.
-//   · Brillo nocturno: botón en el panel (sección Estilo) que recorre  auto · 100% · 60% · 35% · 15%.
-//     "auto" atenúa el reloj entre las 10 pm y las 7 am (las mismas horas que ya usa Rocky para dormir).
-//   · Pensado para el celular acostado (horizontal): la hora se agranda hasta ocupar casi toda la pantalla.
-//   · Segundos: de noche se ocultan por defecto (así los números salen mucho más grandes). Hay un botón
-//     en el panel para mostrarlos. Tu ajuste de segundos del panel 🕒 reloj NO se modifica.
-//   · Cuida la pantalla (AMOLED): cada minuto el reloj se corre unos pocos píxeles.
-//
-// Va DESPUÉS de tiempo.js y de panel.js (por ejemplo, justo después de ojos.js).
+// ===== RELOJ NOCHE / DESPERTADOR =====
+// Cargar DESPUÉS de tiempo.js (por ejemplo, después de ojos.js).
+// Aparece unos minutos después de que Rocky se duerme, o al instante desde 🕒 reloj → "Reloj de noche".
+// Toca la pantalla mientras se ve la hora para abrir los controles.
 (() => {
-  const CLAVE = 'rocky_reloj_noche';
-  const CLAVE_SEG = 'rocky_reloj_noche_seg';
-  const NIVELES = ['auto', 1, 0.6, 0.35, 0.15];
-  const BRILLO_AUTO_NOCHE = 0.35;           // brillo del modo "auto" entre las 10 pm y las 7 am
-  const SEG_DESPLAZAR = 60;                 // cada cuántos segundos se mueve un poquito el reloj
-  const K_MAX = 8;                          // cuánto se puede agrandar como máximo
-
+  const CLAVE = 'rocky_reloj_noche_v2';
+  const COLORES = { rojo: '#d54b37', ambar: '#e8992e', azul: '#5aa9e6', blanco: '#e8e8e8' };
+  const BRILLOS = [['auto', 'Auto'], [1, '100%'], [0.6, '60%'], [0.35, '35%'], [0.15, '15%']];
+  const ESPERAS = [0, 1, 3, 5, 10];          // minutos dormido antes de mostrar el reloj
   const face = document.getElementById('face');
-  const reloj = document.getElementById('reloj');
-  if (!face || !reloj) { console.warn('reloj-noche.js: carga este archivo después de tiempo.js'); return; }
+  if (!face) return;
 
-  // ---------- Estilos ----------
-  const estilo = document.createElement('style');
-  estilo.textContent = `
-    #face{transition:opacity 2.4s ease}
-    #reloj{transition:top 2s ease,translate 3s ease,scale 2s ease,filter 2s ease}
+  const cfg = { color: 'rojo', brillo: 'auto', espera: 3, h24: true, seg: true, fecha: false };
+  try { Object.assign(cfg, JSON.parse(localStorage.getItem(CLAVE) || '{}')); } catch (e) {}
+  const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(cfg)); } catch (e) {} };
 
-    body.modo-noche #face{opacity:0}
-    body.modo-noche #zz{opacity:0 !important}
-    body.modo-noche #reloj{
-      top:50%;transform-origin:50% 50%;
-      scale:var(--k,1);
-      translate:var(--nx,0px) calc(-50% + var(--ny,0px));
-      filter:brightness(var(--br,1))}
-    /* La fila de números se ajusta a su contenido para poder medirla */
-    body.modo-noche #reloj .hora{width:max-content;margin-inline:auto}
-
-    @media (prefers-reduced-motion:reduce){
-      #face{transition-duration:.6s}
-      #reloj{transition-duration:.6s}
-    }
+  const css = document.createElement('style');
+  css.textContent = `
+    #rn{position:fixed;inset:0;z-index:1000;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;
+      opacity:0;visibility:hidden;transition:opacity 1.2s,visibility 1.2s;font:600 14px system-ui,sans-serif;color:var(--c);
+      user-select:none;-webkit-tap-highlight-color:transparent}
+    #rn.on{opacity:1;visibility:visible}
+    #rn .vista{display:flex;flex-direction:column;align-items:center;width:100%;transition:translate 3s}
+    #rn svg{width:96vw;max-height:74vh;fill:var(--c)}
+    #rn .info{font-size:max(15px,5vmin);letter-spacing:.06em;margin-top:2vmin;text-align:center;opacity:.75}
+    #rn .ctl{position:absolute;left:50%;bottom:calc(8px + env(safe-area-inset-bottom,0px));translate:-50% 0;width:min(96vw,720px);
+      max-height:92vh;overflow:auto;box-sizing:border-box;padding:8px 12px;background:#0d0f13;border:1px solid #30343c;border-radius:16px;color:#ddd;display:none}
+    #rn .ctl.ver{display:block}
+    #rn .fila{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin:6px 0}
+    #rn button,#rn input{font:inherit;color:#ddd;background:#181b21;border:1px solid #353a44;border-radius:999px;padding:7px 12px;color-scheme:dark}
+    #rn button.sel{border-color:var(--c);color:var(--c)}
   `;
-  document.head.appendChild(estilo);
+  document.head.appendChild(css);
 
-  // ---------- Brillo ----------
-  let nivel = 'auto';
-  try {
-    const g = localStorage.getItem(CLAVE);
-    const n = g === 'auto' ? 'auto' : parseFloat(g);
-    if (NIVELES.includes(n)) nivel = n;
-  } catch (e) {}
+  const rn = document.createElement('div');
+  rn.id = 'rn';
+  rn.innerHTML = '<div class="vista"><svg></svg><div class="info"></div></div><div class="ctl"></div>';
+  document.body.appendChild(rn);
+  const vista = rn.querySelector('.vista'), svg = rn.querySelector('svg'),
+        info = rn.querySelector('.info'), ctl = rn.querySelector('.ctl');
 
-  const esDeNoche = () => {
-    const d = new Date(), m = d.getHours() * 60 + d.getMinutes();
-    const desde = (typeof DORMIR_DESDE === 'number') ? DORMIR_DESDE : 22 * 60;
-    const hasta = (typeof DORMIR_HASTA === 'number') ? DORMIR_HASTA : 7 * 60;
-    return m >= desde || m <= hasta;
-  };
-  const brillo = () => nivel === 'auto' ? (esDeNoche() ? BRILLO_AUTO_NOCHE : 1) : nivel;
+  // ---------- Números de 7 segmentos, inclinados ----------
+  const POLI = [                                  // segmentos a b c d e f g
+    '9,6.5 15.5,0 46.5,0 53,6.5 46.5,13 15.5,13',
+    '55.5,8 62,14.5 62,44 55.5,50.5 49,44 49,14.5',
+    '55.5,53.5 62,60 62,89.5 55.5,96 49,89.5 49,60',
+    '9,97.5 15.5,91 46.5,91 53,97.5 46.5,104 15.5,104',
+    '6.5,53.5 13,60 13,89.5 6.5,96 0,89.5 0,60',
+    '6.5,8 13,14.5 13,44 6.5,50.5 0,44 0,14.5',
+    '9,52 15.5,45.5 46.5,45.5 53,52 46.5,58.5 15.5,58.5'];
+  const DIG = ['abcdef', 'bc', 'abdeg', 'abcdg', 'bcfg', 'acdfg', 'acdefg', 'abc', 'abcdefg', 'abcdfg'];
 
-  let boton = null;
-  function aplicarBrillo() {
-    reloj.style.setProperty('--br', String(brillo()));
-    if (boton) boton.textContent = '🌙 brillo del reloj: ' + (nivel === 'auto' ? 'auto' : Math.round(nivel * 100) + '%');
-  }
-  function siguienteBrillo() {
-    nivel = NIVELES[(NIVELES.indexOf(nivel) + 1) % NIVELES.length];
-    try { localStorage.setItem(CLAVE, String(nivel)); } catch (e) {}
-    aplicarBrillo();
-  }
-
-  // ---------- Segundos de noche ----------
-  let ocultarSeg = true;                     // por defecto, sin segundos: los números salen más grandes
-  try { if (localStorage.getItem(CLAVE_SEG) === 'mostrar') ocultarSeg = false; } catch (e) {}
-  let segTocado = false, botonSeg = null;
-  const ajustesReloj = () => (window.relojAPI && window.relojAPI.ajustes) || null;
-
-  function aplicarSegundos() {
-    const a = ajustesReloj();
-    if (botonSeg) botonSeg.textContent = '🌙 segundos de noche: ' + (ocultarSeg ? 'ocultos' : 'visibles');
-    if (!a) return;
-    if (activo && ocultarSeg && a.seg) { a.seg = false; segTocado = true; }       // solo en memoria: no se guarda
-    else if (segTocado && (!activo || !ocultarSeg)) { a.seg = true; segTocado = false; }
-    setTimeout(ajustarEscala, 1200);         // el reloj se redibuja en el siguiente segundo; luego se vuelve a medir
-  }
-  function alternarSegundos() {
-    ocultarSeg = !ocultarSeg;
-    try { localStorage.setItem(CLAVE_SEG, ocultarSeg ? 'ocultar' : 'mostrar'); } catch (e) {}
-    aplicarSegundos();
+  function dibujar(texto) {
+    let x = 0, s = '';
+    for (const c of texto) {
+      if (c === ':') {
+        s += `<circle cx="${x + 9}" cy="32" r="7"/><circle cx="${x + 9}" cy="74" r="7"/>`;
+        x += 32;
+      } else {
+        const segs = c === ' ' ? '' : DIG[+c];
+        s += `<g transform="translate(${x} 0)">` + POLI.map((p, i) => segs.includes('abcdefg'[i]) ? `<polygon points="${p}"/>` : '').join('') + '</g>';
+        x += 76;
+      }
+    }
+    svg.setAttribute('viewBox', `-12 -2 ${x} 108`);
+    svg.innerHTML = `<g transform="skewX(-6)">${s}</g>`;
   }
 
-  // ---------- Tamaño y posición ----------
-  var activo = false; let limiteX = 0, limiteY = 0, tMover = null, tAjuste = null;
+  // ---------- Pintar ----------
+  const dos = n => String(n).padStart(2, '0');
+  let visible = false, manual = false, tEspera, tCtl, tic, ultimoMin = -1, candado = null;
 
-  // Agranda el reloj hasta que ocupe casi todo el ancho (sin pasarse del alto)
-  function ajustarEscala() {
-    if (!activo) return;
-    let anchoNat = 1;
-    reloj.querySelectorAll('.hora').forEach(e => { anchoNat = Math.max(anchoNat, e.offsetWidth); });
-    const altoNat = reloj.offsetHeight || 1;               // offsetWidth/Height no cuentan la escala
-    const kAncho = innerWidth * 0.94 / anchoNat;
-    const kAlto = innerHeight * 0.90 / altoNat;
-    const k = Math.max(1, Math.min(kAncho, kAlto, K_MAX));
-    reloj.style.setProperty('--k', k.toFixed(3));
-    // Cuánto puede desplazarse sin salirse de la pantalla
-    limiteX = Math.min(innerWidth * 0.03, Math.max(0, (innerWidth - anchoNat * k) / 2 - 4));
-    limiteY = Math.min(innerHeight * 0.03, Math.max(0, (innerHeight - altoNat * k) / 2 - 4));
+  function pintar() {
+    const d = new Date(), h = d.getHours();
+    const hh = cfg.h24 ? dos(h) : String(h % 12 || 12).padStart(2, ' ');
+    dibujar(hh + ':' + dos(d.getMinutes()) + (cfg.seg ? ':' + dos(d.getSeconds()) : ''));
+    const partes = [];
+    if (!cfg.h24) partes.push(h >= 12 ? 'PM' : 'AM');
+    if (cfg.fecha) partes.push(d.toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
+    const lista = window.alarmas ? window.alarmas.lista().sort((a, b) => a.proxima - b.proxima) : [];
+    if (lista.length) partes.push('⏰ ' + dos(lista[0].h) + ':' + dos(lista[0].m));
+    info.textContent = partes.join('   ');
+
+    rn.style.setProperty('--c', COLORES[cfg.color] || COLORES.rojo);
+    vista.style.opacity = cfg.brillo === 'auto' ? (h >= 22 || h < 7 ? 0.35 : 1) : cfg.brillo;
+    if (d.getMinutes() !== ultimoMin) {          // cuida la pantalla AMOLED
+      ultimoMin = d.getMinutes();
+      vista.style.translate = `${(Math.random() * 2 - 1).toFixed(2)}vw ${(Math.random() * 4 - 2).toFixed(2)}vh`;
+    }
+    if (window.temporizador && window.temporizador.estado() === 'sonando') ocultar();   // deja ver las campanas
   }
 
-  // Un pequeño desplazamiento cada minuto, para que ningún píxel quede encendido siempre igual
-  function desplazar() {
-    if (!activo) return;
-    reloj.style.setProperty('--nx', ((Math.random() * 2 - 1) * limiteX).toFixed(1) + 'px');
-    reloj.style.setProperty('--ny', ((Math.random() * 2 - 1) * limiteY).toFixed(1) + 'px');
+  async function pantallaEncendida() {
+    try { candado = await navigator.wakeLock?.request('screen'); } catch (e) {}
+  }
+  function mostrar() {
+    if (visible) return;
+    visible = true;
+    rn.classList.add('on');
+    pintar();
+    tic = setInterval(pintar, 1000);
+    pantallaEncendida();
+  }
+  function ocultar() {
+    visible = manual = false;
+    clearInterval(tic);
+    clearTimeout(tEspera);
+    rn.classList.remove('on');
+    ctl.classList.remove('ver');
+    candado?.release().catch(() => {});
+    candado = null;
+  }
+  document.addEventListener('visibilitychange', () => { if (visible && !document.hidden) pantallaEncendida(); });
+
+  // ---------- Se activa al dormir ----------
+  function programar() {
+    clearTimeout(tEspera);
+    if (face.dataset.e === 'dormir') tEspera = setTimeout(mostrar, cfg.espera * 60000);
+    else if (!manual || face.dataset.e === 'campanas') ocultar();
+  }
+  new MutationObserver(programar).observe(face, { attributes: true, attributeFilter: ['data-e'] });
+
+  // ---------- Controles ----------
+  function boton(fila, texto, accion, marcado) {
+    const b = document.createElement('button');
+    b.textContent = texto;
+    if (marcado) b.className = 'sel';
+    b.onclick = () => { accion(); guardar(); if (visible) { pintar(); armar(); } };
+    fila.appendChild(b);
+    return b;
+  }
+  function fila(titulo) {
+    const f = document.createElement('div');
+    f.className = 'fila';
+    if (titulo) f.append(titulo);
+    ctl.appendChild(f);
+    return f;
+  }
+  let horaAlarma = '06:00';
+  function armar() {
+    ctl.innerHTML = '';
+    let f = fila();
+    boton(f, '24 horas', () => cfg.h24 = !cfg.h24, cfg.h24);
+    boton(f, 'Segundos', () => cfg.seg = !cfg.seg, cfg.seg);
+    boton(f, 'Fecha', () => cfg.fecha = !cfg.fecha, cfg.fecha);
+    f = fila('Color');
+    Object.keys(COLORES).forEach(c => boton(f, c, () => cfg.color = c, cfg.color === c));
+    f = fila('Brillo');
+    BRILLOS.forEach(([v, n]) => boton(f, n, () => cfg.brillo = v, cfg.brillo === v));
+    f = fila('Mostrar al dormir tras');
+    ESPERAS.forEach(m => boton(f, m ? m + ' min' : 'ya', () => cfg.espera = m, cfg.espera === m));
+    if (window.alarmas) {
+      f = fila('Alarma');
+      const hora = document.createElement('input');
+      hora.type = 'time';
+      hora.value = horaAlarma;
+      hora.oninput = () => horaAlarma = hora.value;
+      f.appendChild(hora);
+      boton(f, 'Poner', () => {
+        if (!horaAlarma) return;
+        const h = +horaAlarma.split(':')[0];
+        const sufijo = h === 0 || h > 12 ? '' : h === 12 ? ' pm' : ' am';
+        window.alarmas.crear('pon una alarma a las ' + horaAlarma + sufijo);
+      });
+      boton(f, 'Quitar todas', () => window.alarmas.crear('quitar todas las alarmas'));
+    }
+    f = fila();
+    boton(f, 'Pantalla completa', () => {
+      document.documentElement.requestFullscreen?.()?.then(() => screen.orientation?.lock?.('landscape')).catch(() => {});
+    });
+    boton(f, 'Salir del reloj', ocultar);
+  }
+  function cerrarLuego() {
+    clearTimeout(tCtl);
+    tCtl = setTimeout(() => ctl.classList.remove('ver'), 15000);
+  }
+  // Los toques sobre el reloj no llegan a Rocky (no lo despiertan)
+  ['pointerdown', 'pointerup', 'touchstart', 'touchend'].forEach(t => rn.addEventListener(t, e => e.stopPropagation()));
+  rn.addEventListener('click', e => {
+    e.stopPropagation();
+    cerrarLuego();
+    if (!ctl.contains(e.target) && e.target.isConnected) {
+      if (!ctl.classList.contains('ver')) armar();
+      ctl.classList.toggle('ver');
+    }
+  });
+  ctl.addEventListener('input', cerrarLuego);
+
+  // ---------- Entrada directa desde 🕒 reloj ----------
+  const abrir = () => { manual = true; mostrar(); };
+  const panelReloj = document.getElementById('panelReloj');
+  if (panelReloj) {
+    const f = document.createElement('div');
+    f.className = 'fila';
+    f.style.justifyContent = 'center';
+    const b = document.createElement('button');
+    b.textContent = '🌙 Reloj de noche';
+    b.onclick = () => { panelReloj.classList.remove('abierto'); abrir(); };
+    f.appendChild(b);
+    panelReloj.appendChild(f);
   }
 
-  // ---------- Entrar y salir del modo noche ----------
-  function entrar() {
-    if (activo) return;
-    activo = true;
-    document.body.classList.add('modo-noche');
-    aplicarSegundos();
-    aplicarBrillo();
-    ajustarEscala();
-    desplazar();
-    tMover = setInterval(desplazar, SEG_DESPLAZAR * 1000);
-    tAjuste = setInterval(() => { ajustarEscala(); aplicarBrillo(); }, 2000);   // por si cambias el estilo o llega la hora del brillo "auto"
-  }
-  function salir() {
-    if (!activo) return;
-    activo = false;
-    clearInterval(tMover); clearInterval(tAjuste);
-    document.body.classList.remove('modo-noche');
-    aplicarSegundos();
-    reloj.style.removeProperty('--nx');
-    reloj.style.removeProperty('--ny');
-    reloj.style.removeProperty('--k');
-    reloj.style.removeProperty('--br');
-  }
-  function revisar() { face.dataset.e === 'dormir' ? entrar() : salir(); }
-
-  // Se entera sola cuando Rocky duerme o despierta (sin tocar set() ni los demás archivos)
-  new MutationObserver(revisar).observe(face, { attributes: true, attributeFilter: ['data-e'] });
-  window.addEventListener('resize', ajustarEscala);
-  window.addEventListener('orientationchange', () => setTimeout(ajustarEscala, 300));
-
-  // ---------- Botón en el panel (sección Estilo) ----------
-  if (window.panel && window.panel.agregar) {
-    boton = window.panel.agregar('Estilo', '🌙 brillo del reloj: auto', siguienteBrillo);
-  } else if (typeof bar !== 'undefined') {
-    boton = document.createElement('button');
-    boton.onclick = ev => { ev.stopPropagation(); siguienteBrillo(); if (typeof showBar === 'function') showBar(); };
-    bar.appendChild(boton);
-  }
-  if (window.panel && window.panel.agregar) {
-    botonSeg = window.panel.agregar('Estilo', '🌙 segundos de noche: ocultos', alternarSegundos);
-  }
-  aplicarBrillo();
-  revisar();                                 // por si la app ya arrancó dormida
-
-  window.relojNoche = { entrar, salir, brillo: siguienteBrillo };
+  programar();
+  window.relojNoche = { abrir, cerrar: ocultar };
 })();
