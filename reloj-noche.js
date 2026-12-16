@@ -260,7 +260,9 @@
       hora.oninput = () => horaAlarma = hora.value;
       f.appendChild(hora);
       boton(f, 'Poner', () => {
+        horaAlarma = hora.value || horaAlarma;
         if (!horaAlarma) return;
+        hora.onchange = hora.oninput;
         const h = +horaAlarma.split(':')[0];
         const sufijo = h === 0 || h > 12 ? '' : h === 12 ? ' pm' : ' am';
         window.alarmas.crear('pon una alarma a las ' + horaAlarma + sufijo);
