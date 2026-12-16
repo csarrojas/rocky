@@ -16,6 +16,7 @@
 
   const css = document.createElement('style');
   css.textContent = `
+    @import url('https://fonts.googleapis.com/css2?family=Six+Caps&display=swap');
     #rn{position:fixed;inset:0;z-index:1000;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;
       opacity:0;visibility:hidden;transition:opacity 1.2s,visibility 1.2s;font:600 14px system-ui,sans-serif;color:var(--c);
       user-select:none;-webkit-tap-highlight-color:transparent}
@@ -36,7 +37,7 @@
     @keyframes rnSube{to{transform:rotateX(0)}}
     #rn .dp{display:flex;flex-direction:column;gap:calc(var(--w)*.4)}
     #rn .dp i{width:calc(var(--w)*.16);height:calc(var(--w)*.16);border-radius:50%;background:var(--c);opacity:.5}
-    #rn .info{font-size:max(15px,5vmin);letter-spacing:.06em;margin-top:2vmin;text-align:center;opacity:.75}
+    #rn .info{font-family:'Six Caps','Oswald','Arial Narrow',sans-serif;font-weight:400;text-transform:uppercase;font-size:max(34px,12vmin);line-height:1.15;letter-spacing:.05em;margin-top:2vmin;text-align:center;opacity:.75}
     #rn .ctl{position:absolute;left:50%;bottom:calc(8px + env(safe-area-inset-bottom,0px));translate:-50% 0;width:min(96vw,720px);
       max-height:92vh;overflow:auto;box-sizing:border-box;padding:8px 12px;background:#0d0f13;border:1px solid #30343c;border-radius:16px;color:#ddd;display:none}
     #rn .ctl.ver{display:block}
