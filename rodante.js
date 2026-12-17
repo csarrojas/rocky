@@ -3,7 +3,7 @@
 (function () {
 'use strict';
 const NOMBRE = 'Rodante';
-const NIVELES = [["###########", "#S........#", "#.#######.#", "#.#.....#.#", "#.#.###.#.#", "#...#.#...#", "###.#.#####", "#...#.....#", "#.#######.#", "#.......#.#", "#######.#.#", "#.......#.#", "#.#######.#", "#........G#", "###########"], ["###########", "#S...#....#", "#.##.#.##.#", "#.#o...#..#", "#.#.####.##", "#.#......o#", "#.######.##", "#...#o...##", "###.#.#.###", "#...#.#...#", "#.###.###.#", "#.o...#...#", "#.#####.#.#", "#.......#G#", "###########"], ["###########", "#S....#...#", "#.....#...#", "#.o...#.o.#", "#.....#...#", "####.####.#", "#.........#", "#..o...o..#", "#.........#", "###.###.###", "#.........#", "#.o.....o.#", "#.........#", "#.##.#.##G#", "###########"], ["###########", "#S..o...o.#", "#.........#", "#.##.#.##.#", "#.#o...o#.#", "#.#.###.#.#", "#.........#", "#.o.....o.#", "#.###.###.#", "#.#.....#.#", "#.#.o.o.#.#", "#.#.....#.#", "#.#######.#", "#........G#", "###########"], ["###########", "#S...o....#", "#.###.###.#", "#.#.....#.#", "#.#.o.o.#.#", "#...###...#", "###.#o#.###", "#...#.#...#", "#.o.....o.#", "#.#######.#", "#.........#", "#.##o#o##.#", "#.........#", "#o.......G#", "###########"]];
+const NIVELES = [["##########", "#S....#..#", "#.....#..#", "####..#..#", "#.....#..#", "#.o...#..#", "#..####..#", "#..#.....#", "#.o#.....#", "#..#..#..#", "#.....#..#", "#.....#.G#", "##########"], ["##########", "#S.#.....#", "#..#...o.#", "#..#..#..#", "#.o.o.#..#", "#.....#.o#", "#######..#", "#........#", "#.o......#", "#..#######", "#..#.....#", "#..#.....#", "#..#..#..#", "#.....#..#", "#.....#.G#", "##########"], ["##########", "#S...o...#", "#........#", "#######..#", "#...o.#..#", "#.#...#.o#", "#..#..#..#", "#.o#..#..#", "#..#.o#.##", "#..#..#..#", "#.o#.o.o.#", "#..#.....#", "#..#######", "#.o......#", "#.......G#", "##########"], ["##########", "#S.......#", "#...o..o.#", "#######..#", "#o.....#.#", "##...o...#", "#..#######", "#.o#.o...#", "#..#.#..o#", "#..####..#", "#........#", "#o..o..o.#", "#..#..#..#", "#.....#..#", "#...o.#.G#", "##########"], ["##########", "#S.......#", "#...#o.o.#", "#######..#", "#.....#o.#", "#.#.o###.#", "#..#..#..#", "#o.#....o#", "#..#.o...#", "#..####..#", "#o...o.o.#", "#........#", "#..####..#", "#........#", "#....o..G#", "##########"]];
 
 // ---------- Ajustes de física (puedes tocarlos para cambiar la sensación) ----------
 const RAD = 0.3;        // radio de la bola (en celdas)
@@ -20,10 +20,11 @@ let W = 0, H = 0, DPR = 1, cell = 20, angDib = 0, cache = null;
 let activo = false, raf = 0, last = 0, acc = 0;
 let lvl = 0, grid = [], R_ = 0, C_ = 0, inicio = { x: 1.5, y: 1.5 }, meta = { x: 1.5, y: 1.5 }, holes = [];
 let b = { x: 1.5, y: 1.5, vx: 0, vy: 0 };
-let estado = 'menu';              // menu | jugando | cayendo | ganado
+let estado = 'menu';              // menu | calibrando | jugando | cayendo | ganado
 let anim = { t: 0, x: 0, y: 0 };
 let tiempo = 0, caidasNivel = 0, totalT = 0, totalC = 0;
-let tilt = { x: 0, y: 0 }, objetivo = { x: 0, y: 0 }, ref = null, sensorOK = false, angPrev = null;
+let tilt = { x: 0, y: 0 }, objetivo = { x: 0, y: 0 }, ref = null, sensorOK = false, sensorEsperado = false, curS = null, cal = { t: 0 };
+const CAL_SEG = 2.1;     // segundos de la cuenta 3-2-1 para calibrar al empezar cada nivel
 let teclas = {}, arrastre = null, shake = 0, confeti = [];
 let rotM = [1, 0, 0, 0, 1, 0, 0, 0, 1];
 const PUNTOS = [[.7, .2, .68], [-.5, .5, .7], [.1, -.75, .65], [-.2, .1, .97], [.6, -.4, .69], [-.7, -.3, .65], [.2, .85, .48]];
@@ -111,7 +112,7 @@ function cargar(n) {
   b = { x: inicio.x, y: inicio.y, vx: 0, vy: 0 };
   rotM = [1, 0, 0, 0, 1, 0, 0, 0, 1];
   tiempo = 0; caidasNivel = 0; confeti = []; shake = 0;
-  medir(); estado = 'jugando'; ocultarMsg(); actualizarHud();
+  medir(); estado = (sensorOK || sensorEsperado) ? 'calibrando' : 'jugando'; cal.t = 0; acc = 0; ocultarMsg(); actualizarHud();
 }
 
 // ---------- Tablero pre-dibujado (madera, paredes con relieve, agujeros) ----------
@@ -284,6 +285,14 @@ function dibujar() {
   ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.ellipse(bx - r * 0.38, by - r * 0.45, r * 0.2, r * 0.12, -0.6, 0, 7); ctx.fill();
   // confeti (en pantalla)
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (estado === 'calibrando') {
+    const n = Math.max(1, Math.ceil(3 - cal.t / (CAL_SEG / 3)));
+    ctx.fillStyle = 'rgba(4,7,13,.6)'; ctx.fillRect(0, 0, W, H);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#cfe'; ctx.font = '600 17px system-ui,sans-serif';
+    ctx.fillText('Sostén el celular como vas a jugar', W / 2, H / 2 - 80);
+    ctx.fillText('y mantenlo quieto…', W / 2, H / 2 - 54);
+    ctx.fillStyle = '#6af4ff'; ctx.font = '800 96px system-ui,sans-serif'; ctx.fillText(String(n), W / 2, H / 2 + 28);
+  }
   for (const c of confeti) {
     ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.r); ctx.globalAlpha = clamp(c.vida, 0, 1);
     ctx.fillStyle = c.col; ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h); ctx.restore();
@@ -305,9 +314,9 @@ function frame(ts) {
   if (!activo) return;
   raf = requestAnimationFrame(frame);
   const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts;
-  if (W !== innerWidth || H !== innerHeight || angDib !== angulo()) { if (angDib !== angulo()) ref = null; medir(); }
+  if (W !== innerWidth || H !== innerHeight || angDib !== angulo()) { if (angDib !== angulo()) { if (estado === 'jugando') iniciarCalib(); else ref = null; } medir(); }
   // control: sensor, o dedo/teclado si no hay sensor
-  if (!sensorOK) {
+  if (!sensorOK && estado !== 'calibrando') {
     let tx = 0, ty = 0;
     if (arrastre) { tx = clamp(arrastre.dx / 110, -1, 1); ty = clamp(arrastre.dy / 110, -1, 1); }
     if (teclas.ArrowLeft || teclas.a) tx -= 1; if (teclas.ArrowRight || teclas.d) tx += 1;
@@ -318,7 +327,10 @@ function frame(ts) {
   }
   const k = Math.min(1, dt * 24);
   tilt.x += (objetivo.x - tilt.x) * k; tilt.y += (objetivo.y - tilt.y) * k;
-  if (estado === 'jugando') {
+  if (estado === 'calibrando') {
+    cal.t += dt; objetivo.x = objetivo.y = 0;
+    if (cal.t >= CAL_SEG) { ref = (sensorOK && curS) ? { x: curS.x, y: curS.y } : null; estado = 'jugando'; acc = 0; sonidoClic(); }
+  } else if (estado === 'jugando') {
     acc += dt; tiempo += dt;
     while (acc >= 1 / 120) { paso(1 / 120); acc -= 1 / 120; if (estado !== 'jugando') break; }
   } else if (estado === 'cayendo') {
@@ -347,15 +359,21 @@ function actualizarHud() {
 
 // ---------- Sensores ----------
 function angulo() { const a = (screen.orientation && screen.orientation.angle) || window.orientation || 0; return ((a % 360) + 360) % 360; }
+const A_GRADOS = 180 / Math.PI;
 function onOri(e) {
   if (e.beta == null || e.gamma == null) return;
   sensorOK = true;
-  const a = angulo(), be = e.beta, ga = e.gamma;
-  const sx = ga, sy = be;      // ejes del celular = ejes del tablero (ya no dependen de cómo gire la pantalla)
-  if (!ref || angPrev !== a) { ref = { sx, sy }; angPrev = a; }
+  // Hacia dónde tira la gravedad, en los ejes del celular. Así funciona igual de pie, acostado o de lado.
+  const be = e.beta / A_GRADOS, ga = e.gamma / A_GRADOS;
+  const gx = Math.sin(ga) * Math.cos(be), gy = -Math.sin(be);
+  const x = Math.asin(clamp(gx, -1, 1)) * A_GRADOS, y = Math.asin(clamp(-gy, -1, 1)) * A_GRADOS;
+  if (!curS) curS = { x, y }; else { curS.x += (x - curS.x) * 0.35; curS.y += (y - curS.y) * 0.35; }
+  if (!ref && estado !== 'calibrando' && estado !== 'menu') ref = { x: curS.x, y: curS.y };
+  if (!ref || estado === 'calibrando') { objetivo.x = 0; objetivo.y = 0; return; }
   const f = v => { const m = Math.abs(v); if (m < 1) return 0; return Math.sign(v) * Math.min(1, (m - 1) / (GRADOS_MAX - 1)); };
-  objetivo.x = f(sx - ref.sx); objetivo.y = f(sy - ref.sy);
+  objetivo.x = f(curS.x - ref.x); objetivo.y = f(curS.y - ref.y);
 }
+function iniciarCalib() { if (estado === 'jugando') { estado = 'calibrando'; cal.t = 0; objetivo.x = objetivo.y = 0; } }
 async function pedirSensores() {
   try {
     if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
@@ -374,11 +392,11 @@ function boton(id, txt, fn) { const el = msg.querySelector('#' + id); if (el) el
 function mostrarMenu() {
   estado = 'menu';
   panel('<div class="r-t">' + NOMBRE + '</div><div class="r-s">Inclina el celular para llevar la bola hasta la luz verde.<br>Cuidado con los agujeros.</div>' +
-    '<button id="r-go" class="r-b">▶ Toca para empezar</button><div class="r-p">Sostén el celular cómodo: se calibra al empezar.</div>');
+    '<button id="r-go" class="r-b">▶ Toca para empezar</button><div class="r-p">La bola rueda hacia el borde que bajas. Sostén el celular como lo usas normalmente: al empezar cada nivel hay una cuenta 3-2-1 para calibrar.</div>');
   boton('r-go', '', async () => {
     audio(); sonidoClic();
     const ok = await pedirSensores();
-    ref = null; totalT = 0; totalC = 0;
+    ref = null; totalT = 0; totalC = 0; sensorEsperado = ok;
     if (!ok) sensorOK = false;
     cargar(0);
     if (!ok) { hud.n.textContent = 'Sin sensores: arrastra el dedo'; }
@@ -416,14 +434,14 @@ function css() {
 function btn(txt, fn) { const b2 = document.createElement('button'); b2.textContent = txt; b2.onclick = ev => { ev.stopPropagation(); fn(); }; return b2; }
 function abrir() {
   if (activo) return;
-  css(); activo = true; sensorOK = false; ref = null; angPrev = null; objetivo = { x: 0, y: 0 }; tilt = { x: 0, y: 0 };
+  css(); activo = true; sensorOK = false; sensorEsperado = false; ref = null; curS = null; objetivo = { x: 0, y: 0 }; tilt = { x: 0, y: 0 };
   ov = document.createElement('div'); ov.id = 'rodante';
   cv = document.createElement('canvas'); ctx = cv.getContext('2d');
   const barra = document.createElement('div'); barra.className = 'r-hud';
   hud.n = document.createElement('div'); hud.n.className = 'r-n';
   hud.t = document.createElement('div'); hud.c = document.createElement('div');
   const bSon = btn('🔊', () => { sonido = !sonido; bSon.textContent = sonido ? '🔊' : '🔇'; });
-  const bCal = btn('⌖', () => { ref = null; sonidoClic(); });
+  const bCal = btn('⌖', () => { if (estado === 'jugando') iniciarCalib(); else ref = null; sonidoClic(); });
   const bRei = btn('↺', () => { if (estado === 'jugando') { caidasNivel++; b = { x: inicio.x, y: inicio.y, vx: 0, vy: 0 }; } });
   const bSal = btn('✕', cerrar);
   [hud.n, hud.t, hud.c, bCal, bRei, bSon, bSal].forEach(e => barra.appendChild(e));
@@ -453,7 +471,7 @@ function cerrar() {
   if (ov) ov.remove();
   ov = cv = ctx = null; hud = {}; estado = 'menu'; teclas = {}; arrastre = null;
 }
-function onResize() { medir(); const a = angulo(); if (angPrev !== null && a !== angPrev) ref = null; }
+function onResize() { medir(); }
 function onKey(e) {
   if (!activo) return;
   if (e.key === 'Escape' && e.type === 'keydown') { cerrar(); return; }
