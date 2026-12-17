@@ -117,4 +117,7 @@
   ["pointerdown", "keydown"].forEach(e => document.addEventListener(e, reiniciar, true));
 
   window.RockyCaminos = { abrir: invitar, cerrar };
+
+  // Botón en el panel ⚙, sección 📚 Estudio (junto a examen y cultura general)
+  window.panel?.agregar('estudio', '🌍 idiomas', invitar);
 })();
