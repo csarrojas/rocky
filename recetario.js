@@ -1,7 +1,9 @@
 // ===== RECETARIO PERUANO: platos y tragos =====
 // Archivo independiente. Rocky muestra la foto, dice los ingredientes y te guía paso a paso.
-// Fotos:  platos/ceviche.jpg, platos/lomo-saltado.jpg, platos/aji-de-gallina.jpg, platos/causa-rellena.jpg
-//         tragos/pisco-sour.jpg, tragos/chilcano.jpg, tragos/capitan.jpg, tragos/algarrobina.jpg, tragos/chicha-morada.jpg
+// Fotos (carpeta platos/):  ceviche, lomo-saltado, aji-de-gallina, causa-rellena, arroz-con-pollo, papa-a-la-huancaina,
+//         anticuchos, tallarines-verdes, carapulcra, sopa-seca, arroz-chaufa, papa-rellena, seco-de-pollo, cau-cau   (todas .jpg)
+// Fotos (carpeta tragos/):  pisco-sour, chilcano, capitan, algarrobina, chicha-morada, maracuya-sour, aguaymanto-sour,
+//         pisco-punch, vaina, emoliente   (todas .jpg)
 //
 // Por voz (cuando está atento):
 //   "receta del ceviche"  ·  "¿cómo se prepara el lomo saltado?"  ·  "ingredientes de la causa"
@@ -132,6 +134,280 @@
       ],
     },
 
+    {
+      tipo: 'plato', id: 'arroz-con-pollo', nombre: 'Arroz con pollo', para: 'para 4 personas',
+      foto: 'platos/arroz-con-pollo.jpg',
+      claves: /\b(arroz con pollo)\b/,
+      resumen: 'Un arroz verde y sabroso, con culantro, cerveza y pollo tierno.',
+      ingredientes: [
+        '4 presas de pollo, entre muslos y piernas',
+        '2 tazas de arroz',
+        'Un atado de culantro, licuado con un poco de agua',
+        '2 cucharadas de pasta de ají amarillo',
+        '1 cebolla roja grande, picada fina',
+        '3 dientes de ajo, molidos',
+        'Media taza de cerveza rubia',
+        '4 tazas de caldo de pollo caliente',
+        '1 zanahoria en cubitos y 1 taza de arvejas',
+        '1 pimiento rojo en tiras, para decorar',
+        'Aceite, sal, pimienta y comino',
+      ],
+      pasos: [
+        'Sazona las presas con sal, pimienta, comino y un poco del ajo molido. Déjalas reposar quince minutos.',
+        'En una olla grande, dora el pollo en aceite caliente por todos lados y retíralo.',
+        'En la misma olla sofríe la cebolla, el ajo restante y la pasta de ají amarillo por cinco minutos.',
+        'Agrega el culantro licuado y cocina dos minutos más. Vierte la cerveza y deja hervir un momento.',
+        'Regresa el pollo, añade el caldo caliente y cocina tapado por quince minutos.',
+        'Agrega el arroz, la zanahoria y las arvejas. Corrige la sal, cocina a fuego fuerte hasta que se seque el caldo, baja al mínimo, tapa y deja de quince a veinte minutos.',
+        'Sirve con una presa de pollo encima, decora con las tiras de pimiento y acompaña con salsa criolla.',
+      ],
+    },
+    {
+      tipo: 'plato', id: 'papa-a-la-huancaina', nombre: 'Papa a la huancaína', para: 'para 4 personas',
+      foto: 'platos/papa-a-la-huancaina.jpg',
+      claves: /\b(papa a la huancaina|papas a la huancaina|papa huancaina|huancaina)\b/,
+      resumen: 'Papas amarillas bañadas en una cremosa salsa de ají amarillo y queso.',
+      ingredientes: [
+        '6 papas amarillas medianas',
+        '4 ajíes amarillos frescos, sin venas ni pepas, o 3 cucharadas de pasta de ají amarillo',
+        '250 gramos de queso fresco',
+        '6 galletas de soda',
+        'Media taza de leche evaporada',
+        'Media taza de aceite',
+        'Sal al gusto',
+        'Hojas de lechuga, huevos duros y aceitunas negras, para servir',
+      ],
+      pasos: [
+        'Sancocha las papas en agua con sal hasta que estén blandas. Pélalas y déjalas enfriar.',
+        'Si usas ajíes frescos, hiérvelos cinco minutos para quitarles el picor fuerte y escúrrelos.',
+        'Licúa el ají amarillo con el queso fresco, las galletas de soda y la leche evaporada.',
+        'Sin apagar la licuadora, agrega el aceite en hilo y la sal, hasta lograr una crema espesa y suave. Si queda muy espesa, añade un poco más de leche.',
+        'Sirve las papas en rodajas sobre hojas de lechuga y báñalas con la crema.',
+        'Decora con huevo duro y aceitunas negras.',
+      ],
+    },
+    {
+      tipo: 'plato', id: 'anticuchos', nombre: 'Anticuchos', para: 'para 4 personas',
+      foto: 'platos/anticuchos.jpg',
+      claves: /\b(anticuchos?)\b/,
+      resumen: 'Brochetas de corazón de res marinadas en ají panca y asadas a la parrilla.',
+      ingredientes: [
+        '1 kilo de corazón de res limpio, en cubos de tres centímetros',
+        '3 cucharadas de pasta de ají panca',
+        '4 dientes de ajo, molidos',
+        'Media taza de vinagre tinto',
+        '1 cucharadita de comino molido',
+        '1 cucharadita de orégano seco',
+        'Sal y pimienta al gusto',
+        'Un cuarto de taza de aceite, más un poco para bañar',
+        'Palitos de brocheta, remojados en agua',
+        'Papas sancochadas y choclo desgranado, para acompañar',
+        'Salsa de rocoto, para servir',
+      ],
+      pasos: [
+        'Limpia bien el corazón, retirando la grasa y los nervios, y córtalo en cubos.',
+        'Mezcla el vinagre, la pasta de ají panca, el ajo, el comino, el orégano, la sal, la pimienta y el aceite para hacer el adobo.',
+        'Baña la carne con el adobo y déjala marinar en la refrigeradora por lo menos cuatro horas, o mejor toda la noche.',
+        'Ensarta los cubos en los palitos de brocheta.',
+        'Asa en una parrilla muy caliente, de tres a cuatro minutos por lado, bañando con adobo y un poco de aceite para que no se resequen.',
+        'Sirve de inmediato con papas sancochadas, choclo y salsa de rocoto.',
+      ],
+    },
+    {
+      tipo: 'plato', id: 'tallarines-verdes', nombre: 'Tallarines verdes', para: 'para 4 personas',
+      foto: 'platos/tallarines-verdes.jpg',
+      claves: /\b(tallarin verde|tallarines verdes|tallarines|tallarin)\b/,
+      resumen: 'Pasta con una cremosa salsa de albahaca y espinaca, al estilo peruano.',
+      ingredientes: [
+        '500 gramos de tallarines',
+        '2 tazas de hojas de albahaca fresca',
+        '300 gramos de espinaca, sin tallos',
+        '200 gramos de queso fresco',
+        'Media taza de leche evaporada',
+        '3 dientes de ajo',
+        '3 cucharadas de aceite',
+        'Media taza de queso parmesano rallado',
+        'Sal y pimienta al gusto',
+        '4 bistecs a la plancha, para acompañar',
+      ],
+      pasos: [
+        'Hierve los tallarines en abundante agua con sal hasta que estén al dente. Escúrrelos y resérvalos.',
+        'Escalda la espinaca en agua hirviendo por un minuto y pásala enseguida a agua fría, para que conserve su color verde.',
+        'Licúa la espinaca, la albahaca, el ajo, el queso fresco y la leche evaporada hasta obtener una crema verde y espesa.',
+        'Calienta el aceite en una olla grande, vierte la crema y cocina cinco minutos a fuego bajo, moviendo sin parar. Sazona con sal y pimienta.',
+        'Agrega los tallarines y el parmesano, y mezcla hasta que queden bien cubiertos con la salsa.',
+        'Sirve caliente, con un bistec a la plancha al costado.',
+      ],
+    },
+    {
+      tipo: 'plato', id: 'carapulcra', nombre: 'Carapulcra', para: 'para 4 personas',
+      foto: 'platos/carapulcra.jpg',
+      claves: /\b(carapulcra|carapulca)\b/,
+      resumen: 'Guiso ancestral de papa seca con cerdo, maní y ají panca. Se sirve junto a la sopa seca.',
+      ingredientes: [
+        '400 gramos de papa seca picada',
+        '500 gramos de carne de cerdo, en trozos',
+        '1 cebolla grande, picada fina',
+        '4 dientes de ajo, molidos',
+        '3 cucharadas de pasta de ají panca',
+        '1 cucharada de pasta de ají amarillo',
+        '1 cucharadita de comino',
+        '2 clavos de olor y 1 ramita de canela',
+        '2 tazas de caldo de carne caliente',
+        'Media taza de maní tostado y molido',
+        'Un cuadrito de chocolate amargo',
+        'Aceite y sal',
+        'Arroz blanco, para acompañar',
+      ],
+      pasos: [
+        'Tuesta la papa seca en una sartén sin aceite por cinco minutos. Luego remójala en agua tibia por veinte minutos y escúrrela.',
+        'Sazona el cerdo con sal y comino, y dóralo en una olla con aceite caliente.',
+        'Agrega la cebolla, el ajo y las pastas de ají, y sofríe por diez minutos, hasta que el aderezo espese.',
+        'Incorpora la papa seca escurrida, los clavos y la canela, y mezcla bien.',
+        'Añade el caldo caliente y cocina tapado a fuego bajo de cuarenta minutos a una hora, removiendo de vez en cuando, hasta que la papa y el cerdo estén suaves. Si hace falta, agrega más caldo.',
+        'Agrega el maní molido y el chocolate, y cocina diez minutos más, hasta que espese.',
+        'Sirve con arroz blanco, o junto a la sopa seca.',
+      ],
+    },
+    {
+      tipo: 'plato', id: 'sopa-seca', nombre: 'Sopa seca', para: 'para 4 personas',
+      foto: 'platos/sopa-seca.jpg',
+      claves: /\b(sopa seca)\b/,
+      resumen: 'Tallarines con una sabrosa salsa de carne y albahaca, típica de Chincha.',
+      ingredientes: [
+        '400 gramos de tallarines',
+        '400 gramos de carne de res, en trozos pequeños',
+        '1 cebolla grande, picada fina',
+        '4 dientes de ajo, molidos',
+        '2 cucharadas de pasta de ají panca',
+        '2 tomates, pelados y picados',
+        '1 taza de albahaca fresca, picada',
+        '1 cucharadita de orégano seco',
+        '1 taza de caldo de carne',
+        'Queso parmesano rallado, para servir',
+        'Aceite, sal, pimienta y comino',
+      ],
+      pasos: [
+        'Hierve los tallarines en agua con sal y un chorrito de aceite hasta que estén al dente. Escúrrelos y resérvalos.',
+        'Sazona la carne con sal, pimienta y comino, y dórala en una olla con aceite caliente.',
+        'Agrega la cebolla, el ajo y la pasta de ají panca, y sofríe por cinco minutos.',
+        'Añade los tomates y el orégano, y cocina cinco minutos más.',
+        'Vierte el caldo, tapa y cocina a fuego bajo de treinta a cuarenta minutos, hasta que la carne esté suave y la salsa espesa.',
+        'Incorpora la albahaca picada y cocina un minuto más.',
+        'Mezcla la salsa con los tallarines para que se impregnen y sirve con queso parmesano. Es el acompañante clásico de la carapulcra.',
+      ],
+    },
+    {
+      tipo: 'plato', id: 'arroz-chaufa', nombre: 'Arroz chaufa', para: 'para 4 personas',
+      foto: 'platos/arroz-chaufa.jpg',
+      claves: /\b(arroz chaufa|chaufa)\b/,
+      resumen: 'El arroz frito de la cocina chifa, con pollo, tortilla de huevo y cebolla china.',
+      ingredientes: [
+        '4 tazas de arroz cocido del día anterior, frío',
+        '1 pechuga de pollo, en cubitos',
+        '3 huevos, batidos',
+        '4 tallos de cebolla china, en rodajas finas',
+        '1 cucharada de kion rallado',
+        '2 dientes de ajo, molidos',
+        '1 pimiento rojo pequeño, en cubitos',
+        '4 cucharadas de salsa de soya',
+        '1 cucharada de aceite de ajonjolí',
+        'Aceite, sal y pimienta',
+      ],
+      pasos: [
+        'Sazona el pollo con sal, pimienta y un poco de salsa de soya. Saltéalo en un wok o sartén grande, bien caliente y con aceite, hasta que dore. Retíralo.',
+        'Prepara una tortilla fina con los huevos y córtala en tiras.',
+        'En el mismo wok, a fuego fuerte, saltea el ajo y el kion por medio minuto. Agrega el pimiento y cocina un minuto.',
+        'Añade el arroz frío y saltea sin parar, soltando los granos, de tres a cinco minutos.',
+        'Vierte la salsa de soya y el aceite de ajonjolí por los costados del wok y mezcla bien.',
+        'Regresa el pollo y la tortilla, apaga el fuego, agrega la cebolla china y sirve de inmediato.',
+      ],
+    },
+    {
+      tipo: 'plato', id: 'papa-rellena', nombre: 'Papa rellena', para: 'para 4 personas',
+      foto: 'platos/papa-rellena.jpg',
+      claves: /\b(papa rellena|papas rellenas)\b/,
+      resumen: 'Una masa suave de papa rellena de carne sazonada, frita hasta quedar dorada.',
+      ingredientes: [
+        '1 kilo de papas amarillas, sancochadas',
+        '300 gramos de carne molida',
+        '1 cebolla roja mediana, picada fina',
+        '2 dientes de ajo, molidos',
+        '1 cucharada de pasta de ají panca',
+        '2 huevos duros, picados',
+        '6 aceitunas negras, en trozos',
+        '3 cucharadas de pasas',
+        '1 cucharadita de comino',
+        'Media taza de harina y 1 huevo batido, para pasar las papas',
+        'Aceite abundante, para freír',
+        'Sal y pimienta',
+        'Salsa criolla, para acompañar',
+      ],
+      pasos: [
+        'Pela las papas aún calientes y prénsalas hasta tener un puré sin grumos. Sazona con sal y amasa hasta formar una masa suave. Deja enfriar.',
+        'Prepara el relleno: sofríe la cebolla, el ajo y el ají panca. Agrega la carne molida, el comino, la sal y la pimienta, y cocina diez minutos hasta que quede seca.',
+        'Retira del fuego y mezcla con las aceitunas, las pasas y el huevo duro. Deja enfriar.',
+        'Toma una porción de masa, aplástala en la palma de tu mano húmeda, pon una cucharada de relleno y cierra dándole forma ovalada.',
+        'Pasa cada papa por harina y luego por huevo batido.',
+        'Fríe en aceite bien caliente hasta que estén doradas. Escúrrelas en papel absorbente y sirve con salsa criolla.',
+      ],
+    },
+    {
+      tipo: 'plato', id: 'seco-de-pollo', nombre: 'Seco de pollo', para: 'para 4 personas',
+      foto: 'platos/seco-de-pollo.jpg',
+      claves: /\b(seco de pollo|seco de gallina)\b/,
+      resumen: 'Pollo guisado en una salsa verde de culantro, ají amarillo y cerveza.',
+      ingredientes: [
+        '4 presas de pollo, entre muslos y piernas',
+        'Un atado grande de culantro, licuado con un poco de agua',
+        '1 cebolla roja grande, picada fina',
+        '4 dientes de ajo, molidos',
+        '2 cucharadas de pasta de ají amarillo',
+        'Media taza de cerveza',
+        '1 taza de caldo de pollo',
+        '2 papas amarillas, en cuartos',
+        'Media taza de arvejas',
+        'Aceite, sal, pimienta y comino',
+        'Frejoles canarios, arroz blanco y salsa criolla, para acompañar',
+      ],
+      pasos: [
+        'Sazona las presas con sal, pimienta y comino.',
+        'Dora el pollo en una olla con aceite caliente y resérvalo.',
+        'En la misma olla sofríe la cebolla, el ajo y el ají amarillo por cinco minutos.',
+        'Agrega el culantro licuado y cocina cinco minutos más, hasta que la salsa tome un verde oscuro y suelte aceite.',
+        'Regresa el pollo, vierte la cerveza y el caldo, tapa y cocina a fuego bajo.',
+        'A mitad de la cocción, unos quince minutos, añade las papas y las arvejas. Cocina hasta que el pollo y las papas estén suaves.',
+        'Sirve con frejoles canarios, arroz blanco y salsa criolla.',
+      ],
+    },
+    {
+      tipo: 'plato', id: 'cau-cau', nombre: 'Cau cau', para: 'para 4 personas',
+      foto: 'platos/cau-cau.jpg',
+      claves: /\b(cau cau|caucau|cau-cau)\b/,
+      resumen: 'Guiso criollo de mondongo en cubitos, con papa, arvejas y hierbabuena.',
+      ingredientes: [
+        '1 kilo de mondongo, bien limpio y lavado con limón',
+        '1 cebolla roja, picada fina',
+        '4 dientes de ajo, molidos',
+        '2 cucharadas de pasta de ají amarillo',
+        '1 cucharadita de palillo, o cúrcuma en polvo',
+        '1 cucharadita de comino',
+        '2 papas amarillas, en cubitos',
+        '1 taza de arvejas',
+        '2 ramitas de hierbabuena',
+        'Aceite, sal y pimienta',
+        'Arroz blanco, para acompañar',
+      ],
+      pasos: [
+        'Hierve el mondongo en agua con sal hasta que esté suave: unos cuarenta minutos en olla a presión, o más de una hora en olla común. Escúrrelo, reserva el caldo, déjalo enfriar y córtalo en cubitos.',
+        'En una olla, sofríe en aceite la cebolla, el ajo, el ají amarillo, el palillo y el comino por cinco a siete minutos.',
+        'Agrega el mondongo en cubitos, mezcla bien y vierte dos tazas del caldo donde lo hirviste.',
+        'Añade las papas y cocina quince minutos, hasta que estén blandas y el caldo espese un poco.',
+        'Incorpora las arvejas y la hierbabuena, corrige la sal y cocina cinco minutos más.',
+        'Sirve bien caliente, con arroz blanco.',
+      ],
+    },
+
     // ===================== TRAGOS =====================
     {
       tipo: 'trago', id: 'pisco-sour', nombre: 'Pisco sour', para: 'para 4 tragos',
@@ -199,7 +475,7 @@
     {
       tipo: 'trago', id: 'algarrobina', nombre: 'Cóctel de algarrobina', para: 'para 4 tragos',
       foto: 'tragos/algarrobina.jpg',
-      claves: /\b(algarrobina|coctel de algarrobina)\b/,
+      claves: /^(?!.*\bvaina\b).*\b(algarrobina|coctel de algarrobina)\b/,
       resumen: 'Cremoso y dulce, con el jarabe de algarrobo típico del norte del Perú.',
       cierre: CUIDADO,
       ingredientes: [
@@ -238,6 +514,116 @@
         'Apaga el fuego, cuela y deja enfriar.',
         'Añade el azúcar, mezcla hasta que se disuelva y agrega el jugo de limón.',
         'Sirve bien fría, con hielo. ¡Salud!',
+      ],
+    },
+    {
+      tipo: 'trago', id: 'maracuya-sour', nombre: 'Maracuyá sour', para: 'para 4 tragos',
+      foto: 'tragos/maracuya-sour.jpg',
+      claves: /\b(maracuya sour|sour de maracuya)\b/,
+      resumen: 'Un sour fresco y ácido, con el aroma tropical de la maracuyá.',
+      cierre: CUIDADO,
+      ingredientes: [
+        '240 mililitros de pisco quebranta',
+        '120 mililitros de jugo de maracuyá, colado',
+        '60 mililitros de jugo de limón',
+        '90 mililitros de jarabe de goma',
+        '2 claras de huevo',
+        'Una taza de hielo en cubos',
+        'Pulpa de maracuyá y gotas de amargo de angostura, para decorar',
+      ],
+      pasos: [
+        'Pon en la licuadora el pisco, el jugo de maracuyá, el jugo de limón, el jarabe de goma y las claras.',
+        'Agrega el hielo y licúa solo de diez a quince segundos.',
+        'Cuela y sirve en vasos o copas frías, sin hielo.',
+        'Decora con un poco de pulpa de maracuyá y unas gotas de amargo. ¡Salud!',
+      ],
+    },
+    {
+      tipo: 'trago', id: 'aguaymanto-sour', nombre: 'Aguaymanto sour', para: 'para 4 tragos',
+      foto: 'tragos/aguaymanto-sour.jpg',
+      claves: /\b(aguaymanto sour|sour de aguaymanto|aguaymanto)\b/,
+      resumen: 'Un sour con el sabor agridulce del aguaymanto, la fruta dorada de los Andes.',
+      cierre: CUIDADO,
+      ingredientes: [
+        '240 mililitros de pisco quebranta',
+        '1 taza de aguaymantos, sin la cáscara',
+        '90 mililitros de jugo de limón',
+        '90 mililitros de jarabe de goma',
+        '2 claras de huevo',
+        'Una taza de hielo en cubos',
+        'Unos aguaymantos enteros, para decorar',
+      ],
+      pasos: [
+        'Licúa los aguaymantos con el pisco por unos segundos y cuela para retirar las semillas.',
+        'Regresa el líquido a la licuadora con el jugo de limón, el jarabe de goma y las claras.',
+        'Agrega el hielo y licúa de diez a quince segundos.',
+        'Sirve en vasos o copas frías, sin hielo, y decora con un aguaymanto. ¡Salud!',
+      ],
+    },
+    {
+      tipo: 'trago', id: 'pisco-punch', nombre: 'Pisco punch', para: 'para 4 tragos',
+      foto: 'tragos/pisco-punch.jpg',
+      claves: /\b(pisco punch|ponche de pisco)\b/,
+      resumen: 'Un ponche refrescante de pisco, piña y limón.',
+      cierre: CUIDADO,
+      ingredientes: [
+        '240 mililitros de pisco',
+        '120 mililitros de jugo de piña',
+        '120 mililitros de jugo de limón',
+        '90 mililitros de jarabe de goma',
+        'Una taza de hielo en cubos, y más hielo para servir',
+        'Trozos de piña, para decorar',
+      ],
+      pasos: [
+        'Pon en una jarra el pisco, el jugo de piña, el jugo de limón y el jarabe de goma.',
+        'Agrega el hielo y revuelve por unos veinte segundos, hasta que la mezcla esté bien fría.',
+        'Cuela y sirve en vasos con hielo fresco.',
+        'Decora cada vaso con un trozo de piña. ¡Salud!',
+      ],
+    },
+    {
+      tipo: 'trago', id: 'vaina', nombre: 'Vaina', para: 'para 4 tragos',
+      foto: 'tragos/vaina.jpg',
+      claves: /\b(vaina|la vaina)\b/,
+      resumen: 'Un clásico limeño: pisco, algarrobina y yema, suave y espumoso.',
+      cierre: CUIDADO,
+      ingredientes: [
+        '120 mililitros de pisco quebranta',
+        '120 mililitros de vino oporto, o de vino dulce',
+        '60 mililitros de crema de cacao',
+        '4 cucharadas de algarrobina',
+        '2 yemas de huevo',
+        'Una taza de hielo en cubos',
+        'Canela molida, para decorar',
+      ],
+      pasos: [
+        'Pon en la licuadora el pisco, el oporto, la crema de cacao, la algarrobina y las yemas.',
+        'Agrega el hielo y licúa de diez a quince segundos, hasta que quede espumosa.',
+        'Cuela y sirve en copas pequeñas.',
+        'Espolvorea un poco de canela encima. ¡Salud!',
+      ],
+    },
+    {
+      tipo: 'trago', id: 'emoliente', nombre: 'Emoliente', para: 'para 4 vasos',
+      foto: 'tragos/emoliente.jpg',
+      claves: /\b(emoliente)\b/,
+      resumen: 'La bebida caliente de las calles de Lima, sin alcohol, hecha con cebada y hierbas.',
+      ingredientes: [
+        '1 litro y medio de agua',
+        '4 cucharadas de cebada perlada',
+        '2 cucharadas de linaza',
+        'Un puñado de cola de caballo seca',
+        'Un puñado de hojas de llantén',
+        'Unas hojas de alfalfa',
+        '4 cucharadas de azúcar, o miel, o a tu gusto',
+        'El jugo de 2 limones',
+      ],
+      pasos: [
+        'Lava la cebada perlada y hiérvela en el agua por veinte minutos, hasta que se ablande.',
+        'Añade la linaza, la cola de caballo, el llantén y la alfalfa, y hierve diez minutos más.',
+        'Apaga el fuego, tapa y deja reposar cinco minutos.',
+        'Cuela, endulza con el azúcar o la miel y agrega el jugo de limón.',
+        'Sirve bien caliente.',
       ],
     },
   ];
@@ -464,6 +850,11 @@
 
   oyo = function (texto) {
     try {
+      // Si le pides expresamente que duerma, se cierra la receta y la orden sigue su camino
+      if (abierta) {
+        const tt = norm(texto);
+        if (tt.split(' ').length <= 4 && /\b(duermete|a dormir|a la cama|buenas noches)\b/.test(tt)) cerrar();
+      }
       if (atento) {
         const t = norm(texto);
 
@@ -515,6 +906,20 @@
     window.panel.agregar('Curiosidades', '🍲 recetario', () => pedirPorPanel('plato', '¿Qué plato quieres preparar?'));
     window.panel.agregar('Curiosidades', '🍹 tragos', () => pedirPorPanel('trago', '¿Qué trago quieres preparar?'));
   }
+
+  // ---------- Que no se duerma ni ronque con la receta abierta ----------
+  // Mientras la tarjeta está abierta se ignora cualquier paso automático a "dormir" (y su ronquido).
+  // Al cerrar la receta todo vuelve a funcionar como siempre.
+  const setSinGuardia = set;
+  set = function (e) {
+    if (abierta && e === 'dormir') {
+      if (emo === 'sueno' && !busy) setSinGuardia('neutral');   // si estaba bostezando, vuelve a la cara normal
+      return;
+    }
+    setSinGuardia(e);
+  };
+  const empezarRonquidoSinGuardia = empezarRonquido;
+  empezarRonquido = function () { if (abierta) return; empezarRonquidoSinGuardia(); };
 
   window.recetario = { mostrar, cerrar, recetas: RECETAS };
 })();
