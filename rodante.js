@@ -7,15 +7,16 @@ const NIVELES = [["###########", "#S........#", "#.#######.#", "#.#.....#.#", "#
 
 // ---------- Ajustes de física (puedes tocarlos para cambiar la sensación) ----------
 const RAD = 0.3;        // radio de la bola (en celdas)
-const G = 24;           // fuerza de la inclinación
-const ROCE = 0.85;      // rozamiento al rodar
-const VMAX = 11;        // velocidad máxima
+const G = 62;           // fuerza de la inclinación (sube para que ruede más rápido)
+const ROCE = 0.6;       // rozamiento al rodar
+const VMAX = 15;        // velocidad máxima
 const REBOTE = 0.38;    // cuánto rebota en las paredes
-const GRADOS_MAX = 28;  // inclinación (en grados) que da la fuerza máxima
+const GRADOS_MAX = 20;  // inclinación (en grados) que da la fuerza máxima
+const VIBRACION = true; // false = el celular nunca vibra
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 let ov, cv, ctx, hud = {}, msg;
-let W = 0, H = 0, DPR = 1, cell = 20, rot = false, cache = null;
+let W = 0, H = 0, DPR = 1, cell = 20, angDib = 0, cache = null;
 let activo = false, raf = 0, last = 0, acc = 0;
 let lvl = 0, grid = [], R_ = 0, C_ = 0, inicio = { x: 1.5, y: 1.5 }, meta = { x: 1.5, y: 1.5 }, holes = [];
 let b = { x: 1.5, y: 1.5, vx: 0, vy: 0 };
@@ -59,9 +60,9 @@ function soplo(tipo, freq, q, t, dur, vol) {
 function sonidoGolpe(imp) {
   if (!AC || !sonido) return;
   const t = AC.currentTime; if (t - ultimoGolpe < 0.05) return; ultimoGolpe = t;
-  const v = clamp(imp / 7, 0.08, 1);
-  tono('sine', 170 + 70 * v, 52, t, 0.17, 0.25 + 0.7 * v);                  // golpe sordo de madera
-  soplo('bandpass', 1500 + Math.random() * 1500, 1.3, t, 0.07, 0.08 + 0.4 * v);  // chasquido seco
+  const v = clamp(imp / 12, 0.06, 1);
+  tono('sine', 170 + 70 * v, 52, t, 0.17, 0.08 + 0.7 * v);                  // golpe sordo de madera
+  soplo('bandpass', 1500 + Math.random() * 1500, 1.3, t, 0.07, 0.04 + 0.38 * v);  // chasquido seco
   if (v > 0.35) {                                                             // resonancia metálica de la bola
     tono('triangle', 1180 + Math.random() * 120, 1100, t, 0.16, 0.05 * v);
     tono('sine', 2310 + Math.random() * 200, 2200, t, 0.1, 0.03 * v);
@@ -164,7 +165,7 @@ function hacerCache() {
 
 // ---------- Física ----------
 function paso(dt) {
-  const tb = rot ? { x: tilt.y, y: -tilt.x } : tilt;      // si la pantalla está horizontal, el tablero va girado
+  const tb = tilt;      // la inclinación ya viene en los ejes del celular, igual que el tablero
   b.vx += tb.x * G * dt; b.vy += tb.y * G * dt;
   const f = Math.exp(-ROCE * dt); b.vx *= f; b.vy *= f;
   const sp = Math.hypot(b.vx, b.vy);
@@ -195,7 +196,7 @@ function paso(dt) {
     if (vn < 0) {
       b.vx -= (1 + REBOTE) * vn * nx; b.vy -= (1 + REBOTE) * vn * ny;
       b.vx *= 0.995; b.vy *= 0.995;
-      if (-vn > 0.9) golpe(-vn);
+      if (-vn > 1.3) golpe(-vn);
     }
   }
   // agujeros: la bola se siente atraída al borde y cae
@@ -212,18 +213,18 @@ function paso(dt) {
 }
 function golpe(imp) {
   sonidoGolpe(imp);
-  shake = Math.max(shake, Math.min(1, imp / 8));
-  if (imp > 3.5) vibrar(Math.min(60, 15 + imp * 4));
+  if (imp > 4) shake = Math.max(shake, Math.min(1, (imp - 4) / 10));
+  if (VIBRACION && imp > 7) vibrar(Math.round(clamp(imp, 7, 12)));   // toquecito corto, como una bolita pequeña
 }
 function caer(h) {
   estado = 'cayendo'; anim = { t: 0, x: h.x, y: h.y, sx: b.x, sy: b.y };
-  sonidoCaida(); vibrar([40, 60, 130]);
+  sonidoCaida(); if (VIBRACION) vibrar(30);
 }
 function ganar() {
   estado = 'ganado'; anim = { t: 0, x: meta.x, y: meta.y, sx: b.x, sy: b.y };
   totalT += tiempo; totalC += caidasNivel;
   const ultimo = lvl === NIVELES.length - 1;
-  sonidoVictoria(ultimo); vibrar([80, 50, 80, 50, 200]);
+  sonidoVictoria(ultimo); if (VIBRACION) vibrar([30, 60, 30]);
   lanzarConfeti(ultimo ? 160 : 90);
   let mejor = null;
   try {
@@ -241,23 +242,24 @@ function medir() {
   W = innerWidth; H = innerHeight;
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
   cv.style.width = W + 'px'; cv.style.height = H + 'px';
-  rot = W > H * 1.1;
+  angDib = angulo();
   const top = 58 + 8, lado = 10, abajo = 10;
   const aw = W - lado * 2, ah = H - top - abajo;
-  cell = rot ? Math.min(aw / R_, ah / C_) : Math.min(aw / C_, ah / R_);
+  const de_lado = angDib === 90 || angDib === 270;
+  cell = de_lado ? Math.min(aw / R_, ah / C_) : Math.min(aw / C_, ah / R_);
   if (R_) hacerCache();
 }
 function aPantalla() {   // transformación tablero -> pantalla (en unidades de celda)
   const top = 58 + 8, cxp = W / 2, cyp = top + (H - top - 10) / 2;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.translate(cxp, cyp);
-  if (rot) ctx.rotate(Math.PI / 2);
+  ctx.rotate(-angDib * Math.PI / 180);   // el tablero siempre queda fijo respecto al cuerpo del celular
   ctx.scale(cell, cell); ctx.translate(-C_ / 2, -R_ / 2);
 }
 function dibujar() {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
   aPantalla();
-  if (shake > 0.01) ctx.translate((Math.random() - 0.5) * shake * 0.25, (Math.random() - 0.5) * shake * 0.25);
+  if (shake > 0.01) ctx.translate((Math.random() - 0.5) * shake * 0.04, (Math.random() - 0.5) * shake * 0.04);
   if (cache) ctx.drawImage(cache, 0, 0, C_, R_);
   // sombra y bola
   let bx = b.x, by = b.y, esc = 1;
@@ -290,7 +292,7 @@ function dibujar() {
 function lanzarConfeti(n) {
   const top = 58 + 8, cxp = W / 2, cyp = top + (H - top - 10) / 2;
   let sx = (meta.x - C_ / 2) * cell, sy = (meta.y - R_ / 2) * cell;
-  if (rot) { const t = sx; sx = -sy; sy = t; }
+  { const r = -angDib * Math.PI / 180, c = Math.cos(r), s = Math.sin(r), px = sx; sx = px * c - sy * s; sy = px * s + sy * c; }
   const cols = ['#39ff14', '#6af4ff', '#ffd93b', '#ff5d8f', '#ffffff', '#ff9d2e'];
   for (let i = 0; i < n; i++) {
     const a = Math.random() * Math.PI * 2, v = 120 + Math.random() * 380;
@@ -303,15 +305,18 @@ function frame(ts) {
   if (!activo) return;
   raf = requestAnimationFrame(frame);
   const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts;
+  if (W !== innerWidth || H !== innerHeight || angDib !== angulo()) { if (angDib !== angulo()) ref = null; medir(); }
   // control: sensor, o dedo/teclado si no hay sensor
   if (!sensorOK) {
     let tx = 0, ty = 0;
     if (arrastre) { tx = clamp(arrastre.dx / 110, -1, 1); ty = clamp(arrastre.dy / 110, -1, 1); }
     if (teclas.ArrowLeft || teclas.a) tx -= 1; if (teclas.ArrowRight || teclas.d) tx += 1;
     if (teclas.ArrowUp || teclas.w) ty -= 1; if (teclas.ArrowDown || teclas.s) ty += 1;
-    objetivo.x = clamp(tx, -1, 1); objetivo.y = clamp(ty, -1, 1);
+    tx = clamp(tx, -1, 1); ty = clamp(ty, -1, 1);
+    const ar = angDib * Math.PI / 180, ca = Math.cos(ar), sa = Math.sin(ar);   // de pantalla a ejes del tablero
+    objetivo.x = tx * ca - ty * sa; objetivo.y = tx * sa + ty * ca;
   }
-  const k = Math.min(1, dt * 16);
+  const k = Math.min(1, dt * 24);
   tilt.x += (objetivo.x - tilt.x) * k; tilt.y += (objetivo.y - tilt.y) * k;
   if (estado === 'jugando') {
     acc += dt; tiempo += dt;
@@ -346,10 +351,9 @@ function onOri(e) {
   if (e.beta == null || e.gamma == null) return;
   sensorOK = true;
   const a = angulo(), be = e.beta, ga = e.gamma;
-  let sx, sy;
-  if (a === 0) { sx = ga; sy = be; } else if (a === 90) { sx = be; sy = -ga; } else if (a === 180) { sx = -ga; sy = -be; } else { sx = -be; sy = ga; }
+  const sx = ga, sy = be;      // ejes del celular = ejes del tablero (ya no dependen de cómo gire la pantalla)
   if (!ref || angPrev !== a) { ref = { sx, sy }; angPrev = a; }
-  const f = v => { const m = Math.abs(v); if (m < 1.5) return 0; return Math.sign(v) * Math.pow(Math.min(1, (m - 1.5) / (GRADOS_MAX - 1.5)), 1.15); };
+  const f = v => { const m = Math.abs(v); if (m < 1) return 0; return Math.sign(v) * Math.min(1, (m - 1) / (GRADOS_MAX - 1)); };
   objetivo.x = f(sx - ref.sx); objetivo.y = f(sy - ref.sy);
 }
 async function pedirSensores() {
