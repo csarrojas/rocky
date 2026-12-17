@@ -152,5 +152,5 @@
     preguntar();
   }, 4000);
 
-  if (window.panel) window.panel.agregar('Sistema', '🔮 horóscopo', () => { window.panel.cerrar(); aceptar(); });
+  if (window.panel) window.panel.agregar('Relax', '🔮 horóscopo', () => { window.panel.cerrar(); aceptar(); });
 }
