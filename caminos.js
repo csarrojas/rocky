@@ -1,19 +1,38 @@
 /* caminos.js: rutas de idiomas de Rocky (5 paradas) */
 (() => {
-  const PARADAS = [["👋","Saludos"],["💬","Frases comunes"],["🎨","Colores"],["🔢","Números"],["🏆","Reto final"]];
+  const ICONOS = ["👋","💬","🎨","🔢","🏆"];
+  const PARADAS = ["Saludos","Frases comunes","Colores","Números","Reto final"];
   const ES = [
-    ["Hola","Buenos días","Buenas noches","Adiós"],
-    ["Gracias","Por favor","¿Cómo estás?","Me llamo…"],
-    ["Rojo","Azul","Verde","Amarillo"],
-    ["Uno","Dos","Tres","Cuatro"]
+    "Hola|Buenos días|Buenas tardes|Buenas noches|Adiós|Hasta mañana",
+    "Gracias|Por favor|¿Cómo estás?|Me llamo…|Lo siento|No entiendo",
+    "Rojo|Azul|Verde|Amarillo|Negro|Blanco",
+    "Uno|Dos|Tres|Cuatro|Cinco|Seis"
   ];
-  // Cada idioma: 4 paradas separadas por ";" y palabras por "|" (chino: texto~pinyin)
+  // 4 paradas separadas por ";" y palabras por "|" (texto~pronunciación)
   const IDIOMAS = {
-    "Inglés": ["en-US","🇺🇸","Hello|Good morning|Good night|Goodbye;Thank you|Please|How are you?|My name is…;Red|Blue|Green|Yellow;One|Two|Three|Four"],
-    "Alemán": ["de-DE","🇩🇪","Hallo|Guten Morgen|Gute Nacht|Auf Wiedersehen;Danke|Bitte|Wie geht's?|Ich heiße…;Rot|Blau|Grün|Gelb;Eins|Zwei|Drei|Vier"],
-    "Portugués": ["pt-BR","🇧🇷","Olá|Bom dia|Boa noite|Tchau;Obrigado|Por favor|Como vai?|Meu nome é…;Vermelho|Azul|Verde|Amarelo;Um|Dois|Três|Quatro"],
-    "Italiano": ["it-IT","🇮🇹","Ciao|Buongiorno|Buonanotte|Arrivederci;Grazie|Per favore|Come stai?|Mi chiamo…;Rosso|Blu|Verde|Giallo;Uno|Due|Tre|Quattro"],
-    "Chino": ["zh-CN","🇨🇳","你好~nǐ hǎo|早上好~zǎoshang hǎo|晚安~wǎn'ān|再见~zàijiàn;谢谢~xièxie|请~qǐng|你好吗？~nǐ hǎo ma?|我叫…~wǒ jiào…;红色~hóngsè|蓝色~lánsè|绿色~lǜsè|黄色~huángsè;一~yī|二~èr|三~sān|四~sì"]
+    "Inglés": ["en-US","🇺🇸","Hello|Good morning|Good afternoon|Good night|Goodbye|See you tomorrow;Thank you|Please|How are you?|My name is…|I'm sorry|I don't understand;Red|Blue|Green|Yellow|Black|White;One|Two|Three|Four|Five|Six"],
+    "Alemán": ["de-DE","🇩🇪","Hallo|Guten Morgen|Guten Tag|Gute Nacht|Auf Wiedersehen|Bis morgen;Danke|Bitte|Wie geht's?|Ich heiße…|Es tut mir leid|Ich verstehe nicht;Rot|Blau|Grün|Gelb|Schwarz|Weiß;Eins|Zwei|Drei|Vier|Fünf|Sechs"],
+    "Portugués": ["pt-BR","🇧🇷","Olá|Bom dia|Boa tarde|Boa noite|Tchau|Até amanhã;Obrigado|Por favor|Como vai?|Meu nome é…|Desculpe|Não entendo;Vermelho|Azul|Verde|Amarelo|Preto|Branco;Um|Dois|Três|Quatro|Cinco|Seis"],
+    "Italiano": ["it-IT","🇮🇹","Ciao|Buongiorno|Buon pomeriggio|Buonanotte|Arrivederci|A domani;Grazie|Per favore|Come stai?|Mi chiamo…|Mi dispiace|Non capisco;Rosso|Blu|Verde|Giallo|Nero|Bianco;Uno|Due|Tre|Quattro|Cinque|Sei"],
+    "Francés": ["fr-FR","🇫🇷","Salut|Bonjour|Bon après-midi|Bonne nuit|Au revoir|À demain;Merci|S'il vous plaît|Comment ça va ?|Je m'appelle…|Désolé|Je ne comprends pas;Rouge|Bleu|Vert|Jaune|Noir|Blanc;Un|Deux|Trois|Quatre|Cinq|Six"],
+    "Chino": ["zh-CN","🇨🇳","你好~nǐ hǎo|早上好~zǎoshang hǎo|下午好~xiàwǔ hǎo|晚安~wǎn'ān|再见~zàijiàn|明天见~míngtiān jiàn;谢谢~xièxie|请~qǐng|你好吗？~nǐ hǎo ma?|我叫…~wǒ jiào…|对不起~duìbuqǐ|我不懂~wǒ bù dǒng;红色~hóngsè|蓝色~lánsè|绿色~lǜsè|黄色~huángsè|黑色~hēisè|白色~báisè;一~yī|二~èr|三~sān|四~sì|五~wǔ|六~liù"],
+    "Japonés": ["ja-JP","🇯🇵","やあ~yā|おはようございます~ohayō gozaimasu|こんにちは~konnichiwa|おやすみなさい~oyasuminasai|さようなら~sayōnara|また明日~mata ashita;ありがとう~arigatō|お願いします~onegai shimasu|お元気ですか~ogenki desu ka|私の名前は…~watashi no namae wa…|ごめんなさい~gomen nasai|わかりません~wakarimasen;赤~aka|青~ao|緑~midori|黄色~kiiro|黒~kuro|白~shiro;一~ichi|二~ni|三~san|四~yon|五~go|六~roku"],
+    "Coreano": ["ko-KR","🇰🇷","안녕~annyeong|좋은 아침이에요~joeun achimieyo|안녕하세요~annyeonghaseyo|안녕히 주무세요~annyeonghi jumuseyo|안녕히 가세요~annyeonghi gaseyo|내일 봐요~naeil bwayo;감사합니다~gamsahamnida|부탁합니다~butakamnida|잘 지내세요?~jal jinaeseyo?|제 이름은…~je ireumeun…|미안합니다~mianhamnida|모르겠어요~moreugesseoyo;빨간색~ppalgansaek|파란색~paransaek|초록색~choroksaek|노란색~noransaek|검은색~geomeunsaek|흰색~huinsaek;하나~hana|둘~dul|셋~set|넷~net|다섯~daseot|여섯~yeoseot"]
+  };
+  // Habilidades: [nombre de parada, "término=explicación|..."]
+  const HABILIDADES = {
+    "Programación": ["💻", [
+      ["Primeros pasos","Programa=Lista de instrucciones para la computadora|Algoritmo=Pasos ordenados para resolver un problema|Código=Instrucciones escritas en un lenguaje|Error (bug)=Fallo que hace que algo no funcione|Lenguaje=Reglas para escribir instrucciones|Ejecutar=Poner en marcha el programa"],
+      ["Datos","Variable=Caja con nombre que guarda un dato|Número=Dato para hacer cálculos|Texto=Letras escritas entre comillas|Booleano=Solo puede ser verdadero o falso|Lista=Varios datos en orden|Constante=Dato que no se vuelve a asignar"],
+      ["Decisiones","if=Hace algo solo si se cumple la condición|else=Lo que pasa si no se cumple|Condición=Pregunta de verdadero o falso|for=Repite recorriendo una cuenta|while=Repite mientras algo sea verdadero|Función=Bloque con nombre que se puede reutilizar"],
+      ["La web","HTML=Da la estructura a una página|CSS=Da colores y diseño|JavaScript=Da movimiento e interacción|Navegador=Programa que muestra las páginas|Servidor=Computadora que entrega la página|Repositorio=Lugar donde se guarda el proyecto"]
+    ]],
+    "Finanzas": ["💰", [
+      ["Lo básico","Ingreso=Dinero que recibes|Gasto=Dinero que usas|Presupuesto=Plan de cuánto ganar y gastar|Ahorro=Dinero que guardas para después|Necesidad=Algo sin lo que no puedes vivir bien|Deseo=Algo que gusta pero puede esperar"],
+      ["Ahorrar","Meta=Para qué y cuánto quieres ahorrar|Fondo de emergencia=Reserva para imprevistos|Gasto hormiga=Compras pequeñas que suman mucho|Gasto fijo=Pago que se repite, como el alquiler|Gasto variable=Cambia cada mes|Comparar precios=Revisar opciones antes de comprar"],
+      ["Deudas","Préstamo=Dinero que debes devolver|Interés=Costo de usar dinero prestado|Cuota=Parte que pagas cada cierto tiempo|Tarjeta de crédito=Compras hoy y pagas después|Mora=Atraso en un pago|TCEA=Costo anual total de un crédito"],
+      ["Crecer","Inversión=Usar dinero buscando ganancia|Riesgo=Posibilidad de perder|Rentabilidad=Lo que gana una inversión|Inflación=Subida general de precios|Diversificar=No poner todo en un solo lugar|Estafa=Engaño para quitarte dinero"]
+    ]]
   };
   const CLAVE = "rocky-caminos";
   let avance = {};
@@ -56,51 +75,58 @@
   function cerrar() { if (window.speechSynthesis) speechSynthesis.cancel(); caja?.remove(); caja = null; }
 
   function invitar() {
-    const p = "¿Qué tal si empezamos una nueva ruta de aprendizaje? Dime qué idioma te gustaría aprender.";
+    const p = "¿Qué tal si empezamos una nueva ruta de aprendizaje? Dime qué te gustaría aprender.";
     pantalla(p); decir(p);
     for (const n in IDIOMAS) boton(`${IDIOMAS[n][1]} ${n}`, () => ruta(n));
+    for (const n in HABILIDADES) boton(`${HABILIDADES[n][0]} ${n}`, () => ruta(n));
     boton("Ahora no", cerrar);
   }
-  function ruta(idioma) {
-    pantalla(`Tu camino de ${idioma.toLowerCase()}`);
-    const hechas = avance[idioma] || 0;
+  const nombreParada = (c, i) => i === 4 ? PARADAS[4] : HABILIDADES[c] ? HABILIDADES[c][1][i][0] : PARADAS[i];
+  function ruta(curso) {
+    pantalla(`Tu camino de ${curso.toLowerCase()}`);
+    const hechas = avance[curso] || 0;
     const r = document.createElement("div"); r.className = "ruta"; caja.appendChild(r);
-    PARADAS.forEach(([icono, nombre], i) => {
-      const b = boton(`<b>${i > hechas ? "🔒" : icono}</b>${nombre}${i < hechas ? "<small>completada ✓</small>" : ""}`,
-        () => (i < 4 ? leccion(idioma, i) : reto(idioma, 0)), r);
+    ICONOS.forEach((icono, i) => {
+      const b = boton(`<b>${i > hechas ? "🔒" : HABILIDADES[curso] && i < 4 ? "⭐" : icono}</b>${nombreParada(curso, i)}${i < hechas ? "<small>completada ✓</small>" : ""}`,
+        () => (i < 4 ? leccion(curso, i) : reto(curso, 0)), r);
       b.className = "parada"; b.disabled = i > hechas;
     });
-    boton("Cambiar idioma", invitar); boton("Cerrar", cerrar);
+    boton("Cambiar de ruta", invitar); boton("Cerrar", cerrar);
   }
-  const palabras = (idioma, i) => IDIOMAS[idioma][2].split(";")[i].split("|").map(x => x.split("~"));
-  function completar(idioma, i) { avance[idioma] = Math.max(avance[idioma] || 0, i + 1); guardar(); ruta(idioma); }
+  // Cada tarjeta: [lo que se aprende, su significado, pronunciación]
+  function tarjetas(curso, i) {
+    if (HABILIDADES[curso]) return HABILIDADES[curso][1][i][1].split("|").map(x => x.split("="));
+    const es = ES[i].split("|");
+    return IDIOMAS[curso][2].split(";")[i].split("|").map((x, k) => { const [t, pin] = x.split("~"); return [t, es[k], pin]; });
+  }
+  const sonar = (curso, [t, m]) => HABILIDADES[curso] ? decir(`${t}. ${m}`) : decir(t, IDIOMAS[curso][0]);
+  const conPin = (t, pin) => pin ? `${t}<br>${pin}` : t;
+  function completar(curso, i) { avance[curso] = Math.max(avance[curso] || 0, i + 1); guardar(); ruta(curso); }
 
-  function leccion(idioma, i) {
-    pantalla(`${PARADAS[i][1]}: toca para escuchar y repite`);
-    palabras(idioma, i).forEach(([t, pin], k) =>
-      boton(`<span style="font-size:1.4rem">${t}</span>${pin ? "<br>" + pin : ""}<small>${ES[i][k]}</small>`,
-        () => decir(t, IDIOMAS[idioma][0])));
-    boton("✅ Ya las aprendí", () => completar(idioma, i));
-    boton("Volver al camino", () => ruta(idioma));
+  function leccion(curso, i) {
+    pantalla(`${nombreParada(curso, i)}: toca para escuchar y repite`);
+    tarjetas(curso, i).forEach(c =>
+      boton(`<span style="font-size:1.3rem">${conPin(c[0], c[2])}</span><small>${c[1]}</small>`, () => sonar(curso, c)));
+    boton("✅ Ya lo aprendí", () => completar(curso, i));
+    boton("Volver al camino", () => ruta(curso));
   }
-  function reto(idioma, n) {
-    if (n === 4) { // una pregunta por cada parada anterior
-      completar(idioma, 4);
-      decir("¡Excelente! Completaste el camino.");
-      return;
-    }
-    const k = Math.floor(Math.random() * 4), [correcta, pin] = palabras(idioma, n)[k];
-    pantalla(`¿Cómo se dice «${ES[n][k]}»?`);
-    palabras(idioma, n).sort(() => Math.random() - 0.5).forEach(([t, p]) => {
-      const b = boton(p ? `${t}<br>${p}` : t, () => {
-        decir(t, IDIOMAS[idioma][0]);
-        if (t !== correcta) { b.disabled = true; b.innerHTML += "<small>Vuelve a intentarlo</small>"; return; }
+  function reto(curso, n) { // dos preguntas por cada parada
+    if (n === 8) { completar(curso, 4); decir("¡Excelente! Completaste el camino."); return; }
+    const lista = tarjetas(curso, n % 4);
+    const buena = lista[Math.floor(Math.random() * lista.length)];
+    pantalla(HABILIDADES[curso] ? `¿Qué es? «${buena[1]}»` : `¿Cómo se dice «${buena[1]}»?`);
+    const otras = lista.filter(c => c !== buena).sort(() => Math.random() - 0.5).slice(0, 3);
+    [buena, ...otras].sort(() => Math.random() - 0.5).forEach(c => {
+      const b = boton(conPin(c[0], c[2]), () => {
+        sonar(curso, c);
+        if (c !== buena) { b.disabled = true; b.innerHTML += "<small>Vuelve a intentarlo</small>"; return; }
         caja.querySelectorAll("button").forEach(x => (x.disabled = true));
         b.innerHTML += "<small>¡Correcto! ✓</small>";
-        setTimeout(() => caja && reto(idioma, n + 1), 1300);
+        const actual = caja;
+        setTimeout(() => caja === actual && reto(curso, n + 1), HABILIDADES[curso] ? 3500 : 1300);
       });
     });
-    boton("Salir del reto", () => ruta(idioma));
+    boton("Salir del reto", () => ruta(curso));
   }
 
   // Rocky se aburre: 60 s sin toques (solo después del primer toque, una vez por visita)
@@ -119,5 +145,5 @@
   window.RockyCaminos = { abrir: invitar, cerrar };
 
   // Botón en el panel ⚙, sección 📚 Estudio (junto a examen y cultura general)
-  window.panel?.agregar('estudio', '🌍 idiomas', invitar);
+  window.panel?.agregar('estudio', '🧭 rutas', invitar);
 })();
