@@ -120,8 +120,10 @@
     #mill .m-fin .g{font:900 clamp(40px,13vw,64px)/1.1 system-ui,sans-serif;color:#ffd84d;text-shadow:0 0 24px rgba(255,216,77,.55);margin:6px 0}
     #mill .m-fin .s{font:500 14px system-ui,sans-serif;color:#9ea6d8;margin-bottom:12px}
     #mill .m-fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
-    #face{transition:transform .5s ease}
-    body.millonario-on #face{transform:translateY(-9vh)}
+    #face{transition:translate .55s cubic-bezier(.2,.9,.3,1.08),scale .55s cubic-bezier(.2,.9,.3,1.08)}
+    body.millonario-on #face{transform:none !important;translate:0 var(--m-dy,0px);scale:var(--m-s,1)}
+    body.millonario-on #camiseta{opacity:0 !important}
+    body.millonario-on #camToggle,body.millonario-on #camRiel{display:none}
     @media (max-height:560px){#mill .m-op{padding:6px 10px}#mill .m-pregunta{margin:2px 2px 6px}}
   `;
   document.head.appendChild(estilo);
@@ -213,9 +215,37 @@
       puntosEl.appendChild(d);
     }
   };
+  // ===== Ojos: se achican y se acomodan entre la fecha (arriba) y el recuadro del juego (abajo) =====
+  //   Mientras el juego está abierto, la camiseta se oculta; al cerrarlo todo vuelve a como estaba.
+  const TAM_MAX_OJOS = 0.55;                // tamaño máximo de los ojos durante el juego (1 = tamaño normal)
+  const ajustarOjos = () => {
+    if (!activo) return;
+    const vw = innerWidth, vh = innerHeight, vmin = Math.min(vw, vh);
+    let arriba = 10;                        // parte baja de la fecha (o del reloj)
+    const reloj = document.getElementById('reloj');
+    if (reloj) {
+      [reloj, reloj.querySelector('.fecha span'), reloj.querySelector('.fecha')].forEach(el => {
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        if (r.height > 0) arriba = Math.max(arriba, r.bottom);
+      });
+    }
+    const abajo = vh - panelEl.offsetHeight;                // parte alta del recuadro
+    const alto = Math.max(abajo - arriba, 40);
+    const s = Math.min(TAM_MAX_OJOS, Math.max(0.2, (alto * 0.86) / (0.38 * vmin)));   // 0.38 vmin = ojos más grandes (asustado)
+    const centro = arriba + alto / 2;
+    const css = document.documentElement.style;
+    css.setProperty('--m-s', s.toFixed(3));
+    css.setProperty('--m-dy', (centro - vh / 2).toFixed(1) + 'px');
+  };
+  let vigia = null;
+  addEventListener('resize', ajustarOjos);
+
   const abrir = () => {
-    document.body.classList.add('millonario-on', 'examen-on');            // los ojos suben un poco para que el recuadro no los tape
+    document.body.classList.add('millonario-on', 'examen-on');            // examen-on: para que otros módulos no interrumpan el juego
     raiz.classList.add('on');
+    ajustarOjos();
+    if (!vigia && window.ResizeObserver) { vigia = new ResizeObserver(ajustarOjos); vigia.observe(panelEl); }   // si el recuadro cambia de alto, los ojos se reacomodan
     requestAnimationFrame(() => requestAnimationFrame(() => raiz.classList.add('abierto')));
   };
   const pararTiempo = () => { clearInterval(timerId); timerId = 0; };
@@ -225,7 +255,8 @@
     try { speechSynthesis.cancel(); } catch (_) {}
     raiz.classList.remove('abierto');
     document.body.classList.remove('millonario-on', 'examen-on');
-    setTimeout(() => { if (!activo) raiz.classList.remove('on'); }, 550);
+    if (vigia) { vigia.disconnect(); vigia = null; }
+    setTimeout(() => { if (!activo) { raiz.classList.remove('on'); document.documentElement.style.removeProperty('--m-s'); document.documentElement.style.removeProperty('--m-dy'); } }, 700);
     if (['nerd', 'alegria', 'pensativo', 'emocionado', 'asustado', 'tristeza'].includes(emo)) cara('neutral');
   };
   raiz.querySelector('.m-x').onclick = ev => { ev.stopPropagation(); cerrar(); };
