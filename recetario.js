@@ -703,7 +703,7 @@
   }
   window.addEventListener('resize', ajustarAlto);
 
-  let rec = null, vista = 'ing', paso = 0, abierta = false, tCierre = null, ocupado = false;
+  let rec = null, vista = 'ing', paso = 0, abierta = false, tCierre = null, ocupado = false, tAbrio = 0;
 
   function programarCierre() {
     clearTimeout(tCierre);
@@ -809,6 +809,7 @@
     imgEl.onerror = () => fotoEl.classList.add('sin');   // si aún no está la foto, no se rompe nada
     imgEl.src = r.foto;
     abierta = true;
+    tAbrio = Date.now();                       // para que el mismo toque que la abre no la cierre
     ajustarAlto();
     pintar();
     caja.classList.add('on');
@@ -839,7 +840,7 @@
     else if (a === 'ant') { vista === 'pas' && (paso === 0 ? verIngredientes(false) : (paso--, pintar())); }
     else if (a === 'rep') repetir();
   });
-  document.addEventListener('click', ev => { if (abierta && !ev.target.closest('#recCaja')) cerrar(); });
+  document.addEventListener('click', ev => { if (abierta && Date.now() - tAbrio > 800 && !ev.target.closest('#recCaja')) cerrar(); });
 
   // ---------- Voz ----------
   const RX_PEDIDO = /\b(receta|recetas|recetario|prepar\w*|ingredientes?|cocin\w*|como (se )?(hace|hago|hacer|cocina|preparo)|plato|trago|tragos|coctel|cocteles|bebida)\b/;
