@@ -26,6 +26,8 @@
       palabras: ['blackjack', 'ahorcado', 'galaga', 'pacman', 'sopa', 'sudoku', 'ajedrez', 'retos', 'mate en'] },
     { id: 'curiosidades', titulo: '🔎 Curiosidades',
       palabras: ['dato', 'historia', 'curios'] },
+    { id: 'cocina',    titulo: '🍽️ Cocina',
+      palabras: ['recetario', 'tragos', 'receta'] },
     { id: 'relax',     titulo: '😌 Relax',
      palabras: ['chiste', 'adivinanza', 'selfie', 'foto'] },
     { id: 'estilo',    titulo: '👕 Estilo',
@@ -33,7 +35,16 @@
     { id: 'otros',     titulo: '🧩 Otros', palabras: [] },
   ];
     const SE_QUEDA_ABIERTO = ['sonidos', 'ojos:'];       // botones que no cierran el panel al tocarlos
-    const OCULTOS = ['constante'];              // botones que no se muestran en el panel
+    const OCULTOS = ['constante'];              // botones que no se muestran en el panel (en cualquier sección)
+    // Botones que no se muestran SOLO en la sección indicada (siguen existiendo, pero fuera del panel)
+    const OCULTOS_EN = { relax: ['repetir', 'desde el 1'] };
+    // Botones a los que se les cambia el texto en el panel: { seccion, contiene (sin tildes ni mayúsculas), texto }
+    const RENOMBRAR = [ { seccion: 'relax', contiene: 'foto', texto: '🤳 selfie' } ];
+    // Secciones que, en vez de desplegarse como lista pequeña, abren un MENÚ grande en columnas.
+    // Para agregar otras, escribe su id aquí: 'climas', 'fiestas', 'estudio', 'curiosidades', 'relax', 'estilo', 'tiempo'...
+    const SECCIONES_MENU = ['emociones', 'juegos'];
+    const MENU_TOPE_PX = 98;                    // distancia al borde superior (deja libre la hora y la fecha)
+    const MENU_BAJO_PX = 100;                   // espacio libre abajo para los iconos. Más alto = menú más corto
 
   // ---------- Estilos ----------
   const estilo = document.createElement('style');
@@ -71,6 +82,26 @@
     body #camRiel button{width:42px;height:42px;padding:3px;border-radius:9px;background:rgba(11,22,36,.45);border-width:1.5px}
     body #camRiel button.ninguna{font-size:17px}
     body #camToggle{width:36px;height:36px;font-size:17px;bottom:calc(58px + env(safe-area-inset-bottom,0px))}
+    /* Secciones que abren menú: la lista pequeña no se usa, solo el título */
+    #recursos details.es-menu .rec-lista{display:none !important}
+    #recursos details.es-menu summary div::after{content:' ▸';opacity:.6}
+    /* Menú en columnas (mismo estilo que el recetario) */
+    #panelMenu{position:fixed;z-index:44;left:50%;top:calc(${MENU_TOPE_PX}px + env(safe-area-inset-top,0px));
+      translate:-50% -24px;width:min(94vw,520px);
+      max-height:calc(100dvh - ${MENU_TOPE_PX}px - ${MENU_BAJO_PX}px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+      box-sizing:border-box;padding:10px;border-radius:16px;color:#e8f6ff;
+      background:rgba(7,14,24,.94);border:1px solid rgba(29,58,82,.9);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+      font:600 13px system-ui,sans-serif;opacity:0;pointer-events:none;transition:translate .35s ease,opacity .3s;
+      display:flex;flex-direction:column;gap:8px;overflow:hidden}
+    #panelMenu.on{translate:-50% 0;opacity:1;pointer-events:auto}
+    #panelMenu .cab{flex:none;display:flex;align-items:center;gap:8px}
+    #panelMenu .cab span{flex:1;font-size:15px}
+    #panelMenu .rej{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+      display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+    #panelMenu button{font:600 13px/1.25 system-ui,sans-serif;color:#cfeefb;background:rgba(11,22,36,.75);
+      border:1px solid rgba(29,58,82,.9);border-radius:12px;padding:11px 8px;text-align:center}
+    #panelMenu button:active{background:rgba(18,64,92,.9)}
+    #panelMenu .x{flex:none;border-radius:999px;padding:6px 12px;color:#9bd7ee}
   `;
   document.head.appendChild(estilo);
 
@@ -111,6 +142,10 @@
     d.appendChild(s);
     d.appendChild(lista);
     d.style.display = 'none';                 // se muestra cuando tiene botones
+    if (SECCIONES_MENU.indexOf(id) >= 0) {     // esta sección abre un menú grande en vez de desplegarse
+      d.classList.add('es-menu');
+      s.addEventListener('click', ev => { ev.preventDefault(); abrirMenu(id); });
+    }
     d.addEventListener('toggle', () => {       // se abre una sección a la vez, para que quepa en pantallas pequeñas
       if (d.open) Object.keys(secciones).forEach(k => { if (secciones[k].d !== d) secciones[k].d.open = false; });
     });
@@ -141,7 +176,11 @@
     if (btn.tagName !== 'BUTTON' || btn.dataset.enPanel) return;
     btn.dataset.enPanel = '1';
     if (OCULTOS.some(w => quitarTildes(btn.textContent + ' ' + (btn.dataset.cat || '')).indexOf(w) >= 0)) return;   // no se muestra en el panel
-    const sec = secciones[clasificar(btn)];
+    const id = clasificar(btn);
+    const txt = quitarTildes(btn.textContent);
+    if ((OCULTOS_EN[id] || []).some(w => txt.indexOf(w) >= 0)) return;                 // oculto en esta sección
+    RENOMBRAR.forEach(r => { if (r.seccion === id && txt.indexOf(r.contiene) >= 0) btn.textContent = r.texto; });
+    const sec = secciones[id];
     sec.lista.appendChild(btn);
     sec.cuenta++;
     sec.n.textContent = sec.cuenta;
@@ -164,6 +203,52 @@
     engranaje.classList.remove('abierto');
   };
   const alternar = () => (panelEl.classList.contains('abierto') ? cerrar() : abrir());
+
+  // ---------- Menú en columnas (Emociones, Juegos...) ----------
+  // Muestra los botones de la sección como una lista grande; al tocar uno se ejecuta el botón original.
+  const panelMenu = document.createElement('div');
+  panelMenu.id = 'panelMenu';
+  panelMenu.innerHTML = '<div class="cab"><span class="tt"></span><button type="button" class="x" aria-label="Cerrar">✕</button></div><div class="rej"></div>';
+  document.body.appendChild(panelMenu);
+  let menuAbierto = false, tMenu = 0, tMenuCierre = null;
+
+  const cerrarMenu = () => {
+    menuAbierto = false;
+    panelMenu.classList.remove('on');
+    clearTimeout(tMenuCierre);
+  };
+  const abrirMenu = id => {
+    const sec = secciones[id];
+    if (!sec) return;
+    const cfg = SECCIONES.find(x => x.id === id);
+    panelMenu.querySelector('.tt').textContent = cfg ? cfg.titulo : id;
+    const rej = panelMenu.querySelector('.rej');
+    rej.textContent = '';
+    [...sec.lista.children].forEach(orig => {   // los botones de la sección, tal como llegaron (incluso los que se agreguen después)
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = orig.textContent;
+      b._origen = orig;
+      rej.appendChild(b);
+    });
+    rej.scrollTop = 0;
+    cerrar();                                    // se esconde el panel pequeño
+    menuAbierto = true;
+    tMenu = Date.now();                          // para que el mismo toque que lo abre no lo cierre
+    panelMenu.classList.add('on');
+    clearTimeout(tMenuCierre);
+    tMenuCierre = setTimeout(cerrarMenu, 60000); // se cierra solo al minuto sin usarlo
+  };
+  panelMenu.addEventListener('click', ev => {
+    ev.stopPropagation();
+    const b = ev.target.closest('button');
+    if (!b) return;
+    cerrarMenu();
+    if (b._origen) b._origen.click();            // ejecuta el botón original (emoción, juego...)
+  });
+  document.addEventListener('click', ev => {     // tocar fuera del menú lo cierra
+    if (menuAbierto && Date.now() - tMenu > 500 && !ev.target.closest('#panelMenu')) cerrarMenu();
+  });
 
   engranaje.addEventListener('click', ev => { ev.stopPropagation(); alternar(); });
   cerrarBtn.addEventListener('click', ev => { ev.stopPropagation(); cerrar(); });
@@ -252,7 +337,7 @@
       if (habla) ultimaEscucha = ahora;
       else if (ahora - ultimaEscucha > MIC_INACTIVO_SEG * 1000) detenerEscucha();
     }
-    const algoAbierto = panelEl.classList.contains('abierto') ||
+    const algoAbierto = panelEl.classList.contains('abierto') || menuAbierto ||
       !!document.querySelector('#camRiel.abierto, #panelReloj.abierto, #panelTemp.abierto');
     if (algoAbierto) ultimoToque = ahora;
     if (ahora - ultimoToque > BOTONES_INACTIVO_SEG * 1000 && !document.body.classList.contains('botones-ocultos')) {

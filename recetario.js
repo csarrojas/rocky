@@ -960,8 +960,8 @@
 
   // ---------- Botones del panel ----------
   if (window.panel && window.panel.agregar) {
-    window.panel.agregar('Curiosidades', '🍲 recetario', () => abrirMenu('plato'));
-    window.panel.agregar('Curiosidades', '🍹 tragos', () => abrirMenu('trago'));
+    window.panel.agregar('Cocina', '🍲 recetario', () => abrirMenu('plato'));
+    window.panel.agregar('Cocina', '🍹 tragos', () => abrirMenu('trago'));
   }
 
   // ---------- Que no se duerma ni ronque con la receta abierta ----------
