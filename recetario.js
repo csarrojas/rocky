@@ -672,6 +672,22 @@
     #recCaja button{font:600 13px system-ui,sans-serif;color:#9bd7ee;background:rgba(11,22,36,.75);
       border:1px solid rgba(29,58,82,.9);border-radius:999px;padding:6px 12px}
     #recCaja button:active{background:rgba(18,64,92,.9)}
+    #recMenu{position:fixed;z-index:44;left:50%;top:calc(${TOPE_PX}px + env(safe-area-inset-top,0px));
+      translate:-50% -24px;width:min(94vw,520px);
+      max-height:calc(100dvh - ${TOPE_PX}px - ${BAJO_PX}px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+      box-sizing:border-box;padding:10px;border-radius:16px;color:#e8f6ff;
+      background:rgba(7,14,24,.94);border:1px solid rgba(29,58,82,.9);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+      font:600 13px system-ui,sans-serif;opacity:0;pointer-events:none;transition:translate .35s ease,opacity .3s;
+      display:flex;flex-direction:column;gap:8px;overflow:hidden}
+    #recMenu.on{translate:-50% 0;opacity:1;pointer-events:auto}
+    #recMenu .cab{flex:none;display:flex;align-items:center;gap:8px}
+    #recMenu .cab span{flex:1;font-size:15px}
+    #recMenu .rej{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+      display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+    #recMenu button{font:600 13px/1.25 system-ui,sans-serif;color:#cfeefb;background:rgba(11,22,36,.75);
+      border:1px solid rgba(29,58,82,.9);border-radius:12px;padding:11px 8px;text-align:center}
+    #recMenu button:active{background:rgba(18,64,92,.9)}
+    #recMenu .x{flex:none;border-radius:999px;padding:6px 12px;color:#9bd7ee}
     @media (orientation:landscape) and (max-height:520px){
       #recCaja{width:min(96vw,640px)}
       #recCaja .foto{min-height:40px}
@@ -803,6 +819,7 @@
   function mostrar(r) {
     if (ocupado) return;
     ocupado = true; setTimeout(() => { ocupado = false; }, 600);
+    cerrarMenu();
     if (window.imagenes && window.imagenes.cerrar) safe(() => window.imagenes.cerrar());
     rec = r; vista = 'ing'; paso = 0;
     fotoEl.classList.remove('sin');
@@ -896,16 +913,55 @@
     oyoSinRecetario(texto);
   };
 
-  // ---------- Botones del panel ----------
-  function pedirPorPanel(tipo, pregunta) {
-    const q = window.prompt(pregunta + ' (' + delTipo(tipo).map(r => r.nombre).join(', ') + ')');
-    if (!q) return;
-    const p = delTipo(tipo).find(r => r.claves.test(norm(q)));
-    if (p) mostrar(p); else hablar('No tengo esa receta todavía.');
+  // ---------- Menú de platos / tragos (se abre desde el panel) ----------
+  const menu = document.createElement('div');
+  menu.id = 'recMenu';
+  menu.innerHTML = '<div class="cab"><span class="tt"></span><button type="button" class="x" aria-label="Cerrar">✕</button></div><div class="rej"></div>';
+  document.body.appendChild(menu);
+  let menuAbierto = false, tMenu = 0, tMenuCierre = null;
+
+  function cerrarMenu() {
+    menuAbierto = false;
+    menu.classList.remove('on');
+    clearTimeout(tMenuCierre);
   }
+  function abrirMenu(tipo) {
+    const lista = delTipo(tipo).slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+    menu.querySelector('.tt').textContent = tipo === 'trago' ? '🍹 ¿Qué trago quieres preparar?' : '🍲 ¿Qué plato quieres preparar?';
+    const rej = menu.querySelector('.rej');
+    rej.textContent = '';
+    lista.forEach(r => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = r.nombre;
+      b.dataset.id = r.id;
+      rej.appendChild(b);
+    });
+    rej.scrollTop = 0;
+    menuAbierto = true;
+    tMenu = Date.now();                          // para que el mismo toque que lo abre no lo cierre
+    menu.classList.add('on');
+    clearTimeout(tMenuCierre);
+    tMenuCierre = setTimeout(cerrarMenu, 60000); // se cierra solo al minuto sin usarlo
+  }
+  menu.addEventListener('click', ev => {
+    ev.stopPropagation();
+    const b = ev.target.closest('button');
+    if (!b) return;
+    if (b.dataset.id) {
+      const r = RECETAS.find(x => x.id === b.dataset.id);
+      cerrarMenu();
+      if (r) mostrar(r);
+    } else cerrarMenu();
+  });
+  document.addEventListener('click', ev => {
+    if (menuAbierto && Date.now() - tMenu > 500 && !ev.target.closest('#recMenu')) cerrarMenu();
+  });
+
+  // ---------- Botones del panel ----------
   if (window.panel && window.panel.agregar) {
-    window.panel.agregar('Curiosidades', '🍲 recetario', () => pedirPorPanel('plato', '¿Qué plato quieres preparar?'));
-    window.panel.agregar('Curiosidades', '🍹 tragos', () => pedirPorPanel('trago', '¿Qué trago quieres preparar?'));
+    window.panel.agregar('Curiosidades', '🍲 recetario', () => abrirMenu('plato'));
+    window.panel.agregar('Curiosidades', '🍹 tragos', () => abrirMenu('trago'));
   }
 
   // ---------- Que no se duerma ni ronque con la receta abierta ----------
