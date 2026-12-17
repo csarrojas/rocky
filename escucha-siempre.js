@@ -9,9 +9,13 @@
 //   - Mientras Rocky habla el micrófono se apaga (eso ya lo hace voz.js); cuando termina, vuelve a escuchar solo.
 //   - Los juegos con voz (examen, millonario, blackjack...) siguen funcionando como hasta ahora, sin pedir el nombre.
 //
-// BOTÓN DEL MICRÓFONO (🎤): ahora es el interruptor general.
+// AL ABRIR LA APP (por defecto): el micrófono arranca APAGADO. Rocky se presenta hablando y el botón 🎤 titila (pidiendo que lo enciendan).
+//   Cuando lo tocas, queda abierto para siempre (hasta que lo apagues). Si lo tocas en medio de la presentación, ella termina y Rocky te saluda.
+//   De noche (si Rocky está dormido) no habla solo: solo titila el botón hasta que lo despiertes.
+//   Si prefieres que el micrófono se encienda solo sin presentación, cambia AL_ABRIR a 'automatico' más abajo.
+//
+// BOTÓN DEL MICRÓFONO (🎤): es el interruptor general.
 //   - Si lo apagas, Rocky deja de escuchar y NO vuelve a encenderse solo hasta que lo toques otra vez (o recargues la página).
-//   - Al abrir la app, intenta encenderse solo. Si el celular exige permiso, se enciende con tu primer toque en la pantalla.
 //
 // IMPORTANTE (conviene saberlo)
 //   - Solo escucha con la pantalla encendida y la app abierta; si el celular se bloquea o cambias de aplicación, Chrome apaga el micrófono
@@ -30,7 +34,11 @@
   const RESPUESTA_SALUDO = '¡Hola! Te escucho.';   // lo que dice con "Hola Rocky" (o si estaba dormido)
   const CLASES_JUEGO = ['examen-on', 'bj-on', 'millonario-on'];   // si <body> tiene alguna, el juego está en curso y no se pide el nombre
   const INCLUIR_ROQUE = false;                // true = también reconoce "roque" como su nombre (ojo: es una jugada de ajedrez)
-  const MS_AVISO_MIC = 3000;                  // si el micrófono no arranca solo en este tiempo, espera tu primer toque
+  const MS_AVISO_MIC = 3000;                  // (solo con AL_ABRIR = 'automatico') si el micrófono no arranca solo en este tiempo, espera tu primer toque
+  const AL_ABRIR = 'parpadeo';                // 'parpadeo' = micrófono apagado, Rocky se presenta y el botón 🎤 titila · 'automatico' = el micrófono se enciende solo
+  const PRESENTAR_AL_ABRIR = true;            // true = Rocky se presenta hablando al abrir la app (con la presentación de emociones.js)
+  const UNA_VEZ_AL_DIA = false;               // true = la presentación suena solo la primera vez que abres la app cada día
+  const PARPADEO_SEG = 90;                    // cuánto titila el botón 🎤 pidiendo que lo enciendan (0 = hasta que lo toquen)
 
   // ===== Nombre y saludos =====
   const NOMBRES = ['rocky', 'roky', 'roki', 'rocki', 'roqui', 'roquy', 'rockie', 'rokie', 'rockey', 'rokey'];
@@ -120,7 +128,12 @@
   const iniciarOriginal = iniciarEscucha;               // (el original de voz.js ya con el saludo de emociones.js)
   const iniciarSinSaludo = () => { try { (typeof iniciarEscuchaOriginal === 'function' ? iniciarEscuchaOriginal : iniciarOriginal)(); } catch (_) {} };
 
-  iniciarEscucha = function () { apagadoPorUsuario = false; iniciarOriginal(); };       // el botón 🎤 al encender: con saludo, como siempre
+  let enPresentacion = false;
+  iniciarEscucha = function () {                        // el botón 🎤 al encender: con saludo, como siempre
+    apagadoPorUsuario = false;
+    if (enPresentacion) { presentacionSaltada = true; try { speechSynthesis.cancel(); } catch (_) {} }   // si lo tocan en plena presentación, ella termina
+    iniciarOriginal();
+  };
   const detenerAnterior = detenerEscucha;
   detenerEscucha = function () { apagadoPorUsuario = true; detenerAnterior(); };
 
@@ -141,7 +154,7 @@
     ['pointerup', 'touchend', 'click'].forEach(ev => document.addEventListener(ev, alToque, true));
   };
 
-  const arranqueInicial = async () => {
+  const arranqueInicial = async () => {                 // (modo 'automatico')
     if (!ACTIVAR || !SR) return;
     let permiso = 'prompt';
     try { permiso = (await navigator.permissions.query({ name: 'microphone' })).state; } catch (_) {}
@@ -153,18 +166,83 @@
     }
   };
 
+  // ----- Presentación al abrir (con el micrófono apagado) -----
+  const presentarAlAbrir = () => {
+    if (typeof PRESENTACION_PARTES === 'undefined' || yaSePresento) return;
+    if (emo === 'dormir') return;                                       // dormido: no habla solo (la presentación queda para cuando lo despierten con el 🎤)
+    if (UNA_VEZ_AL_DIA) {
+      try {
+        const hoy = new Date().toDateString();
+        if (localStorage.getItem('rostroPresentadoDia') === hoy) { yaSePresento = true; return; }
+        localStorage.setItem('rostroPresentadoDia', hoy);
+      } catch (_) {}
+    }
+    yaSePresento = true; presentacionSaltada = false; enPresentacion = true;
+    const alegre = emo === 'neutral' || emo === 'aburrido';
+    if (alegre) set('alegria');
+    try { mostrarSaltarPresentacion(); } catch (_) {}
+    velocidadVoz = VELOCIDAD_PRESENTACION;
+    let n = 0;
+    const terminar = () => {
+      enPresentacion = false;
+      velocidadVoz = 1;
+      try { ocultarSaltarPresentacion(); } catch (_) {}
+      if (alegre && emo === 'alegria') set('neutral');
+    };
+    const siguiente = () => {
+      if (presentacionSaltada || n >= PRESENTACION_PARTES.length) { terminar(); return; }
+      hablar(PRESENTACION_PARTES[n++], () => (presentacionSaltada ? siguiente() : setTimeout(siguiente, PAUSA_PRESENTACION)));
+    };
+    siguiente();
+  };
+  // Chrome no deja hablar a una página que nadie ha tocado todavía: en ese caso la presentación empieza con el primer toque
+  const presentarCuandoSePueda = () => {
+    const hayToque = !navigator.userActivation || navigator.userActivation.hasBeenActive;
+    if (hayToque) { presentarAlAbrir(); return; }
+    const alToque = () => {
+      ['pointerup', 'touchend', 'click'].forEach(ev => document.removeEventListener(ev, alToque, true));
+      setTimeout(presentarAlAbrir, 300);
+    };
+    ['pointerup', 'touchend', 'click'].forEach(ev => document.addEventListener(ev, alToque, true));
+  };
+
+  // ----- El botón 🎤 titila pidiendo que lo enciendan -----
+  const estiloPide = document.createElement('style');
+  estiloPide.textContent = `
+    #micFlota.pide{opacity:1;border-color:#6af4ff;background:rgba(18,64,92,.75);animation:micPide 1.1s ease-in-out infinite}
+    @keyframes micPide{0%,100%{box-shadow:0 0 0 0 rgba(106,244,255,0);transform:scale(1)}50%{box-shadow:0 0 0 11px rgba(106,244,255,.35);transform:scale(1.14)}}
+  `;
+  document.head.appendChild(estiloPide);
+  let parpadeoDesde = 0;
+
+  const alAbrir = () => {
+    if (AL_ABRIR === 'automatico') { arranqueInicial(); return; }
+    parpadeoDesde = Date.now();                         // micrófono apagado + titileo
+    if (PRESENTAR_AL_ABRIR) presentarCuandoSePueda();
+  };
+
   if (ACTIVAR) {
-    // Espera a que termine la presentación inicial
+    // Espera a que termine la presentación inicial (la pantalla de carga)
     const espera = setInterval(() => {
       if (window.splashActivo) return;
       clearInterval(espera);
-      setTimeout(arranqueInicial, 400);
+      setTimeout(alAbrir, 600);
     }, 400);
 
     // Con el micrófono abierto siempre, panel.js no debe apagarlo por "inactividad" (1 minuto sin oír a nadie)
     setInterval(() => { if (escuchando && !apagadoPorUsuario) ultimaEscucha = Date.now(); }, 5000);
-    // Si el micrófono se cayó por algo del celular (no por el botón), se vuelve a pedir con el siguiente toque
-    setInterval(() => { if (!escuchando && !apagadoPorUsuario && !bloqueado() && !window.splashActivo) esperarToque(); }, 5000);
+    if (AL_ABRIR === 'automatico') {
+      // Si el micrófono se cayó por algo del celular (no por el botón), se vuelve a pedir con el siguiente toque
+      setInterval(() => { if (!escuchando && !apagadoPorUsuario && !bloqueado() && !window.splashActivo) esperarToque(); }, 5000);
+    } else {
+      setInterval(() => {                               // titileo del botón 🎤 mientras esté apagado
+        const b = document.getElementById('micFlota');
+        if (!b) return;
+        const pide = parpadeoDesde && !escuchando && !apagadoPorUsuario && !bloqueado() && emo !== 'dormir' &&
+          (!PARPADEO_SEG || Date.now() - parpadeoDesde < PARPADEO_SEG * 1000);
+        b.classList.toggle('pide', !!pide);
+      }, 400);
+    }
   }
 
   // ===== Modo diagnóstico: ?diag=1 muestra arriba qué clases tiene la pantalla y el estado del micrófono =====
