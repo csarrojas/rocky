@@ -458,6 +458,18 @@ function onKey(e) {
 }
 function onVis() { if (document.hidden) { if (AC && rollGain) rollGain.gain.value = 0; } else last = performance.now(); }
 
+// Botón en el panel de Rocky (sección 🎮 Juegos), igual que los demás juegos
+function ponerBoton() {
+  const barra = document.getElementById('bar');
+  if (!barra || barra.querySelector('[data-rodante]')) return;
+  const bt = document.createElement('button');
+  bt.type = 'button'; bt.dataset.rodante = '1'; bt.dataset.cat = 'juegos';
+  bt.textContent = '🎱 ' + NOMBRE;
+  bt.onclick = ev => { ev.stopPropagation(); abrir(); };
+  barra.appendChild(bt);
+}
+ponerBoton();
+
 window.Rodante = { abrir, cerrar, nombre: NOMBRE };
 window.abrirRodante = abrir;
 if (/[?&]juego=rodante\b/.test(location.search)) window.addEventListener('load', () => setTimeout(abrir, 300));
