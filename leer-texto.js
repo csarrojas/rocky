@@ -516,6 +516,7 @@
         '<button type="button" id="lt-leer">▶ Leer</button>' +
         '<button type="button" id="lt-parar">⏹ Detener</button>' +
         '<button type="button" id="lt-borrar">🗑 Borrar</button>' +
+        '<button type="button" id="lt-examen">📝 Crear examen</button>' +
       '</div>' +
       '<div id="lt-nota">Consejo: selecciona un fragmento del texto y Rocky leerá solo ese fragmento.</div>';
     document.body.appendChild(raiz);
@@ -581,6 +582,14 @@
       estado('Texto borrado. Toma una foto o elige un PDF.');
     });
     raiz.querySelector('#lt-cerrar').addEventListener('click', cerrarTarjeta);
+    raiz.querySelector('#lt-examen').addEventListener('click', function () {   // examen con el texto de la clase (examen-clase.js)
+      var t = ta.value.trim();
+      if (!t) { estado('Primero carga o escribe el texto de la clase.'); return; }
+      if (!window.examenClase) { estado('Falta subir el archivo examen-clase.js.'); return; }
+      detener();
+      raiz.classList.remove('on');
+      window.examenClase.crear({ texto: t });
+    });
 
     btnMiniPausa.addEventListener('click', function () { if (leyendo) pausar(); else continuar(); });
     mini.querySelector('#lt-ms').addEventListener('click', function () { detener(); raiz.classList.add('on'); estado('Lectura detenida.'); });

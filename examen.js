@@ -27,7 +27,7 @@
 
   // ===== Cultura general =====
   const CATEGORIAS = { historia: ['🏛️', 'Historia'], astronomia: ['🪐', 'Astronomía'], quimica: ['⚗️', 'Química'], personajes: ['👤', 'Personajes históricos'],
-    geografia: ['🌎', 'Geografía'], ciencia: ['🔬', 'Ciencia'], arte: ['🎨', 'Arte y literatura'], peru: ['🇵🇪', 'Perú'] };
+    geografia: ['🌎', 'Geografía'], ciencia: ['🔬', 'Ciencia'], arte: ['🎨', 'Arte y literatura'], peru: ['🇵🇪', 'Perú'], clase: ['📚', 'Tu clase'] };
   const CUPO_NIVEL = { 1: 4, 2: 3, 3: 3 };                           // 4 fáciles, 3 intermedias y 3 difíciles
   const hablable = s => s.replace(/₂/g, ' 2').replace(/₃/g, ' 3');
   const crearCultura = () => {
@@ -64,6 +64,7 @@
   }
   function crearExamen(modo, tabla) {
     if (modo === 'cultura') return crearCultura();
+    if (modo === 'clase') return window.examenClase ? window.examenClase.preguntas() : null;   // preguntas de la clase (examen-clase.js)
     const lista = [];
     const vistos = new Set();
     let tipos;
@@ -118,6 +119,9 @@
     #examen .ex-opciones.texto button{display:flex;align-items:center;gap:12px;text-align:left;font:700 clamp(16px,4.6vw,20px) system-ui,sans-serif;padding:11px 14px;flex:none}
     #examen .ex-opciones.texto .l{flex:none;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#16384f;color:#6af4ff;font:800 15px system-ui,sans-serif}
     #examen .ex-opciones.texto button.ok .l{background:#39ff14;color:#062a0c}
+    #examen .ex-punto.fallo{background:#ff3b3b;box-shadow:0 0 8px rgba(255,59,59,.5)}
+    #examen .ex-explica{margin-top:12px;padding:10px 12px;border-radius:12px;background:#0b2233;border:1px solid #1d4a6a;font:600 clamp(15px,4.2vw,18px)/1.4 system-ui,sans-serif;color:#e8fbff;animation:exEntra .35s ease}
+    #examen .ex-explica button{display:block;width:100%;margin-top:10px;font:800 17px system-ui,sans-serif;color:#e8fbff;background:#0d2236;border:2px solid #1d4a6a;border-radius:14px;padding:12px}
     #examen .ex-fin{text-align:center;animation:exEntra .4s ease}
     #examen .ex-fin .t{font:700 15px system-ui,sans-serif;color:#9bd7ee;margin-top:12px}
     #examen .ex-fin .g{font:900 clamp(56px,18vw,84px)/1 system-ui,sans-serif;color:#39ff14;text-shadow:0 0 24px rgba(57,255,20,.55);margin:2px 0}
@@ -240,10 +244,10 @@
       ops.appendChild(b);
     });
     cuerpo.append(n);
-    if (q.cultura) { const info = CATEGORIAS[q.cat] || ['❓', 'General']; const tg = document.createElement('div'); tg.className = 'ex-tag'; tg.textContent = 'NIVEL ' + q.nivel + ' · ' + info[0] + ' ' + info[1]; cuerpo.append(tg); }
+    if (q.cultura) { const info = CATEGORIAS[q.cat] || ['❓', 'General']; const tg = document.createElement('div'); tg.className = 'ex-tag'; tg.textContent = q.clase ? info[0] + ' ' + (q.tema || info[1]).toUpperCase() : 'NIVEL ' + q.nivel + ' · ' + info[0] + ' ' + info[1]; cuerpo.append(tg); }
     cuerpo.append(p, ops);
     let intro;
-    if (q.cultura) intro = (i === 0 ? '¡Empecemos! Nivel ' + q.nivel + '. ' : q.nivel !== preguntas[i - 1].nivel ? '¡Subimos al nivel ' + q.nivel + '! ' : '') +
+    if (q.cultura) intro = (i === 0 ? (q.clase ? '¡Empecemos! ' : '¡Empecemos! Nivel ' + q.nivel + '. ') : q.nivel !== preguntas[i - 1].nivel ? '¡Subimos al nivel ' + q.nivel + '! ' : '') +
                            (i === preguntas.length - 1 ? 'Última pregunta. ' : 'Pregunta ' + (i + 1) + '. ');
     else intro = i === 0 ? '¡Empecemos! Pregunta uno. ' : i === preguntas.length - 1 ? 'Última pregunta. ' : 'Pregunta ' + (i + 1) + '. ';
     const mi = ++turno;
@@ -275,8 +279,31 @@
       boton.classList.add('mal');
       sonidoError();
       cara('pensativo');
+      if (q.explicacion && q.fallos >= 2) { explicar(q, mi); return; }   // pregunta de clase: explica cómo se resuelve
       decir(REINTENTO, () => { if (mi === turno) cara('nerd'); });
     }
+  };
+
+  // Pregunta de clase fallada dos veces: marca la correcta y Rocky explica cómo se resuelve
+  const explicar = (q, mi) => {
+    estado = 'explicacion';
+    puntos[i] = 'fallo';
+    pintarPuntos();
+    cuerpo.querySelectorAll('.ex-opciones button').forEach(b => { if (b.dataset.v === q.c) b.classList.add('ok'); else if (!b.classList.contains('mal')) b.classList.add('apagado'); });
+    const caja = document.createElement('div'); caja.className = 'ex-explica';
+    const tx = document.createElement('div'); tx.textContent = '💡 ' + q.explicacion;
+    const sig = document.createElement('button'); sig.type = 'button'; sig.textContent = i + 1 >= preguntas.length ? 'Ver resultado ▶' : 'Siguiente ▶';
+    sig.onclick = ev => { ev.stopPropagation(); avanzar(); };
+    caja.append(tx, sig); cuerpo.appendChild(caja);
+    cara('nerd');
+    decir('La respuesta correcta es ' + hablable(String(q.c)) + '. ' + hablable(q.explicacion), () => { if (mi === turno) cara('nerd'); });
+  };
+  const avanzar = () => {
+    if (estado !== 'explicacion') return;
+    turno++;
+    try { speechSynthesis.cancel(); } catch (_) {}
+    i++;
+    i >= preguntas.length ? terminar() : pregunta();
   };
 
   const terminar = () => {
@@ -309,9 +336,9 @@
     const m = document.createElement('div'); m.className = 'ex-menu';
     m.innerHTML = '<div class="t">📝 ¿De qué quieres el examen?</div>';
     const fila = document.createElement('div'); fila.className = 'fila';
-    [['🎲 Mezcla', 'mixto'], ['➕ Sumas', 'suma'], ['➖ Restas', 'resta'], ['✖️ Multiplicar', 'mult'], ['➗ Dividir', 'div'], ['🧠 Cultura general', 'cultura']].forEach(([txt, md]) => {
+    [['🎲 Mezcla', 'mixto'], ['➕ Sumas', 'suma'], ['➖ Restas', 'resta'], ['✖️ Multiplicar', 'mult'], ['➗ Dividir', 'div'], ['🧠 Cultura general', 'cultura'], ['📚 De mi clase', 'clase']].forEach(([txt, md]) => {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = txt;
-      b.onclick = ev => { ev.stopPropagation(); empezar(md, 0); };
+      b.onclick = ev => { ev.stopPropagation(); if (md === 'clase') { cerrar(); if (window.examenClase) window.examenClase.abrir(); } else empezar(md, 0); };
       fila.appendChild(b);
     });
     m.appendChild(fila); cuerpo.appendChild(m);
@@ -366,6 +393,7 @@
       else if (/\b(gracias|no|listo|chao|adios)\b/.test(t)) cerrar();
       return;
     }
+    if (estado === 'explicacion') { if (/\b(siguiente|continua|continuar|sigue|seguir|listo|entendi|ok|vale)\b/.test(t)) avanzar(); return; }
     if (estado !== 'pregunta') return;
     if (/\b(repite|repetir|otra vez|que dijiste|cual era)\b/.test(t)) { repetir(); return; }
     const todos = [...cuerpo.querySelectorAll('.ex-opciones button')].filter(b => !b.classList.contains('mal'));
@@ -405,5 +433,5 @@
   btnCultura.onclick = ev => { ev.stopPropagation(); if (!activo) empezar('cultura', 0); };
   bar.appendChild(btnCultura);
 
-  window.examen = { empezar, cerrar, pide: texto => PIDE(norm(texto)) };
+  window.examen = { empezar, cerrar, activo: () => activo, pide: texto => PIDE(norm(texto)) };
 }
