@@ -602,5 +602,11 @@
     oyoSinAgenda(texto);
   };
 
-  window.agenda = { anotar: (texto, cuando) => agregar(texto, cuando), lista: () => items.slice(), _analizar: analizar, _cuandoTexto: cuandoTexto };
+   window.agenda = {
+    anotar: (texto, cuando) => agregar(texto, cuando),
+    lista: () => items.slice(),
+    marcar: id => { const it = items.find(x => x.id === id); if (it) marcarHecho(it); },
+    borrar: id => { const it = items.find(x => x.id === id); if (it) borrar(it); },
+    _analizar: analizar, _cuandoTexto: cuandoTexto
+  };
 })();
