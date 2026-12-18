@@ -574,6 +574,9 @@
       }
       var e0 = hablaAExpresion(t);
       if (!e0) {
+        var pideAbrir = /\b(abre|abrir|muestra|muestrame|saca|enciende|prende|pon|ponme|activa|quiero|necesito|usar|usa|dame|ver)\b/.test(t) ||
+          t.split(' ').length <= 3;
+        if (!pideAbrir) return null;
         abrir();
         return { respuesta: 'Aquí tienes la calculadora científica.' };
       }
@@ -662,6 +665,38 @@
       }
     }, 500);
   }
+
+  /* =====================================================
+     CONEXIÓN CON LA VOZ DE ROCKY
+     Se engancha a oyo() igual que los demás módulos: si la frase es
+     para la calculadora la atiende; si no, la deja pasar.
+     (Debe cargarse ANTES de escucha-siempre.js)
+     ===================================================== */
+  var vozConectada = false;
+  function conectarVoz() {
+    if (vozConectada || typeof oyo !== 'function') return;
+    vozConectada = true;
+    var anterior = oyo;
+    oyo = function (texto) {
+      var r = null;
+      try {
+        var juego = window.escuchaSiempre && window.escuchaSiempre.juegoActivo && window.escuchaSiempre.juegoActivo();
+        // dentro de un juego solo se atiende si nombran la calculadora
+        if (!juego || /calculadora/i.test(texto)) r = interpretar(texto);
+      } catch (e) { r = null; }
+      if (!r) { anterior(texto); return; }
+      try { if (typeof atender === 'function') atender(); } catch (e) {}
+      try { if (typeof set === 'function') set('nerd'); } catch (e) {}
+      hablar(r.respuesta, function () {
+        try {
+          if (typeof atender === 'function') atender();
+          setTimeout(function () { if (typeof set === 'function') set('neutral'); }, 800);
+        } catch (e) {}
+      });
+    };
+  }
+  conectarVoz();
+  window.addEventListener('load', conectarVoz);
 
   window.Calculadora = {
     abrir: abrir,
