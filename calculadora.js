@@ -605,7 +605,13 @@
   /* =====================================================
      ACCESO DESDE EL PANEL (sección Estudio)
      ===================================================== */
+  var botonDelPanel = null;
   function integrarPanel() {
+    // Forma oficial: el panel de Rocky ya sabe agregar botones a sus secciones
+    if (window.panel && typeof window.panel.agregar === 'function') {
+      if (!botonDelPanel) botonDelPanel = window.panel.agregar('Estudio', '🧮 calculadora', function () { abrir(); });
+      return true;
+    }
     if (document.getElementById('calc-panel-btn')) return true;
     var cand = document.querySelectorAll('summary,h1,h2,h3,h4,h5,legend,button,div,span,p,li,label');
     for (var i = 0; i < cand.length; i++) {
