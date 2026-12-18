@@ -15,7 +15,7 @@
   var MAX_LETRAS = 70;    // texto breve
 
   // Posición del botón 📌 (cámbiala si choca con otro botón)
-    var BOTON = { top: '120px', left: '8px' };
+    var BOTON = { top: '105px', left: '8px' };
 
   var COLORES = [
     { n: 'Amarillo', f: '#fff176', s: '#f4d93a' },
@@ -86,7 +86,7 @@
     /* bandera (corte en V abajo) */
     '.pi-d-bandera .pi-papel{padding-bottom:26px;clip-path:polygon(0 0,100% 0,100% 100%,50% 84%,0 100%)}' +
     /* editor */
-    '#pi-btn{position:fixed;width:30px;height:30px;border-radius:50%;border:none;font-size:15px;' +
+    '#pi-btn{position:fixed;width:34px;height:34px;border-radius:50%;border:none;font-size:17px;' +
       'background:rgba(255,241,118,.85);box-shadow:0 2px 6px rgba(0,0,0,.5);opacity:.55;z-index:50;padding:0;cursor:pointer}' +
     '#pi-btn:active{opacity:1}' +
     '#pi-edit{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:9000;display:none;' +
