@@ -131,16 +131,28 @@
 
   // Rocky se aburre: 60 s sin toques (solo después del primer toque, una vez por visita)
   const ESPERA = 60000;
+  // ¿Rocky está en medio de algo? (conversando, pensando, explicando, un juego, el reloj de noche...)
+  function ocupadoRocky() {
+    try { if (hablando || atento || pensando || busy || window.splashActivo) return true; } catch (e) {}
+    try { if (emo !== "neutral" && emo !== "aburrido") return true; } catch (e) {}
+    try { if (window.relojNoche?.activo?.()) return true; } catch (e) {}
+    return ["examen-on", "bj-on", "millonario-on", "reto-on", "dato-on", "susurro"].some(c => document.body.classList.contains(c));
+  }
   let reloj, yaInvito = false;
   function reiniciar() {
     clearTimeout(reloj);
     if (yaInvito) return;
     reloj = setTimeout(() => {
-      if (document.hidden || window.speechSynthesis?.speaking || caja || window.relojNoche?.activo?.() || emo === 'dormir') return reiniciar();
+      if (document.hidden || window.speechSynthesis?.speaking || caja || ocupadoRocky()) return reiniciar();
       yaInvito = true; invitar();
     }, ESPERA);
   }
   ["pointerdown", "keydown"].forEach(e => document.addEventListener(e, reiniciar, true));
+  // Hablar con Rocky por voz también cuenta como actividad: reinicia la espera
+  const oyoSinCaminos = oyo;
+  oyo = function (texto) { reiniciar(); oyoSinCaminos(texto); };
+  const hablarSinCaminos = hablar;
+  hablar = function (texto, despues) { reiniciar(); hablarSinCaminos(texto, despues); };
 
   window.RockyCaminos = { abrir: invitar, cerrar };
 
