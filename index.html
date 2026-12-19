@@ -77,10 +77,10 @@ let emo = 'neutral', barTimer, busy = false;
 function set(e){ emo = e; face.dataset.e = e; zz.style.opacity = e === 'dormir' ? 0.45 : 0; }   // Z z z con la misma tenuidad que los ojos cerrados
 function blink(){ face.classList.add('blink'); setTimeout(() => face.classList.remove('blink'), 150); }
 // ¿Cómo empieza la app según la hora?
-//   Dormido:  de 10:00 pm a 7:00 am
-//   Despierto (neutral): de 7:01 am a 9:59 pm
-const DORMIR_DESDE = 22 * 60;   // 10:00 pm, en minutos desde la medianoche
-const DORMIR_HASTA = 7 * 60;    // 7:00 am
+//   Dormido:  de 11:30 pm a 4:59 am
+//   Despierto (neutral): de 5:00 am a 11:29 pm
+const DORMIR_DESDE = 23 * 60 + 30;   // 11:30 pm, en minutos desde la medianoche
+const DORMIR_HASTA = 4 * 60 + 59;    // 4:59 am
 function estadoInicial(){
   const d = new Date(), m = d.getHours() * 60 + d.getMinutes();
   return (m >= DORMIR_DESDE || m <= DORMIR_HASTA) ? 'dormir' : 'neutral';
