@@ -180,7 +180,7 @@
     info.textContent = partes.join('   ');
 
     rn.style.setProperty('--c', COLORES[cfg.color] || COLORES.rojo);
-    vista.style.opacity = cfg.brillo === 'auto' ? (h >= 22 || h < 7 ? 0.35 : 1) : cfg.brillo;
+    vista.style.opacity = cfg.brillo === 'auto' ? ((h * 60 + d.getMinutes() >= 23 * 60 + 30 || h < 5) ? 0.35 : 1) : cfg.brillo;
     if (d.getMinutes() !== ultimoMin) {          // cuida la pantalla AMOLED
       ultimoMin = d.getMinutes();
       vista.style.translate = `${(Math.random() * 2 - 1).toFixed(2)}vw ${(Math.random() * 4 - 2).toFixed(2)}vh`;
