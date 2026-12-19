@@ -144,7 +144,7 @@
     const W = base.width, H = base.height, mn = Math.min(W, H), b = mn * 0.1;
     const Wo = W + 2 * b, Ho = H + 2 * b;
     const out = crear(Wo, Ho), c = out.getContext('2d');
-    fondoPastel(c, Wo, Ho, '#ffc2d8', '#ffe3ee', 23);
+    fondoPastel(c, Wo, Ho, '#ff9ec1', '#ffc4d9', 23);
     const a = b * 0.42, r = b * 0.42;
     c.save();
     c.shadowColor = 'rgba(150,30,80,.35)';
@@ -370,7 +370,7 @@
       c.fillRect(-s / 2, -s * 0.25, s, s * 0.5);
       c.restore();
     }
-    birrete(c, Wo / 2, top * 0.55, mn * 0.3);
+    birrete(c, Wo / 2, top * 0.6, mn * 0.24);
     // cinta
     const yb = top + H + bot * 0.2, hh = bot * 0.68, x0 = Wo * 0.1, x1 = Wo * 0.9;
     c.save();
@@ -450,7 +450,7 @@
   // =====================================================================
   //  EFECTOS   dibujar(c, F, px)
   //  El dibujo se hace en el "espacio de la cara": origen en el punto medio de los ojos, el eje X sigue la línea
-  //  de los ojos y 1 unidad = ancho de la cara.  Cabeza arriba ≈ -0.62, nariz ≈ +0.27, boca ≈ +0.5, mentón ≈ +0.72.
+  //  de los ojos y 1 unidad = ancho de la cara.  Cabeza (con pelo) arriba ≈ -0.8, nariz ≈ +0.3, boca ≈ +0.52, mentón ≈ +0.75.
   //  F.nariz y F.boca son los puntos (en ese mismo espacio) donde están la nariz y la boca.
   //  px = cuántos píxeles mide una unidad (para sombras suaves).
   // =====================================================================
@@ -487,7 +487,7 @@
         rubor(c);
         [-1, 1].forEach(l => {
           c.save();
-          c.translate(l * 0.2, -0.6);
+          c.translate(l * 0.2, -0.7);
           c.rotate(l * 0.17 + (l < 0 ? -0.12 : 0.02));
           sombra(c, px);
           c.beginPath();
@@ -517,7 +517,7 @@
         rubor(c);
         [-1, 1].forEach(l => {
           c.save();
-          c.translate(l * 0.3, -0.5);
+          c.translate(l * 0.31, -0.62);
           c.rotate(l * 0.3);
           const oreja = () => {
             c.beginPath();
@@ -564,14 +564,14 @@
         rubor(c);
         [-1, 1].forEach(l => {                            // orejas caídas
           c.save();
-          c.translate(l * 0.37, -0.52);
-          c.rotate(l * 0.3);
+          c.translate(l * 0.38, -0.68);
+          c.rotate(l * 0.5);
           c.scale(l, 1);
           sombra(c, px);
           c.beginPath();
           c.moveTo(0, -0.1);
-          c.bezierCurveTo(0.13, -0.12, 0.22, 0.1, 0.17, 0.3);
-          c.bezierCurveTo(0.12, 0.46, -0.1, 0.42, -0.1, 0.22);
+          c.bezierCurveTo(0.13, -0.12, 0.2, 0.08, 0.16, 0.24);
+          c.bezierCurveTo(0.12, 0.38, -0.09, 0.35, -0.09, 0.18);
           c.bezierCurveTo(-0.1, 0.05, -0.08, -0.06, 0, -0.1);
           c.closePath();
           c.fillStyle = lin(c, 0, -0.1, 0, 0.45, [[0, '#f9b1b1'], [1, '#e5767f']]);
@@ -677,7 +677,7 @@
       nombre: 'Aureola', icono: '😇',
       dibujar(c, F, px) {
         c.save();
-        c.translate(0, -0.92);
+        c.translate(0, -1.02);
         c.rotate(-0.03);
         c.shadowColor = 'rgba(255,214,70,.95)';
         c.shadowBlur = px * 0.07;
@@ -689,9 +689,9 @@
         c.lineWidth = 0.012;
         c.beginPath(); c.ellipse(0, -0.008, 0.29, 0.064, 0, Math.PI * 1.1, Math.PI * 1.9); c.stroke();
         c.restore();
-        brillito(c, -0.36, -1.02, 0.045, '#fff6c2');
-        brillito(c, 0.38, -0.86, 0.035, '#fff6c2');
-        brillito(c, 0.06, -1.1, 0.03, '#fff6c2');
+        brillito(c, -0.36, -1.12, 0.045, '#fff6c2');
+        brillito(c, 0.38, -0.96, 0.035, '#fff6c2');
+        brillito(c, 0.06, -1.2, 0.03, '#fff6c2');
       },
     },
 
@@ -701,7 +701,7 @@
         rubor(c);
         [-1, 1].forEach(l => {
           c.save();
-          c.translate(l * 0.27, -0.58);
+          c.translate(l * 0.27, -0.7);
           c.rotate(l * 0.12);
           c.scale(l, 1);
           sombra(c, px);
@@ -776,17 +776,17 @@
     const ca = Math.cos(ang), sa = Math.sin(ang);
     const loc = p => ({ x: ((p.x - mx) * ca + (p.y - my) * sa) / S, y: (-(p.x - mx) * sa + (p.y - my) * ca) / S });
     const lim = (v, a, b) => Math.max(a, Math.min(b, v));
-    const n = nar ? loc(nar) : { x: 0, y: 0.27 }, b = boc ? loc(boc) : { x: 0, y: 0.5 };
+    const n = nar ? loc(nar) : { x: 0, y: 0.3 }, b = boc ? loc(boc) : { x: 0, y: 0.52 };
     return {
       x: mx, y: my, s: S, ang,
-      nariz: { x: lim(n.x, -0.15, 0.15), y: lim(n.y, 0.15, 0.42) },
-      boca: { x: lim(b.x, -0.2, 0.2), y: lim(b.y, 0.38, 0.68) },
+      nariz: { x: lim(n.x, -0.15, 0.15), y: lim(n.y, 0.18, 0.45) },
+      boca: { x: lim(b.x, -0.2, 0.2), y: lim(b.y, 0.4, 0.72) },
     };
   };
 
   const caraEstimada = function (W, H) {            // la cara "de selfie": centrada y grande
-    const S = Math.min(W * 0.46, H * 0.4);
-    return { x: W / 2, y: H * 0.42, s: S, ang: 0, nariz: { x: 0, y: 0.27 }, boca: { x: 0, y: 0.5 } };
+    const S = Math.min(W * 0.44, H * 0.4);
+    return { x: W / 2, y: H * 0.37, s: S, ang: 0, nariz: { x: 0, y: 0.3 }, boca: { x: 0, y: 0.52 } };
   };
 
   const escalar = (F, f) => ({ x: F.x * f, y: F.y * f, s: F.s * f, ang: F.ang, nariz: F.nariz, boca: F.boca });

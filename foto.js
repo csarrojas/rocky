@@ -2,6 +2,8 @@
 // Se carga al final, DESPUÉS de alarma.js (la última línea de scripts del index.html).
 // Se activa con la voz ("toma una foto", "sácame una selfie"...) o con el botón 📷 de la barra.
 // Por voz también: "toma una foto sin filtro" (foto natural, sin embellecer).
+// Después de la foto se abre un editor para elegir MARCO y EFECTO (requiere foto-adornos.js ANTES de este archivo).
+// Por voz: "toma una foto sin adornos" (se salta el editor y guarda directo).
 {
   // ---------- Ajustes (puedes cambiarlos) ----------
   const CAMARA = 'user';              // 'user' = cámara frontal (selfie) | 'environment' = cámara trasera
@@ -11,7 +13,9 @@
   const VOLUMEN_OBTURADOR = 0.6;      // volumen del "clic" de la foto (0 a 1)
   const FILTRO_BONITO = true;         // true = la foto sale con filtro embellecedor
   const INTENSIDAD_FILTRO = 0.85;     // 0 = casi nada ... 1 = muy marcado (efecto tipo "cámara de belleza")
-  const GUARDAR_AUTOMATICO = true;    // true = la foto se descarga sola al tomarla
+  const GUARDAR_AUTOMATICO = true;    // true = la foto se descarga sola al tomarla (si el editor está activo, se guarda al pulsar "Guardar")
+  const ADORNOS = true;               // true = después de la foto aparece el editor de marcos y efectos
+  const LEYENDA = 'Rocky y yo';       // texto del marco Polaroid (se le agrega la fecha)
   const PREVISTA_MS = 9000;           // cuánto tiempo se ve la foto después de tomarla
   const SOLO_SI_ATENTO = false;       // true = solo obedece después de decir "Hola"
 
@@ -85,11 +89,32 @@
     #fotoVista .marco{position:relative}
     #fotoVista .etq{position:absolute;left:1vmin;top:1vmin;padding:.4vmin 1.4vmin;border-radius:999px;background:rgba(10,20,30,.72);
       color:#fff;font:600 max(10px,2vmin) system-ui,sans-serif;pointer-events:none}
-    #fotoVista img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#000;border-radius:.4vmin}
+    #fotoVista img{display:block;width:100%;height:auto;max-height:52vh;object-fit:contain;background:#000;border-radius:.4vmin}
     #fotoVista .btns{display:flex;flex-wrap:wrap;gap:1vmin;justify-content:center;padding:1.2vmin 0 1.4vmin}
     #fotoVista button{font:600 max(11px,2.2vmin) system-ui,sans-serif;color:#0b1624;background:#dbe7f0;border:0;
       border-radius:999px;padding:.8vmin 1.8vmin}
     #fotoVista button:active{background:#b9d2e3}
+
+    /* Editor de marcos y efectos */
+    #fotoEd{position:fixed;inset:0;z-index:70;display:none;background:rgba(8,12,22,.94);color:#fff;
+      font:500 max(13px,2.2vmin) system-ui,sans-serif;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+    #fotoEd.on{display:flex;gap:2vmin;padding:2vmin;box-sizing:border-box}
+    #fotoEd .ed-lienzo{flex:1 1 55%;min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1vmin}
+    #fotoEd canvas{max-width:100%;max-height:calc(100% - 4vmin);object-fit:contain;border-radius:1vmin;touch-action:none;
+      box-shadow:0 1vmin 4vmin rgba(0,0,0,.6);cursor:grab;background:#000}
+    #fotoEd .ed-ayuda{font-size:max(11px,1.9vmin);opacity:.75;text-align:center}
+    #fotoEd .ed-panel{flex:0 1 38%;min-width:0;overflow-y:auto;display:flex;flex-direction:column;gap:1.2vmin;justify-content:center}
+    #fotoEd .ed-t{font-weight:700;opacity:.85;margin-top:.6vmin}
+    #fotoEd .ed-fila{display:flex;flex-wrap:wrap;gap:1vmin}
+    #fotoEd .chip{font:inherit;color:#fff;background:rgba(255,255,255,.12);border:2px solid transparent;border-radius:999px;padding:.9vmin 1.8vmin;white-space:nowrap}
+    #fotoEd .chip[aria-pressed=true]{background:#ff7aa8;border-color:#fff;color:#2a0a18;font-weight:700}
+    #fotoEd .ed-tam{display:flex;align-items:center;gap:1.4vmin}
+    #fotoEd .ed-tam input{flex:1;accent-color:#ff7aa8}
+    #fotoEd .ed-acc{display:flex;flex-wrap:wrap;gap:1vmin;margin-top:1vmin}
+    #fotoEd .ed-acc button{font:inherit;font-weight:700;border:0;border-radius:999px;padding:1.2vmin 2.4vmin;color:#0b1624;background:#dbe7f0}
+    #fotoEd .ed-acc .ok{background:#ff7aa8;color:#2a0a18}
+    @media (orientation:portrait){#fotoEd.on{flex-direction:column}#fotoEd .ed-lienzo{flex:1 1 56%}#fotoEd .ed-panel{flex:1 1 44%;justify-content:flex-start}
+      #fotoEd .chip{padding:1.1vmin 2vmin}}
   `;
   document.head.appendChild(estilo);
 
@@ -501,7 +526,7 @@
     setTimeout(() => u.forEach(x => { if (x) URL.revokeObjectURL(x); }), 600);
   };
 
-  const mostrarVista = function(blob, nombre, original){
+  const mostrarVista = function(blob, nombre, original, yaGuardada){
     cerrarVista();
     urlFoto = URL.createObjectURL(blob);
     urlOrig = original ? URL.createObjectURL(original) : null;
@@ -517,7 +542,7 @@
       vistaBtns.appendChild(b);
     };
     const archivo = new File([blob], nombre, { type: 'image/jpeg' });
-    if (!GUARDAR_AUTOMATICO) boton('💾 Guardar', () => descargar(blob, nombre));
+    if (!GUARDAR_AUTOMATICO && !yaGuardada) boton('💾 Guardar', () => descargar(blob, nombre));
     if (original) boton('🖼 Original', () => descargar(original, nombre.replace('.jpg', '-original.jpg')));
     if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
       boton('📤 Compartir', () => navigator.share({ files: [archivo], title: 'Foto' }).catch(() => {}));
@@ -536,6 +561,143 @@
     e.stopPropagation();
     if (vista.classList.contains('on')) { clearTimeout(tVista); tVista = setTimeout(cerrarVista, PREVISTA_MS); }
   });
+
+  // ---------- Editor: marcos y efectos ----------
+  const ADN = () => window.fotoAdornos;
+  const ed = document.createElement('div');
+  ed.id = 'fotoEd';
+  ed.innerHTML = '<div class="ed-lienzo"><canvas></canvas><div class="ed-ayuda"></div></div>' +
+    '<div class="ed-panel"><div class="ed-t">Efectos</div><div class="ed-fila" data-g="efecto"></div>' +
+    '<div class="ed-t">Marcos</div><div class="ed-fila" data-g="marco"></div>' +
+    '<label class="ed-tam">Tamaño del efecto <input type="range" min="50" max="170" value="100"></label>' +
+    '<div class="ed-acc"><button class="ok">💾 Guardar</button><button class="sin">Guardar sin adornos</button><button class="x">✕</button></div></div>';
+  document.body.appendChild(ed);
+  const edLienzo = ed.querySelector('canvas');
+  const edAyuda = ed.querySelector('.ed-ayuda');
+  const edRango = ed.querySelector('input[type=range]');
+  let edE = null;
+
+  const fraseAyuda = () => {
+    if (!edE) return '';
+    if (edE.efecto === 'ninguno') return 'Elige un efecto y un marco ✨';
+    return (edE.buscando ? '🔎 Buscando tu carita… ' : '') + 'Arrastra la foto para acomodar el efecto';
+  };
+
+  const edPintar = function(){
+    if (!edE) return;
+    cancelAnimationFrame(edE.raf);
+    edE.raf = requestAnimationFrame(() => {
+      if (!edE) return;
+      const cara = { ...edE.cara, s: edE.cara.s * edE.esc };
+      const r = ADN().componer(edE.prev, {
+        marco: edE.marco, efecto: edE.efecto, cara: ADN().escalar(cara, edE.f), leyenda: edE.leyenda,
+      });
+      edE.m = r.m;
+      edLienzo.width = r.cv.width;
+      edLienzo.height = r.cv.height;
+      edLienzo.getContext('2d').drawImage(r.cv, 0, 0);
+      edAyuda.textContent = fraseAyuda();
+    });
+  };
+
+  const edFila = function(grupo, lista, actual, alElegir){
+    const fila = ed.querySelector('[data-g=' + grupo + ']');
+    fila.innerHTML = '';
+    const poner = (id, texto) => {
+      const b = document.createElement('button');
+      b.className = 'chip';
+      b.textContent = texto;
+      b.setAttribute('aria-pressed', id === actual ? 'true' : 'false');
+      b.onclick = () => {
+        fila.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', 'false'));
+        b.setAttribute('aria-pressed', 'true');
+        alElegir(id);
+      };
+      fila.appendChild(b);
+    };
+    poner('ninguno', 'Ninguno');
+    lista.forEach(x => poner(x.id, x.icono + ' ' + x.nombre));
+  };
+
+  const cerrarEditor = function(){
+    if (edE) cancelAnimationFrame(edE.raf);
+    edE = null;
+    ed.classList.remove('on');
+  };
+
+  const abrirEditor = function(cv, nombre, original){
+    cerrarVista();
+    const A = ADN(), W = cv.width, H = cv.height;
+    const f = Math.min(1, 900 / Math.max(W, H));
+    const prev = document.createElement('canvas');
+    prev.width = Math.round(W * f);
+    prev.height = Math.round(H * f);
+    prev.getContext('2d').drawImage(cv, 0, 0, prev.width, prev.height);
+    const mio = { base: cv, prev, f, nombre, original, marco: 'ninguno', efecto: 'ninguno', esc: 1, raf: 0, m: null,
+      cara: A.caraEstimada(W, H), tocado: false, buscando: false,
+      leyenda: LEYENDA + ' · ' + A.textoFecha() };
+    edE = mio;
+    edRango.value = 100;
+    edFila('efecto', A.efectos, 'ninguno', id => {
+      mio.efecto = id;
+      if (id !== 'ninguno' && !mio.detectada && !mio.buscando && !mio.intentado) {   // busca la cara solo la primera vez que se usa un efecto
+        mio.intentado = mio.buscando = true;
+        A.detectarCara(cv).then(F => {
+          mio.buscando = false;
+          if (F && edE === mio && !mio.tocado) { mio.cara = F; mio.detectada = true; }
+          edPintar();
+        });
+      }
+      edPintar();
+    });
+    edFila('marco', A.marcos, 'ninguno', id => { mio.marco = id; edPintar(); });
+    ed.classList.add('on');
+    edPintar();
+  };
+
+  edRango.addEventListener('input', () => { if (edE) { edE.esc = edRango.value / 100; edE.tocado = true; edPintar(); } });
+
+  // Arrastrar la foto mueve el efecto
+  let arrastre = null;
+  edLienzo.addEventListener('pointerdown', ev => {
+    if (!edE || edE.efecto === 'ninguno') return;
+    arrastre = { x: ev.clientX, y: ev.clientY };
+    edLienzo.setPointerCapture(ev.pointerId);
+    edLienzo.style.cursor = 'grabbing';
+  });
+  edLienzo.addEventListener('pointermove', ev => {
+    if (!arrastre || !edE || !edE.m) return;
+    const rect = edLienzo.getBoundingClientRect(), esc = edLienzo.width / rect.width, m = edE.m;
+    const dx = (ev.clientX - arrastre.x) * esc, dy = (ev.clientY - arrastre.y) * esc;
+    arrastre = { x: ev.clientX, y: ev.clientY };
+    const cs = Math.cos(-m.rot), sn = Math.sin(-m.rot);
+    edE.cara.x += ((dx * cs - dy * sn) / m.k) / edE.f;
+    edE.cara.y += ((dx * sn + dy * cs) / m.k) / edE.f;
+    edE.tocado = true;
+    edPintar();
+  });
+  const finArrastre = () => { arrastre = null; edLienzo.style.cursor = ''; };
+  edLienzo.addEventListener('pointerup', finArrastre);
+  edLienzo.addEventListener('pointercancel', finArrastre);
+
+  const edGuardar = async function(conAdornos){
+    const e = edE;
+    if (!e) return;
+    const r = ADN().componer(e.base, conAdornos
+      ? { marco: e.marco, efecto: e.efecto, cara: { ...e.cara, s: e.cara.s * e.esc }, leyenda: e.leyenda }
+      : { marco: 'ninguno', efecto: 'ninguno' });
+    const blob = await aBlob(r.cv);
+    if (!blob) return;
+    const nom = conAdornos && (e.marco !== 'ninguno' || e.efecto !== 'ninguno') ? e.nombre.replace('.jpg', '-adornos.jpg') : e.nombre;
+    cerrarEditor();
+    descargar(blob, nom);
+    mostrarVista(blob, nom, e.original, true);
+  };
+  ed.querySelector('.ok').onclick = () => edGuardar(true);
+  ed.querySelector('.sin').onclick = () => edGuardar(false);
+  ed.querySelector('.x').onclick = cerrarEditor;
+  ed.addEventListener('click', e => e.stopPropagation());
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && edE) cerrarEditor(); });
 
   // ---------- Si algo sale mal ----------
   const fallo = function(e){
@@ -556,6 +718,8 @@
   const tomar = async function(opciones = {}){
     if (fotoActiva) return;
     const conFiltro = opciones.filtro === undefined ? FILTRO_BONITO : !!opciones.filtro;
+    const conEditor = (opciones.adornos === undefined ? ADORNOS : !!opciones.adornos) && !!window.fotoAdornos;
+    cerrarEditor();
     while (typeof busy !== 'undefined' && busy) await wait(250);     // si está despertando, espera
     if (emo === 'dormir') await despertar();
     if (fotoActiva) return;
@@ -605,14 +769,14 @@
         dos(d.getHours()) + dos(d.getMinutes()) + dos(d.getSeconds()) + '.jpg';
       await wait(400);
       if (mio !== ficha) return;
-      mostrarVista(blob, nombre, original);
-      if (GUARDAR_AUTOMATICO) descargar(blob, nombre);
+      if (conEditor) abrirEditor(cv, nombre, original);
+      else { mostrarVista(blob, nombre, original); if (GUARDAR_AUTOMATICO) descargar(blob, nombre); }
 
       await wait(500);
       if (mio !== ficha) return;
       detener();                                                       // la cámara vuelve a ser un ojo
       set('alegria');
-      hablarSi('¡Listo! Quedó genial.', () => setTimeout(() => { if (emo === 'alegria') set('neutral'); }, 600));
+      hablarSi(conEditor ? '¡Listo! Elige tu marco y tu efecto.' : '¡Listo! Quedó genial.', () => setTimeout(() => { if (emo === 'alegria') set('neutral'); }, 600));
     } catch (e) {
       if (mio !== ficha) return;
       fallo(e);
@@ -632,6 +796,7 @@
   const pideFoto = t => !reNegacion.test(t) && (reAccion.test(t) || reCorto.test(t));
   const pideCancelar = t => /\b(cancela|cancelar|cancelalo|cancelala|detente|detenla|alto|espera|para|parar|basta|no)\b/.test(t);
   const pideNatural = t => /\b(sin filtro|sin efectos?|sin retoque|natural|al natural)\b/.test(t);
+  const pideSinAdornos = t => /\b(sin (marcos?|adornos?|efectos? de adorno))\b/.test(t);
   const pideBonita = t => /\b(con filtro|embellecida|embellecedor|bonita|linda|guapa|hermosa)\b/.test(t);
 
   const oyoSinFoto = oyo;
@@ -643,7 +808,7 @@
         return;
       }
       if (pideFoto(t) && (!SOLO_SI_ATENTO || atento)) {
-        tomar({ filtro: pideNatural(t) ? false : pideBonita(t) ? true : undefined });
+        tomar({ filtro: pideNatural(t) ? false : pideBonita(t) ? true : undefined, adornos: pideSinAdornos(t) ? false : undefined });
         return;
       }
     } catch (e) { console.error(e); }
