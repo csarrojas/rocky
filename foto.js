@@ -570,12 +570,15 @@
     '<div class="ed-panel"><div class="ed-t">Efectos</div><div class="ed-fila" data-g="efecto"></div>' +
     '<div class="ed-t ed-tv" style="display:none">Colores</div><div class="ed-fila" data-g="variante" style="display:none"></div>' +
     '<div class="ed-t">Marcos</div><div class="ed-fila" data-g="marco"></div>' +
-    '<label class="ed-tam">Tamaño del efecto <input type="range" min="50" max="170" value="100"></label>' +
+    '<label class="ed-tam">Ancho de la foto <input class="r-w" type="range" min="40" max="100" value="100"></label>' +
+    '<label class="ed-tam">Alto de la foto <input class="r-h" type="range" min="40" max="100" value="100"></label>' +
+    '<label class="ed-tam">Tamaño del efecto <input class="r-tam" type="range" min="50" max="170" value="100"></label>' +
+    '<label class="ed-tam">Inclinar efecto <input class="r-rot" type="range" min="-60" max="60" value="0"></label>' +
     '<div class="ed-acc"><button class="ok">💾 Guardar</button><button class="sin">Guardar sin adornos</button><button class="x">✕</button></div></div>';
   document.body.appendChild(ed);
   const edLienzo = ed.querySelector('canvas');
   const edAyuda = ed.querySelector('.ed-ayuda');
-  const edRango = ed.querySelector('input[type=range]');
+  const edRango = ed.querySelector('.r-tam'), edRot = ed.querySelector('.r-rot'), edAncho = ed.querySelector('.r-w'), edAlto = ed.querySelector('.r-h');
   let edE = null;
 
   const fraseAyuda = () => {
@@ -589,9 +592,10 @@
     cancelAnimationFrame(edE.raf);
     edE.raf = requestAnimationFrame(() => {
       if (!edE) return;
-      const cara = { ...edE.cara, s: edE.cara.s * edE.esc };
+      const cara = { ...edE.cara, s: edE.cara.s * edE.esc, ang: edE.cara.ang + edE.rot };
       const r = ADN().componer(edE.prev, {
         marco: edE.marco, efecto: edE.efecto, variante: edE.variante, cara: ADN().escalar(cara, edE.f), leyenda: edE.leyenda,
+        recorte: { w: edE.cw, h: edE.ch }, centro: { x: edE.centro.x * edE.f, y: edE.centro.y * edE.f },
       });
       edE.m = r.m;
       edLienzo.width = r.cv.width;
@@ -634,11 +638,12 @@
     prev.width = Math.round(W * f);
     prev.height = Math.round(H * f);
     prev.getContext('2d').drawImage(cv, 0, 0, prev.width, prev.height);
-    const mio = { base: cv, prev, f, nombre, original, marco: 'ninguno', efecto: 'ninguno', esc: 1, raf: 0, m: null,
+    const mio = { base: cv, prev, f, nombre, original, marco: 'ninguno', efecto: 'ninguno', esc: 1, rot: 0, cw: 1, ch: 1, tocoCorte: false, raf: 0, m: null,
       cara: A.caraEstimada(W, H), tocado: false, buscando: false,
       leyenda: LEYENDA + ' · ' + A.textoFecha() };
+    mio.centro = { x: mio.cara.x, y: mio.cara.y + mio.cara.s * 0.12 };
     edE = mio;
-    edRango.value = 100;
+    edRango.value = 100; edRot.value = 0; edAncho.value = 100; edAlto.value = 100;
     const filaVar = ed.querySelector('[data-g=variante]'), tituloVar = ed.querySelector('.ed-tv');
     const mostrarVariantes = function(){                       // colores del efecto elegido (lentes, audífonos)
       const e = A.efectos.filter(x => x.id === mio.efecto)[0];
@@ -654,18 +659,31 @@
         mio.intentado = mio.buscando = true;
         A.detectarCara(cv).then(F => {
           mio.buscando = false;
-          if (F && edE === mio && !mio.tocado) { mio.cara = F; mio.detectada = true; }
+          if (F && edE === mio && !mio.tocado) { mio.cara = F; mio.detectada = true; mio.centro = { x: F.x, y: F.y + F.s * 0.12 }; }
           edPintar();
         });
       }
       edPintar();
     });
-    edFila('marco', A.marcos, 'ninguno', id => { mio.marco = id; edPintar(); });
+    edFila('marco', A.marcos, 'ninguno', id => {
+      mio.marco = id;
+      if (!mio.tocoCorte) {                                   // evita marcos demasiado alargados (máx. 4:3 o 3:4); se puede cambiar con los controles
+        const asp = W / H;
+        mio.cw = id !== 'ninguno' && asp > 1.34 ? 1.34 / asp : 1;
+        mio.ch = id !== 'ninguno' && asp < 0.75 ? asp / 0.75 : 1;
+        edAncho.value = Math.round(mio.cw * 100); edAlto.value = Math.round(mio.ch * 100);
+      }
+      edPintar();
+    });
     ed.classList.add('on');
     edPintar();
   };
 
   edRango.addEventListener('input', () => { if (edE) { edE.esc = edRango.value / 100; edE.tocado = true; edPintar(); } });
+  edRot.addEventListener('input', () => { if (edE) { edE.rot = edRot.value * Math.PI / 180; edE.tocado = true; edPintar(); } });
+  const alCorte = () => { if (edE) { edE.cw = edAncho.value / 100; edE.ch = edAlto.value / 100; edE.tocoCorte = true; edPintar(); } };
+  edAncho.addEventListener('input', alCorte);
+  edAlto.addEventListener('input', alCorte);
 
   // Arrastrar la foto mueve el efecto
   let arrastre = null;
@@ -694,7 +712,7 @@
     const e = edE;
     if (!e) return;
     const r = ADN().componer(e.base, conAdornos
-      ? { marco: e.marco, efecto: e.efecto, variante: e.variante, cara: { ...e.cara, s: e.cara.s * e.esc }, leyenda: e.leyenda }
+      ? { marco: e.marco, efecto: e.efecto, variante: e.variante, cara: { ...e.cara, s: e.cara.s * e.esc, ang: e.cara.ang + e.rot }, leyenda: e.leyenda, recorte: { w: e.cw, h: e.ch }, centro: e.centro }
       : { marco: 'ninguno', efecto: 'ninguno' });
     const blob = await aBlob(r.cv);
     if (!blob) return;

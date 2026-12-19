@@ -582,8 +582,8 @@
     c.lineCap = 'round';
     [-1, 1].forEach(l => {
       [-1, 0, 1].forEach(i => {
-        const x0 = F.nariz.x + l * 0.15, y0 = F.nariz.y + 0.02 + i * 0.03;
-        const x1 = F.nariz.x + l * (0.15 + largo), y1 = y0 + i * 0.085 - 0.01;
+        const x0 = F.nariz.x + l * 0.17, y0 = F.nariz.y + 0.02 + i * 0.03;
+        const x1 = F.nariz.x + l * (0.17 + largo), y1 = y0 + i * 0.085 - 0.01;
         const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 - 0.045;
         [[0.018, 'rgba(30,15,25,.55)'], [0.009, color || '#ffffff']].forEach(s => {
           c.lineWidth = s[0]; c.strokeStyle = s[1];
@@ -596,6 +596,7 @@
   const narizGato = (c, F) => {
     c.save();
     c.translate(F.nariz.x, F.nariz.y - 0.012);
+    c.scale(1.6, 1.6);
     sombra(c, 400, 0.004);
     c.fillStyle = lin(c, 0, -0.035, 0, 0.045, [[0, '#ffa9bf'], [1, '#ee5f89']]);
     c.beginPath();
@@ -714,34 +715,53 @@
     c.restore();
   };
 
-  const barbaSanta = (c, F, px) => {
-    const by = F.boca.y;
-    const segs = [
-      [-0.5, 0.26, -0.62, 0.65, -0.36, 0.98, 0, 1.06],
-      [0, 1.06, 0.36, 0.98, 0.62, 0.65, 0.5, 0.26],
-      [0.5, 0.26, 0.42, by + 0.04, 0.2, by + 0.1, 0, by + 0.1],
-      [0, by + 0.1, -0.2, by + 0.1, -0.42, by + 0.04, -0.5, 0.26],
-    ];
-    const pts = muestrear(segs, 18);
-    c.save(); sombra(c, px, 0.016);
-    trazoPts(c, pts); c.fillStyle = '#efe8f5'; c.fill();
-    c.restore();
+  // Mechón: cinta curva que se afina en la punta, con volumen y una hebra de pelo
+  const puntoCubico = (g, t) => { const u = 1 - t; return [u * u * u * g[0] + 3 * u * u * t * g[2] + 3 * u * t * t * g[4] + t * t * t * g[6], u * u * u * g[1] + 3 * u * u * t * g[3] + 3 * u * t * t * g[5] + t * t * t * g[7]]; };
+  const mechon = (c, px, seg, ancho, claro, oscuro) => {
+    const f = cinta(seg, ancho, 0, 1, 24), bb = cajaPts(f);
     c.save();
-    trazoPts(c, pts);
-    c.fillStyle = lin(c, 0, 0.3, 0, 1.1, [[0, '#ffffff'], [1, '#e1d8ec']]);
+    sombra(c, px, 0.006);
+    trazoPts(c, f);
+    c.fillStyle = lin(c, bb.x, bb.y, bb.x + bb.w, bb.y + bb.h, [[0, claro], [1, oscuro]]);
     c.fill();
+    sinSombra(c);
+    c.strokeStyle = 'rgba(150,135,175,.32)'; c.lineWidth = 0.005; c.lineJoin = 'round';
+    trazoPts(c, f); c.stroke();
+    c.strokeStyle = 'rgba(175,160,200,.35)'; c.lineWidth = 0.004; c.lineCap = 'round';   // hebra central
+    c.beginPath();
+    for (let i = 0; i <= 12; i++) { const q = puntoCubico(seg, 0.12 + 0.68 * i / 12); if (i) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); }
+    c.stroke();
     c.restore();
-    const bolas = [];
-    pts.forEach((q, i) => { if (!(q[1] < by + 0.2 && Math.abs(q[0]) < 0.45 && i > 36)) bolas.push([q[0], q[1], 0.085 + 0.015 * Math.sin(i * 1.7)]); });
-    nubeBlanca(c, px, bolas.filter(b => b[1] > 0.2));
-    for (let i = 0; i < 4; i++) {                                    // rulitos de pelo dentro de la barba
-      c.strokeStyle = 'rgba(190,175,210,.5)'; c.lineWidth = 0.012; c.lineCap = 'round';
-      [-1, 1].forEach(l => { c.beginPath(); c.arc(l * (0.14 + i * 0.07), 0.78 + (i % 2) * 0.05, 0.05, 0.3, 3.0); c.stroke(); });
-    }
-    [-1, 1].forEach(l => {                                           // bigote con rizos hacia arriba
-      const m = [];
-      for (let i = 0; i < 8; i++) m.push([l * (0.02 + i * 0.037), F.nariz.y + 0.115 - Math.pow(i / 7, 2) * 0.075, 0.07 - i * 0.004]);
-      nubeBlanca(c, px, m);
+  };
+  const barbaSanta = (c, F, px) => {
+    const by = F.boca.y, r = azar(77);
+    const T = u => ({ x: -0.52 + 1.04 * u, y: 0.2 + (by + 0.12 - 0.2) * (1 - Math.pow(2 * u - 1, 2)) });   // borde de arriba: pasa por debajo de la boca
+    const contorno = muestrear([[-0.52, 0.2, -0.68, 0.7, -0.38, 1.0, 0, 1.08], [0, 1.08, 0.38, 1.0, 0.68, 0.7, 0.52, 0.2]], 18);
+    for (let i = 20; i >= 0; i--) { const q = T(i / 20); contorno.push([q.x, q.y]); }
+    c.save(); sombra(c, px, 0.016);
+    trazoPts(c, contorno); c.fillStyle = '#d6cce3'; c.fill();
+    c.restore();
+    trazoPts(c, contorno);
+    c.fillStyle = lin(c, 0, 0.2, 0, 1.1, [[0, '#e9e2f2'], [1, '#cdc2dc']]);
+    c.fill();
+    const capa = (n, ancho, claro, oscuro, off, k) => {
+      for (let i = 0; i < n; i++) {
+        const u = (i + 0.5 + off) / n, S = T(u), d = (u - 0.5) * 0.7, dx = Math.sin(d), dy = Math.cos(d);
+        const yFin = (0.9 + 0.22 * (1 - Math.abs(2 * u - 1))) * k + (1 - k) * 0.5;
+        const L = Math.max(0.2, (yFin - S.y) / dy) * (0.92 + 0.12 * r());
+        const w = (i % 2 ? 1 : -1) * 0.055, curl = (u < 0.5 ? -1 : 1) * (0.03 + 0.05 * r());
+        const P0 = [S.x, S.y - 0.04];
+        mechon(c, px, [P0[0], P0[1], P0[0] + dx * L * 0.33 + w, P0[1] + dy * L * 0.33, P0[0] + dx * L * 0.66 - w, P0[1] + dy * L * 0.66, P0[0] + dx * L + curl, P0[1] + dy * L],
+          t => ancho * Math.pow(Math.sin(Math.PI * (0.1 + 0.9 * t)), 0.38), claro, oscuro);
+      }
+    };
+    capa(11, 0.11, '#e7e0f1', '#cbc0da', 0, 1.0);
+    capa(12, 0.1, '#f4f0f9', '#d8cfe5', 0.5, 0.93);
+    capa(10, 0.09, '#ffffff', '#e6dfef', 0.25, 0.85);
+    [-1, 1].forEach(l => {                                           // bigote con las puntas hacia arriba
+      const ny = F.nariz.y;
+      mechon(c, px, [l * 0.01, ny + 0.07, l * 0.1, ny + 0.16, l * 0.25, ny + 0.16, l * 0.36, ny + 0.03], t => 0.062 * Math.pow(Math.sin(Math.PI * (0.1 + 0.9 * t)), 0.6), '#ffffff', '#e0d8ec');
+      mechon(c, px, [l * 0.01, ny + 0.09, l * 0.09, ny + 0.17, l * 0.2, ny + 0.17, l * 0.29, ny + 0.09], t => 0.046 * Math.pow(Math.sin(Math.PI * (0.1 + 0.9 * t)), 0.6), '#ffffff', '#e8e1f1');
     });
   };
 
@@ -750,48 +770,69 @@
       nombre: 'Conejito', icono: '🐰',
       dibujar(c, F, px) {
         rubor(c);
-        const oreja = (tr, rot, seg, ancho, t0rosa, t1rosa, anchoRosa) => {
-          c.save();
-          c.translate(tr[0], tr[1]);
-          c.rotate(rot);
-          const forma = cinta(seg, ancho, 0, 1, 50);
+        const esponjoso = (forma) => {                              // blanco de peluche con volumen y borde suave
           const bb = cajaPts(forma);
-          c.save();                                                  // sombra suave + halo blanco = borde esponjoso
-          sombra(c, px, 0.014);
-          trazoPts(c, forma); c.fillStyle = '#f3ecf7'; c.fill();
-          c.restore();
+          c.save(); sombra(c, px, 0.014); trazoPts(c, forma); c.fillStyle = '#f3ecf7'; c.fill(); c.restore();
           c.save();
-          c.shadowColor = 'rgba(255,255,255,.95)'; c.shadowBlur = px * 0.03;
+          c.shadowColor = 'rgba(255,255,255,.95)'; c.shadowBlur = px * 0.025;
           trazoPts(c, forma);
           c.fillStyle = lin(c, bb.x, bb.y, bb.x + bb.w * 0.4, bb.y + bb.h, [[0, '#ffffff'], [0.55, '#faf5fc'], [1, '#e6dced']]);
           c.fill();
           c.restore();
-          c.save();                                                  // luz y sombra internas: da volumen de peluche
+          c.save();
           trazoPts(c, forma); c.clip();
           c.fillStyle = rad(c, bb.x + bb.w * 0.35, bb.y + bb.h * 0.3, 0, Math.max(bb.w, bb.h) * 0.6, [[0, 'rgba(255,255,255,.95)'], [1, 'rgba(255,255,255,0)']]);
           c.fillRect(bb.x, bb.y, bb.w, bb.h);
           c.fillStyle = lin(c, bb.x + bb.w, bb.y, bb.x, bb.y, [[0, 'rgba(160,140,190,.28)'], [0.45, 'rgba(160,140,190,0)']]);
           c.fillRect(bb.x, bb.y, bb.w, bb.h);
           c.restore();
-          const rosa = cinta(seg, anchoRosa, t0rosa, t1rosa, 40);
+        };
+        const rosa = (seg, ancho, t0, t1) => {
+          const f = cinta(seg, ancho, t0, t1, 40), bb = cajaPts(f);
           c.save();
           c.shadowColor = 'rgba(255,150,185,.8)'; c.shadowBlur = px * 0.012;
-          trazoPts(c, rosa);
-          const br = cajaPts(rosa);
-          c.fillStyle = lin(c, br.x, br.y, br.x + br.w, br.y + br.h, [[0, '#ffc6d8'], [0.5, '#ff8fb2'], [1, '#ffb2c9']]);
+          trazoPts(c, f);
+          c.fillStyle = lin(c, bb.x, bb.y, bb.x + bb.w, bb.y + bb.h, [[0, '#ffc6d8'], [0.5, '#ff8fb2'], [1, '#ffb2c9']]);
           c.fill();
           c.restore();
-          c.restore();
         };
-        // oreja izquierda: doblada casi por la mitad (cae hacia afuera)
-        oreja([-0.2, -0.66], -0.05, [0, 0, -0.03, -0.38, -0.14, -0.6, -0.5, -0.56],
-          t => 0.22 * (0.4 + 0.6 * Math.min(1, t * 1.8)) * Math.pow(Math.sin(Math.PI * (0.06 + 0.94 * t)), 0.55), 0.05, 0.7,
-          t => 0.045 * Math.pow(Math.sin(Math.PI * (0.05 + 0.9 * (t - 0.05) / 0.65)), 0.7) + 0.01);
         // oreja derecha: completamente paradita
-        oreja([0.2, -0.66], 0.1, [0, 0, 0.015, -0.25, 0.04, -0.5, 0.07, -0.8],
-          t => 0.14 * Math.pow(Math.sin(Math.PI * (0.08 + 0.92 * t)), 0.5), 0.03, 0.82,
-          t => 0.055 * Math.pow(Math.sin(Math.PI * (0.04 + 0.96 * (t - 0.03) / 0.79)), 0.6) + 0.005);
+        c.save();
+        c.translate(0.2, -0.5); c.rotate(0.1);
+        const sd = [0, 0, 0.015, -0.25, 0.04, -0.5, 0.07, -0.8];
+        esponjoso(cinta(sd, t => 0.125 * Math.pow(Math.sin(Math.PI * (0.08 + 0.92 * t)), 0.5), 0, 1, 50));
+        rosa(sd, t => 0.05 * Math.pow(Math.sin(Math.PI * (0.04 + 0.96 * (t - 0.03) / 0.79)), 0.6) + 0.005, 0.03, 0.82);
+        c.restore();
+        // oreja izquierda: doblada por la mitad (parte de abajo parada, la punta cae hacia afuera)
+        c.save();
+        c.translate(-0.2, -0.5); c.rotate(-0.06);
+        const s1 = [0, 0, -0.005, -0.1, -0.012, -0.22, -0.02, -0.36];
+        esponjoso(cinta(s1, t => 0.095 * (0.8 + 0.2 * Math.sin(Math.PI * Math.min(1, t * 1.1))), 0, 1, 30));
+        rosa(s1, () => 0.042, 0.04, 0.98);
+        c.save();                                                      // sombra del pliegue
+        c.fillStyle = rad(c, -0.02, -0.34, 0, 0.1, [[0, 'rgba(150,120,170,.55)'], [1, 'rgba(150,120,170,0)']]);
+        c.beginPath(); c.arc(-0.02, -0.34, 0.1, 0, TAU); c.fill();
+        c.restore();
+        const s2 = [-0.02, -0.36, -0.1, -0.45, -0.25, -0.42, -0.33, -0.22];
+        esponjoso(cinta(s2, t => 0.108 * Math.pow(Math.sin(Math.PI * (0.5 + 0.5 * t)), 0.42), 0, 1, 40));
+        c.save();                                                      // línea del doblez
+        c.strokeStyle = 'rgba(150,125,175,.45)'; c.lineWidth = 0.006; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(-0.075, -0.37); c.quadraticCurveTo(-0.02, -0.33, 0.04, -0.37); c.stroke();
+        c.restore();
+        c.restore();
         narizGato(c, F);
+        c.save();                                                      // dientecitos de conejo
+        c.translate(F.boca.x, F.boca.y - 0.014);
+        sombra(c, px, 0.006);
+        [-1, 1].forEach(l => {
+          rr(c, l < 0 ? -0.054 : 0.004, 0, 0.05, 0.078, 0.016);
+          c.fillStyle = lin(c, 0, 0, 0, 0.078, [[0, '#ffffff'], [1, '#ece6f0']]);
+          c.fill();
+        });
+        sinSombra(c);
+        c.strokeStyle = 'rgba(150,130,165,.6)'; c.lineWidth = 0.004;
+        [-1, 1].forEach(l => { rr(c, l < 0 ? -0.054 : 0.004, 0, 0.05, 0.078, 0.016); c.stroke(); });
+        c.restore();
       },
     },
 
@@ -802,20 +843,20 @@
         const forma = muestrear([[-0.16, 0.1, -0.17, -0.1, -0.07, -0.27, 0.02, -0.35], [0.02, -0.35, 0.08, -0.29, 0.18, -0.1, 0.17, 0.1], [0.17, 0.1, 0.07, 0.15, -0.07, 0.15, -0.16, 0.1]], 18);
         [-1, 1].forEach(l => {
           c.save();
-          c.translate(l * 0.31, -0.62);
+          c.translate(l * 0.3, -0.5);
           c.rotate(l * 0.3);
-          c.save(); sombra(c, px, 0.014); trazoPts(c, forma); c.fillStyle = '#f0ac70'; c.fill(); c.restore();
+          c.save(); sombra(c, px, 0.014); trazoPts(c, forma); c.fillStyle = '#6f757f'; c.fill(); c.restore();
           c.save();
-          c.shadowColor = 'rgba(255,225,190,.9)'; c.shadowBlur = px * 0.02;
+          c.shadowColor = 'rgba(215,220,228,.9)'; c.shadowBlur = px * 0.02;
           trazoPts(c, forma);
-          c.fillStyle = lin(c, 0, -0.35, 0, 0.12, [[0, '#ffe3bd'], [0.55, '#fbc790'], [1, '#ee9f5f']]);
+          c.fillStyle = lin(c, 0, -0.35, 0, 0.12, [[0, '#c4c9d1'], [0.55, '#9ca2ac'], [1, '#737985']]);
           c.fill();
           c.restore();
           const dentro = mover(forma, 0, 0.055, 0.62, 0.64);
           c.save();
           trazoPts(c, dentro);
-          c.fillStyle = lin(c, 0, -0.2, 0, 0.12, [[0, '#ffd0de'], [1, '#ff93b2']]);
-          c.shadowColor = 'rgba(255,170,195,.8)'; c.shadowBlur = px * 0.012;
+          c.fillStyle = lin(c, 0, -0.2, 0, 0.12, [[0, '#ffffff'], [1, '#eceef3']]);
+          c.shadowColor = 'rgba(255,255,255,.9)'; c.shadowBlur = px * 0.012;
           c.fill();
           c.restore();
           brilloGloss(c, 0, 0.04, 0.07, 0.05, 0, 0.8);                // mechoncito blanco de adentro
@@ -836,7 +877,7 @@
         const n0 = refLocal(273, 262), b0 = refLocal(248, 308);
         pegar(c, px, 'nariz', F.nariz.x - n0.x, F.nariz.y - n0.y);
         bigotes(c, F, 0.36, '#4a2c20');
-        pegar(c, px, 'lengua', F.boca.x - b0.x, F.boca.y + 0.02 - b0.y + 0.0);
+        pegar(c, px, 'lengua', F.boca.x - b0.x, F.boca.y - 0.035 - b0.y);
       },
     },
 
@@ -856,10 +897,11 @@
       nombre: 'Aureola', icono: '😇',
       dibujar(c, F, px) {
         c.save();
-        c.translate(0, -1.02);
+        c.translate(0, -1.08);
         c.rotate(-0.04);
+        c.scale(1.35, 1.35);
         c.shadowColor = 'rgba(255,214,70,.95)';
-        c.shadowBlur = px * 0.09;
+        c.shadowBlur = px * 0.07;
         c.beginPath();
         c.ellipse(0, 0, 0.32, 0.085, 0, 0, TAU);
         c.ellipse(0, 0, 0.255, 0.056, 0, 0, TAU, true);
@@ -880,10 +922,9 @@
     diablo: {
       nombre: 'Diablito', icono: '😈',
       dibujar(c, F, px) {
-        rubor(c);
         [-1, 1].forEach(l => {
           c.save();
-          c.translate(l * 0.27, -0.7);
+          c.translate(l * 0.27, -0.6);
           c.rotate(l * 0.12);
           c.scale(l, 1);
           const cuerno = muestrear([[-0.085, 0.05, -0.1, -0.12, -0.03, -0.26, 0.13, -0.36], [0.13, -0.36, 0.06, -0.21, 0.085, -0.08, 0.085, 0.05], recta(0.085, 0.05, -0.085, 0.05)], 16);
@@ -904,11 +945,6 @@
           c.restore();
           c.restore();
         });
-        c.save();
-        c.translate(F.boca.x, F.boca.y - 0.005);
-        c.fillStyle = '#fff'; c.strokeStyle = 'rgba(0,0,0,.2)'; c.lineWidth = 0.004;
-        [-1, 1].forEach(l => { c.beginPath(); c.moveTo(l * 0.065, 0); c.lineTo(l * 0.11, 0); c.lineTo(l * 0.09, 0.055); c.closePath(); c.fill(); c.stroke(); });
-        c.restore();
       },
     },
 
@@ -917,57 +953,6 @@
       dibujar(c, F, px) {
         rubor(c);
         barbaSanta(c, F, px);
-        gorro(c, px);
-      },
-    },
-
-    grinch: {
-      nombre: 'Grinch', icono: '💚',
-      dibujar(c, F, px) {
-        c.save();                                               // piel verde: se mezcla con la piel real (multiplicar)
-        c.translate(0, 0.17); c.scale(1, 1.3);
-        c.globalCompositeOperation = 'multiply';
-        c.fillStyle = rad(c, 0, -0.05, 0, 0.54, [[0, 'rgba(150,222,80,.9)'], [0.7, 'rgba(120,200,55,.85)'], [1, 'rgba(100,180,45,0)']]);
-        c.beginPath(); c.arc(0, 0, 0.54, 0, TAU); c.fill();
-        c.restore();
-        c.save();                                               // luz y sombra suaves para dar volumen
-        c.translate(0, 0.17); c.scale(1, 1.3);
-        c.fillStyle = rad(c, -0.1, -0.2, 0, 0.5, [[0, 'rgba(230,255,170,.28)'], [1, 'rgba(230,255,170,0)']]);
-        c.beginPath(); c.arc(0, 0, 0.5, 0, TAU); c.fill();
-        c.restore();
-        [-1, 1].forEach(l => {                                  // ojos amarillos
-          c.save();
-          c.translate(l * 0.225, 0); c.scale(1, 0.55);
-          c.globalCompositeOperation = 'multiply';
-          c.fillStyle = rad(c, 0, 0, 0, 0.1, [[0, 'rgba(255,236,70,.95)'], [0.7, 'rgba(255,230,80,.8)'], [1, 'rgba(255,230,80,0)']]);
-          c.beginPath(); c.arc(0, 0, 0.1, 0, TAU); c.fill();
-          c.restore();
-        });
-        [-1, 1].forEach(l => {                                  // orejas verdes puntiagudas
-          const oreja = espejoX(mover(muestrear([[0.46, 0.1, 0.6, 0.06, 0.78, -0.12, 0.9, -0.46], [0.9, -0.46, 0.76, -0.36, 0.6, -0.27, 0.47, -0.25], recta(0.47, -0.25, 0.46, 0.1)], 14), 0.4, 0.0, 0.8, 0.8), l);
-          const bb = cajaPts(oreja);
-          c.save(); sombra(c, px, 0.014); trazoPts(c, oreja); c.fillStyle = '#5e9c30'; c.fill(); c.restore();
-          c.save();
-          c.shadowColor = 'rgba(170,235,110,.85)'; c.shadowBlur = px * 0.014;
-          trazoPts(c, oreja);
-          c.fillStyle = lin(c, bb.x, bb.y + bb.h, bb.x + bb.w * (l > 0 ? 1 : 0), bb.y, [[0, '#4f8d2a'], [0.6, '#86c94a'], [1, '#b9ee80']]);
-          c.fill();
-          c.restore();
-          c.save();
-          const dentro = espejoX(mover(muestrear([[0.46, 0.1, 0.6, 0.06, 0.78, -0.12, 0.9, -0.46], [0.9, -0.46, 0.76, -0.36, 0.6, -0.27, 0.47, -0.25], recta(0.47, -0.25, 0.46, 0.1)], 14), 0.46, 0.02, 0.66, 0.66), l);
-          trazoPts(c, dentro); c.fillStyle = 'rgba(60,110,30,.45)'; c.fill();
-          c.restore();
-        });
-        [-1, 1].forEach(l => {                                  // cejas malvadas
-          const ceja = espejoX(muestrear([[0.06, -0.2, 0.16, -0.2, 0.3, -0.27, 0.42, -0.34], [0.42, -0.34, 0.31, -0.2, 0.17, -0.13, 0.06, -0.13], recta(0.06, -0.13, 0.06, -0.2)], 12), l);
-          const bb = cajaPts(ceja);
-          c.save();
-          c.shadowColor = 'rgba(20,50,10,.7)'; c.shadowBlur = px * 0.01;
-          trazoPts(c, ceja);
-          c.fillStyle = lin(c, bb.x, bb.y, bb.x, bb.y + bb.h, [[0, '#2f5a1a'], [1, '#0f2208']]);
-          c.fill();
-          c.restore();
-        });
         gorro(c, px);
       },
     },
@@ -982,7 +967,7 @@
       ],
       dibujar(c, F, px, v) {
         const col = v.c;
-        const banda = () => { c.beginPath(); c.moveTo(-0.56, -0.2); c.bezierCurveTo(-0.62, -1.2, 0.62, -1.2, 0.56, -0.2); };
+        const banda = () => { c.beginPath(); c.moveTo(-0.6, -0.26); c.bezierCurveTo(-0.66, -1.24, 0.66, -1.24, 0.6, -0.26); };
         c.save();
         c.lineCap = 'round';
         c.save(); c.translate(0, 0.035); banda();
@@ -998,20 +983,20 @@
         c.restore();
         [-1, 1].forEach(l => {
           c.save();
-          c.translate(l * 0.585, 0.0);
+          c.translate(l * 0.62, 0.02);
           c.rotate(l * -0.08);
           sombra(c, px, 0.016);
           c.fillStyle = col[0];
-          c.beginPath(); c.ellipse(l * -0.02, 0.005, 0.105, 0.215, 0, 0, TAU); c.fill();
+          c.beginPath(); c.ellipse(l * -0.025, 0.005, 0.15, 0.3, 0, 0, TAU); c.fill();
           sinSombra(c);
-          c.fillStyle = rad(c, l * 0.02, -0.07, 0.01, 0.26, [[0, col[0]], [0.45, col[1]], [1, col[2]]]);
-          c.beginPath(); c.ellipse(l * 0.02, 0, 0.1, 0.19, 0, 0, TAU); c.fill();
+          c.fillStyle = rad(c, l * 0.02, -0.1, 0.01, 0.36, [[0, col[0]], [0.45, col[1]], [1, col[2]]]);
+          c.beginPath(); c.ellipse(l * 0.02, 0, 0.14, 0.265, 0, 0, TAU); c.fill();
           c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 0.008;
-          c.beginPath(); c.ellipse(l * 0.02, 0, 0.073, 0.145, 0, 0, TAU); c.stroke();
+          c.beginPath(); c.ellipse(l * 0.02, 0, 0.1, 0.2, 0, 0, TAU); c.stroke();
           c.fillStyle = 'rgba(255,255,255,.55)';
-          c.beginPath(); c.ellipse(l * 0.0, -0.1, 0.03, 0.06, l * 0.25, 0, TAU); c.fill();
+          c.beginPath(); c.ellipse(l * 0.0, -0.14, 0.04, 0.085, l * 0.25, 0, TAU); c.fill();
           c.fillStyle = '#e9edf2';
-          c.fillRect(-0.016, -0.26, 0.032, 0.1);
+          c.fillRect(-0.02, -0.36, 0.04, 0.12);
           c.restore();
         });
       },
@@ -1141,6 +1126,18 @@
   const componer = function (base, op) {
     op = op || {};
     const marco = MARCOS[op.marco], ef = EFECTOS[op.efecto];
+    let cara = op.cara;
+    const rc = op.recorte;
+    if (rc && (rc.w < 0.995 || rc.h < 0.995)) {          // recorta la foto (ancho/alto) alrededor de la cara
+      const cw = Math.max(8, Math.round(base.width * rc.w)), ch = Math.max(8, Math.round(base.height * rc.h));
+      const ctr = op.centro || (cara ? { x: cara.x, y: cara.y + cara.s * 0.12 } : { x: base.width / 2, y: base.height / 2 });
+      const x0 = Math.round(Math.min(base.width - cw, Math.max(0, ctr.x - cw / 2))), y0 = Math.round(Math.min(base.height - ch, Math.max(0, ctr.y - ch / 2)));
+      const rec = crear(cw, ch);
+      rec.getContext('2d').drawImage(base, x0, y0, cw, ch, 0, 0, cw, ch);
+      base = rec;
+      if (cara) cara = Object.assign({}, cara, { x: cara.x - x0, y: cara.y - y0 });
+      op = Object.assign({}, op, { cara });
+    }
     let r;
     if (marco) r = marco.dibujar(base, op);
     else {
@@ -1148,8 +1145,8 @@
       cv.getContext('2d').drawImage(base, 0, 0);
       r = { cv, m: { rot: 0, k: 1, ox: 0, oy: 0 } };
     }
-    if (ef && op.cara) {
-      const c = r.cv.getContext('2d'), m = r.m, F = op.cara;
+    if (ef && cara) {
+      const c = r.cv.getContext('2d'), m = r.m, F = cara;
       const v = ef.variantes ? (ef.variantes.filter(x => x.id === op.variante)[0] || ef.variantes[0]) : null;
       c.save();
       c.translate(m.ox, m.oy);
