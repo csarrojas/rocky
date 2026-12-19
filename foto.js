@@ -568,6 +568,7 @@
   ed.id = 'fotoEd';
   ed.innerHTML = '<div class="ed-lienzo"><canvas></canvas><div class="ed-ayuda"></div></div>' +
     '<div class="ed-panel"><div class="ed-t">Efectos</div><div class="ed-fila" data-g="efecto"></div>' +
+    '<div class="ed-t ed-tv" style="display:none">Colores</div><div class="ed-fila" data-g="variante" style="display:none"></div>' +
     '<div class="ed-t">Marcos</div><div class="ed-fila" data-g="marco"></div>' +
     '<label class="ed-tam">Tamaño del efecto <input type="range" min="50" max="170" value="100"></label>' +
     '<div class="ed-acc"><button class="ok">💾 Guardar</button><button class="sin">Guardar sin adornos</button><button class="x">✕</button></div></div>';
@@ -590,7 +591,7 @@
       if (!edE) return;
       const cara = { ...edE.cara, s: edE.cara.s * edE.esc };
       const r = ADN().componer(edE.prev, {
-        marco: edE.marco, efecto: edE.efecto, cara: ADN().escalar(cara, edE.f), leyenda: edE.leyenda,
+        marco: edE.marco, efecto: edE.efecto, variante: edE.variante, cara: ADN().escalar(cara, edE.f), leyenda: edE.leyenda,
       });
       edE.m = r.m;
       edLienzo.width = r.cv.width;
@@ -600,7 +601,7 @@
     });
   };
 
-  const edFila = function(grupo, lista, actual, alElegir){
+  const edFila = function(grupo, lista, actual, alElegir, sinNinguno){
     const fila = ed.querySelector('[data-g=' + grupo + ']');
     fila.innerHTML = '';
     const poner = (id, texto) => {
@@ -615,7 +616,7 @@
       };
       fila.appendChild(b);
     };
-    poner('ninguno', 'Ninguno');
+    if (!sinNinguno) poner('ninguno', 'Ninguno');
     lista.forEach(x => poner(x.id, x.icono + ' ' + x.nombre));
   };
 
@@ -638,8 +639,17 @@
       leyenda: LEYENDA + ' · ' + A.textoFecha() };
     edE = mio;
     edRango.value = 100;
+    const filaVar = ed.querySelector('[data-g=variante]'), tituloVar = ed.querySelector('.ed-tv');
+    const mostrarVariantes = function(){                       // colores del efecto elegido (lentes, audífonos)
+      const e = A.efectos.filter(x => x.id === mio.efecto)[0];
+      const hay = !!(e && e.variantes);
+      filaVar.style.display = tituloVar.style.display = hay ? '' : 'none';
+      mio.variante = hay ? e.variantes[0].id : null;
+      if (hay) edFila('variante', e.variantes, mio.variante, v => { mio.variante = v; edPintar(); }, true);
+    };
     edFila('efecto', A.efectos, 'ninguno', id => {
       mio.efecto = id;
+      mostrarVariantes();
       if (id !== 'ninguno' && !mio.detectada && !mio.buscando && !mio.intentado) {   // busca la cara solo la primera vez que se usa un efecto
         mio.intentado = mio.buscando = true;
         A.detectarCara(cv).then(F => {
@@ -684,7 +694,7 @@
     const e = edE;
     if (!e) return;
     const r = ADN().componer(e.base, conAdornos
-      ? { marco: e.marco, efecto: e.efecto, cara: { ...e.cara, s: e.cara.s * e.esc }, leyenda: e.leyenda }
+      ? { marco: e.marco, efecto: e.efecto, variante: e.variante, cara: { ...e.cara, s: e.cara.s * e.esc }, leyenda: e.leyenda }
       : { marco: 'ninguno', efecto: 'ninguno' });
     const blob = await aBlob(r.cv);
     if (!blob) return;
