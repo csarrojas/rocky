@@ -202,6 +202,7 @@
     try { if (hablando || atento || pensando) return false; } catch (_) {}
     try { if (NO_HABLAR_DE_NOCHE && typeof estadoInicial === 'function' && estadoInicial() === 'dormir') return false; } catch (_) {}
     try { if (!HABLAR_SI_SUSURRA && window.susurro && window.susurro.activo()) return false; } catch (_) {}
+    try { if (window.relojNoche && window.relojNoche.activo()) return false; } catch (_) {}   // reloj de noche a la vista: silencio total
     if (CLASES_QUE_PAUSAN.some(c => document.body.classList.contains(c))) return false;
     return true;
   }
