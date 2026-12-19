@@ -136,7 +136,7 @@
     clearTimeout(reloj);
     if (yaInvito) return;
     reloj = setTimeout(() => {
-      if (document.hidden || window.speechSynthesis?.speaking || caja) return reiniciar();
+      if (document.hidden || window.speechSynthesis?.speaking || caja || window.relojNoche?.activo?.() || emo === 'dormir') return reiniciar();
       yaInvito = true; invitar();
     }, ESPERA);
   }
