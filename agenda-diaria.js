@@ -12,6 +12,9 @@
        "cierra la agenda"
    - Las hojas se pasan como en un libro: con las flechas ◀ ▶ o
      deslizando el dedo hacia los lados.
+   - Tres modelos: clásico (neutro), rosa y azul noche. Se elige con los
+     circulitos de arriba, o por voz: "pon la agenda rosa" / "azul" / "clásica".
+     Se queda guardado en este celular.
    - Los pendientes que se quedaron de días anteriores aparecen en la
      hoja de hoy, en "Quedó pendiente".
    ===================================================== */
@@ -19,7 +22,26 @@
   'use strict';
 
   /* ---------- Ajustes fáciles ---------- */
-  var ICONO = { top: '120px', right: '8px' };   // posición del icono 📒 (el post-it usa top:120px a la izquierda)
+  var ICONO = { top: '105px', right: '8px' };   // icono 📒: misma altura (top) que el 📌 de postit.js (BOTON.top) para que queden en línea
+  var CLAVE_MODELO = 'rocky_agenda_modelo';      // aquí se guarda el modelo elegido (neutro, rosa o azul)
+  var SVG_ICONO = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="display:block;margin:auto">' +
+    '<rect x="4.5" y="2.5" width="14.5" height="19" rx="2" fill="#e53935" stroke="#7f1313" stroke-width="1"/>' +
+    '<rect x="4.5" y="2.5" width="3.6" height="19" rx="1.5" fill="#b71c1c"/>' +
+    '<circle cx="6.3" cy="6.5" r=".9" fill="#ffe9e9"/><circle cx="6.3" cy="12" r=".9" fill="#ffe9e9"/><circle cx="6.3" cy="17.5" r=".9" fill="#ffe9e9"/>' +
+    '<rect x="10" y="5.2" width="6.8" height="3.4" rx=".8" fill="#ffd2d2" opacity=".9"/>' +
+    '<g transform="translate(21.4 6.8) rotate(135)">' +
+    '<path d="M0 -1.5H10.3L13.8 0L10.3 1.5H0Z" fill="#ffca28" stroke="#5d4037" stroke-width=".35"/>' +
+    '<rect x="0" y="-1.5" width="2" height="3" rx=".5" fill="#f48fb1" stroke="#5d4037" stroke-width=".25"/>' +
+    '<rect x="2" y="-1.5" width="1.3" height="3" fill="#b0bec5"/>' +
+    '<polygon points="10.3,-1.5 13.8,0 10.3,1.5" fill="#f3d3a6"/>' +
+    '<polygon points="12.4,-.55 13.8,0 12.4,.55" fill="#37474f"/></g></svg>';
+
+  // Modelos de agenda (el color de cada circulito es el que se ve para elegirlo)
+  var MODELOS = [
+    { id: 'neutro', n: 'Clásico', sw: 'linear-gradient(135deg,#fbf5e3 50%,#6b2f22 50%)' },
+    { id: 'rosa',   n: 'Rosa',    sw: 'linear-gradient(135deg,#fff4f8 50%,#e0508f 50%)' },
+    { id: 'azul',   n: 'Azul noche', sw: 'linear-gradient(135deg,#4cc2ff 50%,#1c2430 50%)' }
+  ];
   var TOPE = '158px';                           // distancia desde arriba de la agenda abierta (debajo de la fecha)
   var HORA_POR_DEFECTO = 8;                     // si agregas a mano a otro día sin hora, se anota a esta hora
 
@@ -30,6 +52,8 @@
   /* ---------- Estado ---------- */
   var raiz, escena, btnHoy, inTxt, inHora, ico, insignia;
   var visible = false, girando = false, diaVista = 0, firma = '', ctxA = null;
+  var modelo = 'neutro';
+  try { var gm = localStorage.getItem(CLAVE_MODELO); if (MODELOS.some(function (m) { return m.id === gm; })) modelo = gm; } catch (e) {}
 
   /* ---------- Utilidades ---------- */
   function ag() { return window.agenda || null; }
@@ -104,72 +128,102 @@
      ESTILOS
      ===================================================== */
   function estilos() {
+    if (document.getElementById('ag-estilos')) return;
     var s = document.createElement('style');
+    s.id = 'ag-estilos';
     s.textContent = '' +
-    '#ag-ico{position:fixed;right:calc(' + ICONO.right + ' + env(safe-area-inset-right,0px));top:' + ICONO.top + ';width:30px;height:30px;' +
-      'border-radius:50%;border:none;padding:0;font-size:15px;line-height:30px;z-index:50;opacity:.6;cursor:pointer;' +
-      'background:rgba(240,226,190,.9);box-shadow:0 2px 6px rgba(0,0,0,.5)}' +
+    /* ---- icono ---- */
+    '#ag-ico{position:fixed;right:calc(' + ICONO.right + ' + env(safe-area-inset-right,0px));top:' + ICONO.top + ';width:34px;height:34px;' +
+      'border-radius:50%;border:1px solid rgba(255,255,255,.28);padding:0;z-index:50;opacity:.8;cursor:pointer;' +
+      'background:rgba(20,30,46,.9);box-shadow:0 2px 6px rgba(0,0,0,.55)}' +
     '#ag-ico:active{opacity:1}' +
-    '#ag-ico .bd{position:absolute;top:-5px;right:-5px;min-width:16px;height:16px;border-radius:8px;padding:0 4px;box-sizing:border-box;' +
-      'background:#d32f2f;color:#fff;font:700 10px/16px system-ui,sans-serif;display:none}' +
+    '#ag-ico .bd{position:absolute;top:-6px;right:-6px;min-width:17px;height:17px;border-radius:9px;padding:0 4px;box-sizing:border-box;' +
+      'background:#fff;color:#c62828;border:1px solid #c62828;font:700 10px/15px system-ui,sans-serif;display:none}' +
+    /* ---- modelos: cada uno cambia estas variables ---- */
+    '#ag-root{--cub:linear-gradient(160deg,#6b2f22,#43190f 60%,#2d1009);--cub-borde:#1f0a05;--cab:#f0dcc0;--radio-m:14px;--radio-p:3px 9px 9px 3px;' +
+      '--papel:#fbf5e3;--papel2:rgba(251,245,227,.92);--tinta:#2d2a24;--acento:#b3382c;--linea:rgba(70,110,170,.22);--margen:rgba(200,60,60,.45);' +
+      '--encb:rgba(200,60,60,.35);--hora:#8a3b2e;--sec:#a0522d;--mes:#7a6a50;--dorso:linear-gradient(90deg,#e6dcc0,#f1e9d0 40%,#f4eed9);' +
+      '--nav:linear-gradient(180deg,#8a4a38,#5d2a1d);--navb:#1f0a05;--navs:#2d1009;--navt:#f4e6cf;--add:linear-gradient(180deg,#d9573f,#a33422);' +
+      '--rel:#b3382c;--esquema:light;--fuente:"Segoe Print","Bradley Hand","Chalkboard SE","Comic Sans MS",cursive;--fsz:16px;' +
+      '--fnum:Georgia,"Times New Roman",serif;--fnumpeso:700;--fsem:Georgia,"Times New Roman",serif}' +
+    '#ag-root[data-modelo="rosa"]{--cub:linear-gradient(160deg,#f58bb7,#dd4f8d 55%,#a82a66);--cub-borde:#6e1342;--cab:#ffe3ef;--radio-m:20px;--radio-p:4px 14px 14px 4px;' +
+      '--papel:#fff4f8;--papel2:rgba(255,244,248,.94);--tinta:#4a2336;--acento:#d6336c;--linea:rgba(230,110,160,.3);--margen:rgba(214,51,108,.5);' +
+      '--encb:rgba(214,51,108,.4);--hora:#b02a64;--sec:#c2467c;--mes:#a5607e;--dorso:linear-gradient(90deg,#f6d3e2,#fbe3ee 40%,#fdeef4);' +
+      '--nav:linear-gradient(180deg,#f08ab5,#c2417f);--navb:#6e1342;--navs:#7d1d4c;--navt:#fff;--add:linear-gradient(180deg,#ff80ad,#d6336c);--rel:#d6336c;' +
+      '--fuente:"Segoe Print","Bradley Hand","Snell Roundhand","Comic Sans MS",cursive}' +
+    '#ag-root[data-modelo="azul"]{--cub:linear-gradient(160deg,#2b3544,#18202c 60%,#0d121a);--cub-borde:#05080c;--cab:#cfe3f7;--radio-m:8px;--radio-p:2px 5px 5px 2px;' +
+      '--papel:#2a303a;--papel2:rgba(36,42,52,.95);--tinta:#e6edf5;--acento:#4cc2ff;--linea:rgba(120,160,210,.17);--margen:rgba(76,194,255,.5);' +
+      '--encb:rgba(76,194,255,.45);--hora:#7fd0ff;--sec:#6fb3e0;--mes:#8fa3b8;--dorso:linear-gradient(90deg,#1d242e,#252d39 40%,#2a323f);' +
+      '--nav:linear-gradient(180deg,#3d4e66,#232d3d);--navb:#05080c;--navs:#0b1017;--navt:#dbeafe;--add:linear-gradient(180deg,#34a3de,#1c6aa0);--rel:#1c8fd0;--esquema:dark;' +
+      '--fuente:ui-monospace,"SFMono-Regular",Menlo,"Courier New",monospace;--fsz:14px;--fnum:system-ui,-apple-system,"Segoe UI",sans-serif;--fnumpeso:800;--fsem:system-ui,-apple-system,"Segoe UI",sans-serif}' +
+    /* ---- cuaderno ---- */
     '#ag-root{position:fixed;z-index:58;left:50%;top:' + TOPE + ';width:min(94vw,360px);transform:translate(-50%,10px);opacity:0;pointer-events:none;' +
       'transition:opacity .25s,transform .25s;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:manipulation}' +
     '#ag-root.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}' +
-    '#ag-root .ag-marco{position:relative;padding:8px 10px 10px 8px;border-radius:14px;border:1px solid #1f0a05;' +
-      'background:linear-gradient(160deg,#6b2f22,#43190f 60%,#2d1009);box-shadow:0 12px 30px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.18)}' +
-    '#ag-root .ag-cab{display:flex;align-items:center;justify-content:space-between;margin:0 0 6px 22px;color:#f0dcc0;font:700 13px system-ui,sans-serif;letter-spacing:.06em}' +
+    '#ag-root .ag-marco{position:relative;padding:8px 10px 10px 8px;border-radius:var(--radio-m);border:1px solid var(--cub-borde);' +
+      'background:var(--cub);box-shadow:0 12px 30px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.2)}' +
+    '#ag-root .ag-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px 22px;color:var(--cab);font:700 13px system-ui,sans-serif;letter-spacing:.06em}' +
     '#ag-root button{font:600 13px system-ui,sans-serif;cursor:pointer}' +
-    '#ag-root .ag-x{width:26px;height:26px;border-radius:50%;border:none;padding:0;color:#fff;background:linear-gradient(180deg,#e0504a,#a82a25);box-shadow:0 2px 0 #6d1714}' +
+    '#ag-root .ag-x{flex:none;width:26px;height:26px;border-radius:50%;border:none;padding:0;color:#fff;background:linear-gradient(180deg,#e0504a,#a82a25);box-shadow:0 2px 0 #6d1714}' +
+    '#ag-root .ag-mod{display:flex;gap:7px;margin-left:auto}' +
+    '#ag-root .ag-mod button{width:20px;height:20px;border-radius:50%;padding:0;border:2px solid rgba(255,255,255,.4);box-shadow:0 1px 2px rgba(0,0,0,.5)}' +
+    '#ag-root .ag-mod button.on{border-color:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.35),0 0 6px rgba(255,255,255,.7)}' +
     '#ag-root .ag-anillos{position:absolute;left:3px;top:40px;bottom:96px;width:24px;z-index:6;pointer-events:none;' +
       'background:radial-gradient(circle at 50% 50%,#f4f4f6 0,#c9ccd2 2.5px,#6f737b 4.5px,transparent 5.5px) 0 0/24px 30px repeat-y}' +
     '#ag-root .ag-escena{position:relative;margin-left:22px;height:max(220px,min(430px,calc(100dvh - ' + TOPE + ' - 250px)));' +
       'perspective:1500px;perspective-origin:15% 50%;touch-action:pan-y}' +
-    '.ag-pag{position:absolute;inset:0;overflow:hidden;color:#2d2a24;border-radius:3px 9px 9px 3px;background:#fbf5e3;' +
+    '.ag-pag{position:absolute;inset:0;overflow:hidden;color:var(--tinta);border-radius:var(--radio-p);background:var(--papel);' +
       'box-shadow:inset 10px 0 12px -10px rgba(0,0,0,.45),inset -1px 0 0 rgba(0,0,0,.08)}' +
-    '.ag-pag::before{content:"";position:absolute;left:62px;top:0;bottom:0;width:1px;background:rgba(200,60,60,.45)}' +
-    '.ag-enc{position:relative;height:82px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:0 12px 0 14px;' +
-      'border-bottom:2px solid rgba(200,60,60,.35);background:rgba(251,245,227,.92)}' +
-    '.ag-num{font:700 52px/1 Georgia,"Times New Roman",serif;color:#b3382c}' +
-    '.ag-meta{display:flex;flex-direction:column;gap:3px;min-width:0}' +
-    '.ag-mes{font:600 11px system-ui,sans-serif;letter-spacing:.12em;color:#7a6a50;text-transform:uppercase}' +
-    '.ag-sem{font:700 20px/1.1 Georgia,"Times New Roman",serif;color:#2d2a24}' +
-    '.ag-rel{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:#b3382c;color:#fff;font:700 10px/16px system-ui,sans-serif;vertical-align:middle;letter-spacing:.05em}' +
+    '#ag-root[data-modelo="rosa"] .ag-pag{background-image:radial-gradient(rgba(240,130,175,.16) 1.4px,transparent 1.7px);background-size:16px 16px}' +
+    '.ag-pag::before{content:"";position:absolute;left:62px;top:0;bottom:0;width:1px;background:var(--margen)}' +
+    '.ag-enc{position:relative;height:82px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:0 12px 0 14px;overflow:hidden;' +
+      'border-bottom:2px solid var(--encb);background:var(--papel2)}' +
+    '#ag-root[data-modelo="rosa"] .ag-enc::after{content:"♥ ♡ ♥";position:absolute;right:10px;top:6px;color:rgba(222,80,140,.55);font-size:11px;letter-spacing:5px}' +
+    '#ag-root[data-modelo="azul"] .ag-enc{border-left:5px solid var(--acento)}' +
+    '#ag-root[data-modelo="azul"] .ag-enc::after{content:"";position:absolute;right:0;top:0;bottom:0;width:70px;' +
+      'background:repeating-linear-gradient(135deg,transparent 0 7px,rgba(76,194,255,.13) 7px 14px)}' +
+    '.ag-num{font:var(--fnumpeso) 52px/1 var(--fnum);color:var(--acento)}' +
+    '#ag-root[data-modelo="rosa"] .ag-num{font-style:italic}' +
+    '.ag-meta{position:relative;z-index:1;display:flex;flex-direction:column;gap:3px;min-width:0}' +
+    '.ag-mes{font:600 11px system-ui,sans-serif;letter-spacing:.12em;color:var(--mes);text-transform:uppercase}' +
+    '.ag-sem{font:700 20px/1.1 var(--fsem);color:var(--tinta)}' +
+    '.ag-rel{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--rel);color:#fff;font:700 10px/16px system-ui,sans-serif;vertical-align:middle;letter-spacing:.05em}' +
     '.ag-lista{position:absolute;left:0;right:0;top:82px;bottom:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:8px;' +
-      'background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 31px,rgba(70,110,170,.22) 31px,rgba(70,110,170,.22) 32px);' +
+      'background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 31px,var(--linea) 31px,var(--linea) 32px);' +
       'background-attachment:local}' +
-    '.ag-sec{position:relative;font:700 10px/32px system-ui,sans-serif;letter-spacing:.12em;color:#a0522d;padding-left:70px;text-transform:uppercase}' +
+    '.ag-sec{position:relative;font:700 10px/32px system-ui,sans-serif;letter-spacing:.12em;color:var(--sec);padding-left:70px;text-transform:uppercase}' +
     '.ag-fila{position:relative;display:flex;align-items:flex-start;min-height:32px;padding-right:4px}' +
-    '.ag-hora{flex:none;width:62px;box-sizing:border-box;padding:0 8px 0 4px;text-align:right;font:600 12px/32px ui-monospace,Menlo,monospace;color:#8a3b2e}' +
-    '.ag-txt{flex:1;min-width:0;padding-left:9px;font:16px/32px "Segoe Print","Bradley Hand","Chalkboard SE","Comic Sans MS",cursive;overflow-wrap:anywhere}' +
-    '.ag-fila button{flex:none;align-self:center;width:28px;height:26px;padding:0;border:none;background:transparent;font-size:14px;opacity:.7;color:#2d2a24}' +
+    '.ag-hora{flex:none;width:62px;box-sizing:border-box;padding:0 8px 0 4px;text-align:right;font:600 12px/32px ui-monospace,Menlo,monospace;color:var(--hora)}' +
+    '.ag-txt{flex:1;min-width:0;padding-left:9px;font:var(--fsz)/32px var(--fuente);overflow-wrap:anywhere}' +
+    '.ag-fila button{flex:none;align-self:center;width:28px;height:26px;padding:0;border:none;background:transparent;font-size:14px;opacity:.75;color:var(--tinta)}' +
     '.ag-fila button:active{opacity:1;transform:scale(1.15)}' +
     '.ag-fila.hecha .ag-txt{text-decoration:line-through;opacity:.45}' +
-    '.ag-vacio{position:relative;padding:14px 14px 0 70px;font:15px/1.4 "Segoe Print","Bradley Hand","Comic Sans MS",cursive;color:#7a6a50}' +
-    '.ag-aviso{position:relative;padding:4px 10px 0 70px;font:500 11px/1.3 system-ui,sans-serif;color:#a33}' +
-    /* hoja que gira */
+    '.ag-vacio{position:relative;padding:14px 14px 0 70px;font:var(--fsz)/1.4 var(--fuente);color:var(--mes)}' +
+    '.ag-aviso{position:relative;padding:4px 10px 0 70px;font:500 11px/1.3 system-ui,sans-serif;color:#d44}' +
+    /* ---- hoja que gira ---- */
     '.ag-hoja{position:absolute;inset:0;z-index:3;transform-origin:left center;transform-style:preserve-3d;' +
       'transition:transform .85s cubic-bezier(.45,.05,.25,1);will-change:transform}' +
     '.ag-cara{position:absolute;inset:0;-webkit-backface-visibility:hidden;backface-visibility:hidden}' +
     '.ag-cara.bk{transform:rotateY(180deg);border-radius:9px 3px 3px 9px;' +
-      'background:linear-gradient(90deg,#e6dcc0,#f1e9d0 40%,#f4eed9);box-shadow:inset -8px 0 12px -10px rgba(0,0,0,.4)}' +
-    '.ag-cara.fr::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;border-radius:3px 9px 9px 3px;' +
+      'background:var(--dorso);box-shadow:inset -8px 0 12px -10px rgba(0,0,0,.4)}' +
+    '.ag-cara.fr::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;border-radius:var(--radio-p);' +
       'background:linear-gradient(90deg,rgba(0,0,0,.28),rgba(0,0,0,0) 45%);animation:agHojaSombra .85s ease-in-out}' +
-    '.ag-sombra{position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:3px 9px 9px 3px;opacity:0;' +
+    '.ag-sombra{position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:var(--radio-p);opacity:0;' +
       'background:linear-gradient(90deg,rgba(0,0,0,.35),rgba(0,0,0,0) 60%);animation:agSombra .85s ease-in-out}' +
     '@keyframes agHojaSombra{0%{opacity:0}50%{opacity:1}100%{opacity:0}}' +
     '@keyframes agSombra{0%{opacity:0}45%{opacity:1}100%{opacity:0}}' +
-    /* controles */
+    /* ---- controles ---- */
     '#ag-root .ag-nav{display:flex;gap:8px;margin:8px 0 0 22px}' +
-    '#ag-root .ag-nav button{border-radius:10px;border:1px solid #1f0a05;padding:8px 6px;color:#f4e6cf;' +
-      'background:linear-gradient(180deg,#8a4a38,#5d2a1d);box-shadow:0 2px 0 #2d1009}' +
-    '#ag-root .ag-nav button:active{transform:translateY(1px);box-shadow:0 1px 0 #2d1009}' +
+    '#ag-root .ag-nav button{border-radius:10px;border:1px solid var(--navb);padding:8px 6px;color:var(--navt);' +
+      'background:var(--nav);box-shadow:0 2px 0 var(--navs)}' +
+    '#ag-root .ag-nav button:active{transform:translateY(1px);box-shadow:0 1px 0 var(--navs)}' +
     '#ag-root .ag-nav .f{flex:0 0 52px;font-size:16px}' +
     '#ag-root .ag-nav .m{flex:1}' +
     '#ag-root .ag-nuevo{display:flex;gap:6px;margin:8px 0 0 22px}' +
-    '#ag-root .ag-nuevo input{min-width:0;box-sizing:border-box;border-radius:9px;border:1px solid #1f0a05;padding:8px;background:#fbf5e3;color:#2d2a24;font:500 14px system-ui,sans-serif;color-scheme:light}' +
+    '#ag-root .ag-nuevo input{min-width:0;box-sizing:border-box;border-radius:9px;border:1px solid var(--cub-borde);padding:8px;background:var(--papel);color:var(--tinta);font:500 14px system-ui,sans-serif;color-scheme:var(--esquema)}' +
     '#ag-root .ag-nuevo .t{flex:1}' +
     '#ag-root .ag-nuevo .h{flex:0 0 96px}' +
-    '#ag-root .ag-nuevo button{flex:0 0 40px;border-radius:9px;border:1px solid #1f0a05;color:#fff;background:linear-gradient(180deg,#d9573f,#a33422);font-size:16px;padding:0}';
+    '#ag-root .ag-nuevo button{flex:0 0 40px;border-radius:9px;border:1px solid var(--cub-borde);color:#fff;background:var(--add);font-size:16px;padding:0}';
     document.head.appendChild(s);
   }
 
@@ -363,8 +417,22 @@
       '</div>';
     document.body.appendChild(raiz);
 
+    raiz.setAttribute('data-modelo', modelo);
     var cab = raiz.querySelector('.ag-cab');
-    var x = boton('✕', 'Cerrar', cerrar); x.className = 'ag-x'; cab.appendChild(x);
+    var x = boton('✕', 'Cerrar', cerrar); x.className = 'ag-x';
+    var sel = document.createElement('div'); sel.className = 'ag-mod';
+    MODELOS.forEach(function (m) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.title = m.n;
+      b.setAttribute('data-m', m.id);
+      b.style.background = m.sw;
+      b.addEventListener('click', function (e) { e.stopPropagation(); aplicarModelo(m.id); });
+      sel.appendChild(b);
+    });
+    cab.appendChild(sel);
+    cab.appendChild(x);
+    marcarModelo();
 
     escena = raiz.querySelector('.ag-escena');
 
@@ -393,6 +461,20 @@
     escena.addEventListener('pointercancel', function () { activo = false; });
 
     protegerToques(raiz);
+  }
+
+  function marcarModelo() {
+    if (!raiz) return;
+    var bs = raiz.querySelectorAll('.ag-mod button');
+    for (var i = 0; i < bs.length; i++) bs[i].classList.toggle('on', bs[i].getAttribute('data-m') === modelo);
+  }
+  function aplicarModelo(id) {
+    if (!MODELOS.some(function (m) { return m.id === id; })) return false;
+    modelo = id;
+    try { localStorage.setItem(CLAVE_MODELO, id); } catch (e) {}
+    if (raiz) raiz.setAttribute('data-modelo', id);
+    marcarModelo();
+    return true;
   }
 
   function abrir(dia) {
@@ -425,10 +507,8 @@
     ico.id = 'ag-ico';
     ico.type = 'button';
     ico.title = 'Agenda diaria';
-    ico.textContent = '📒';
-    insignia = document.createElement('span');
-    insignia.className = 'bd';
-    ico.appendChild(insignia);
+    ico.innerHTML = SVG_ICONO + '<span class="bd"></span>';
+    insignia = ico.querySelector('.bd');
     ico.addEventListener('click', function (e) { e.stopPropagation(); if (visible) cerrar(); else abrir(); });
     ['pointerdown', 'touchstart', 'mousedown'].forEach(function (ev) {
       ico.addEventListener(ev, function (e) { e.stopPropagation(); }, { passive: true });
@@ -497,6 +577,16 @@
     if (!t) return null;
 
     if (/\bagenda\b/.test(t)) {
+      if (/\b(pon|ponme|ponla|cambia|cambiala|usa|quiero|modelo|color)\b/.test(t)) {
+        var mod = /\b(rosa|rosada|femenina|de nina|chica)\b/.test(t) ? 'rosa'
+          : /\b(azul|oscura|noche|masculina|de nino|chico)\b/.test(t) ? 'azul'
+          : /\b(neutra|neutro|clasica|clasico|normal|crema|cafe|marron)\b/.test(t) ? 'neutro' : null;
+        if (mod) {
+          aplicarModelo(mod);
+          var nom = MODELOS.filter(function (m) { return m.id === mod; })[0].n;
+          return { respuesta: 'Listo, agenda en modelo ' + nom.toLowerCase() + '.' };
+        }
+      }
       if (/\b(cierra|cerrar|guarda|oculta|esconde)\b/.test(t)) {
         cerrar();
         return { respuesta: 'Listo, cerré la agenda.' };
