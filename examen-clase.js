@@ -9,7 +9,7 @@
   'use strict';
 
   var MAX_TEXTO = 6000;       // letras de la clase que se envían a la IA (lo demás se recorta)
-  var POR_PEDIDO = 5;         // preguntas que se piden en cada consulta a la IA
+  var POR_PEDIDO = 2;         // preguntas que se piden en cada consulta a la IA
   var TOPE = 98;              // px desde arriba (igual que leer-texto.js)
   var ESPERA_MS = 25000;      // tiempo máximo de espera de la IA por consulta
 
@@ -27,11 +27,14 @@
   var guardar = function (k, v) { try { localStorage.setItem('rocky_' + k, v); } catch (e) {} };
 
   /* ---------- Convertir la respuesta de la IA en preguntas ---------- */
-  function extraerLista(texto) {
-    var t = String(texto || '').replace(/```json|```/gi, '');
-    var a = t.indexOf('['), b = t.lastIndexOf(']');
-    if (a < 0 || b <= a) return [];
-    try { var r = JSON.parse(t.slice(a, b + 1)); return Array.isArray(r) ? r : []; } catch (e) { return []; }
+   function extraerLista(texto) {
+    if (Array.isArray(texto)) return texto;
+    var t = typeof texto === 'string' ? texto : JSON.stringify(texto || '');
+    var lista = [];
+    (t.match(/\{[^{}]*\}/g) || []).forEach(function (trozo) {
+      try { lista.push(JSON.parse(trozo)); } catch (e) {}
+    });
+    return lista;
   }
 
   function validar(lista, tema) {
@@ -97,7 +100,7 @@
     banco = [];
     var tema = o.tema || 'la clase';
     try {
-      for (var intento = 0; intento < 4 && banco.length < cuantas; intento++) {
+        for (var intento = 0; intento < 8 && banco.length < cuantas; intento++) {
         var pide = Math.min(POR_PEDIDO, cuantas - banco.length);
         var previas = banco.map(function (q) { return q.texto; });
         var nuevas = [];
