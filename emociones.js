@@ -20,7 +20,7 @@ const PAUSA_PRESENTACION = 700;
 const VELOCIDAD_PRESENTACION = 0.85;
 const PRESENTACION_PARTES = [          // solo la primera vez que se abre la app
 'Hola, soy Rocky, tu asistente y compañero virtual.',
-'Pudes interactuar conmigo hablándome o desde el panel de comandos que aparece como un engranaje en pantalla.',
+'Puedes interactuar conmigo hablándome o desde el panel de comandos que aparece como un engranaje en pantalla.',
 'Para hablarme sólo tienes que activar el micrófono de la pantalla. Puedo ayudarte con tus estudios, prepararte éxamenes, hacer cálculos matemáticos, poner alarmas, temporizadores, reproducir música, darte recetas o conversar contigo sobre lo que quieras.',
 'Toca la pantalla, frótala o sacude el celular y verás algunas de mis reacciones.',
 'En el engranaje encontrarás muchas cosas más: juegos, climas, festividades y otras sorpresas.',
