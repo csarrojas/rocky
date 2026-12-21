@@ -24,6 +24,7 @@
     { e: 'halloween',   d: ['feliz halloween'], a: ['halloween', 'dia de brujas', 'bruja', 'fantasma'] },
     { e: 'nublado',     d: [], a: ['nublado', 'nubes', 'nuboso', 'dia nublado'] },
     { e: 'lluvioso',    d: [], a: ['lluvioso', 'lluvia', 'llueve', 'lloviendo', 'dia de lluvia'] },
+    { e: 'estrellada',  d: ['noche estrellada', 'cielo estrellado'], a: ['estrellada', 'estrellas'] },
     { e: 'acalorado',   d: ['que calor'], a: ['acalorad[oa]', 'calor', 'con calor', 'sudando', 'sofocad[oa]', 'caluros[oa]'] },
     { e: 'mariposa',    d: ['mira la mariposa', 'sigue la mariposa'], a: ['mariposa'] },
     { e: 'conejito',    d: ['mira el conejito', 'sigue al conejito'], a: ['conejito', 'conejo'] },
