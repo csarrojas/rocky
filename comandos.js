@@ -46,7 +46,7 @@
     { e: 'neutral',     d: ['calmate', 'calma', 'tranquilizate', 'vuelve a la normalidad', 'cara normal'], a: ['normal', 'neutral', 'tranquil[oa]', 'seri[oa]'] },
   ];
   // Estas se quedan hasta que pidas otra cosa (no vuelven solas a neutral)
-  const SE_QUEDAN = ['neutral', 'dormir', 'despertar', 'acalorado', 'nublado', 'lluvioso', 'cumpleanos', 'navidad', 'halloween', 'mariposa', 'conejito'];
+  const SE_QUEDAN = ['neutral', 'dormir', 'despertar', 'acalorado', 'nublado', 'lluvioso', 'cumpleanos', 'navidad', 'halloween', 'mariposa', 'conejito','estrellada'];
 
   const IMPERATIVO = /\b(ponte|ponerte|pon|hazte|haz|muestra|muestrame|muestrate|actua|estate|estar|siente|sientete|cara de|cara|quiero verte|te pongas|te ponga|que estes|que seas|ten)\b/;
   const INTERROGATIVO = /^(que|por que|como|cuando|donde|quien|quienes|cual|cuales|cuanto|cuantos|cuantas|para que|sabes|dime)\b/;
