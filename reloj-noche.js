@@ -307,4 +307,20 @@
 
   programar();
   window.relojNoche = { abrir, cerrar: ocultar, activo: () => visible };
+  
+  // ---------- Por voz ----------
+  if (typeof oyo === 'function') {
+    const oyoSinRelojNoche = oyo;
+    oyo = function (texto) {
+      const t = texto.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      const nombra = /\breloj (despertador|nocturno|de (la )?noche)\b|\bmodo (de )?(noche|nocturno)\b/.test(t) ||
+        (/\b(muestra|muestrame|abre|activa|pon|ponme)( el)? despertador\b/.test(t) && !/\d|a las?\b/.test(t));
+      const cerrar = /\b(quita|quitar|cierra|cerrar|sal|salir|oculta|ocultar|apaga|apagar|desactiva)( del?| el)*\b/.test(t) &&
+        (nombra || (visible && /\breloj\b/.test(t)));
+      if (!cerrar && !nombra) { oyoSinRelojNoche(texto); return; }
+      try { atender(); } catch (e) {}
+      if (cerrar) ocultar(); else abrir();
+      hablar(cerrar ? 'Listo, quité el reloj.' : 'Aquí tienes tu reloj de noche.', () => {});
+    };
+  }
 })();
