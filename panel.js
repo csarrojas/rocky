@@ -17,7 +17,7 @@
                  'pensativo', 'asustado', 'nerd', 'llorando', 'mariposa', 'conejito', 'sorprendido', 'aburrido',
                  'avergonzado', 'enfermo', 'emocionado'] },
     { id: 'climas',    titulo: '🌦️ Climas',
-      palabras: ['acalorado', 'nublado', 'lluvioso'] },
+      palabras: ['acalorado', 'nublado', 'lluvioso', 'estrellada'] },
     { id: 'fiestas',   titulo: '🎉 Festividades',
       palabras: ['cumpleaños', 'navidad', 'halloween', 'festividad'] },
     { id: 'estudio',   titulo: '📚 Estudio',
