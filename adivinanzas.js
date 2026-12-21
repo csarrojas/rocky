@@ -55,16 +55,28 @@
   ];
 
   // ===== Estado =====
-  let pos = 0;                 // índice de la PRÓXIMA adivinanza (0 = la 1)
   let ultima = -1;             // índice de la última dicha (para repetirla)
   let contando = false, inicioCuento = 0, tRespuesta = null;
+  let bolsa = [];              // las que faltan por salir, ya mezcladas
   try {
-    if (GUARDAR_POSICION) {
-      const g = parseInt(localStorage.getItem(CLAVE), 10);
-      if (g >= 0 && g < ADIVINANZAS.length) pos = g;
-    }
+    const g = JSON.parse(localStorage.getItem(CLAVE + 'Bolsa'));
+    if (GUARDAR_POSICION && Array.isArray(g)) bolsa = g.filter(i => ADIVINANZAS[i]);
   } catch (_) {}
-  const guardar = () => { try { if (GUARDAR_POSICION) localStorage.setItem(CLAVE, String(pos)); } catch (_) {} };
+  const guardar = () => { try { if (GUARDAR_POSICION) localStorage.setItem(CLAVE + 'Bolsa', JSON.stringify(bolsa)); } catch (_) {} };
+
+  function sacar(){
+    if (!bolsa.length) {                              // se acabaron: se vuelve a mezclar todo
+      bolsa = [...ADIVINANZAS.keys()];
+      for (let i = bolsa.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [bolsa[i], bolsa[j]] = [bolsa[j], bolsa[i]];
+      }
+      if (bolsa[bolsa.length - 1] === ultima) bolsa.reverse();   // que no repita la que acaba de decir
+    }
+    const i = bolsa.pop();
+    guardar();
+    return i;
+  }
 
   const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[¿?¡!.,;:]/g, ' ').replace(/\s+/g, ' ').trim();
 
@@ -101,10 +113,8 @@
 
   function contar(){
     conDespierto(() => {
-      const i = pos;
-      pos = (pos + 1) % ADIVINANZAS.length;     // después de la 30 vuelve a la 1
-      guardar();
-      decirAdivinanza(i);
+      if (contando && Date.now() - inicioCuento < 60000) return;   // ya está diciendo una
+      decirAdivinanza(sacar());
     });
   }
 
@@ -114,9 +124,9 @@
   }
 
   function reiniciar(){
-    pos = 0; ultima = -1;
+    bolsa = []; ultima = -1;
     guardar();
-    conDespierto(() => hablar('Listo. Empezaremos las adivinanzas desde la primera.'));
+    conDespierto(() => hablar('Listo. Mezclé las adivinanzas otra vez.'));
   }
 
   // ===== Botones en el panel (sección "Adivinanzas") =====
@@ -128,7 +138,7 @@
   };
   agregarBoton('🧩 adivinanza', contar);
   agregarBoton('🔁 repetir', repetir);
-  agregarBoton('↺ desde la 1', reiniciar);
+  agregarBoton('🔀 mezclar', reiniciar);
 
   // ===== Por voz =====
   const interpretar = t => {
@@ -150,5 +160,5 @@
     else reiniciar();
   };
 
-  window.adivinanzas = { contar, repetir, reiniciar, lista: ADIVINANZAS, siguiente: () => pos + 1 };
+  window.adivinanzas = { contar, repetir, reiniciar, lista: ADIVINANZAS, faltan: () => bolsa.length };
 }
