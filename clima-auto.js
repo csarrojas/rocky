@@ -49,6 +49,7 @@
   const objetivo = () => modo === 'horario' ? porHorario() : modo === 'real' ? porClima() : null;
 
   function puedeAplicar() {
+    if (window.splashActivo) return false;                    // durante la presentación inicial no se toca nada
     try { if (window.relojNoche && window.relojNoche.activo()) return false; } catch (_) {}   // con el reloj de noche, nada
     try { if (busy) return false; } catch (_) {}
     return PERMITIDAS.includes(emo);
