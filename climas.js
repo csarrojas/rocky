@@ -349,6 +349,8 @@
     #noche i{position:absolute;border-radius:50%;background:#fff;box-shadow:0 0 6px #bcd6ff;
       animation:titilar var(--t) ease-in-out infinite alternate}
     @keyframes titilar{from{opacity:.15;transform:scale(.6)}to{opacity:1;transform:scale(1.2)}}
+    #noche i,#noche b{animation-play-state:paused}
+    #face[data-c=estrellada] ~ #noche i,#face[data-c=estrellada] ~ #noche b{animation-play-state:running}
     #noche svg{position:absolute;top:4vmin;right:4vmin;width:26vmin;height:26vmin;
       filter:drop-shadow(0 0 4vmin rgba(255,240,180,.7));translate:12vmin -30vmin;transition:translate 5s ease-out}
     #face[data-c=estrellada] ~ #noche svg{translate:0 0}
