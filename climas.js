@@ -142,7 +142,7 @@
   const ojos = document.getElementById('eyes');
   const sol = document.getElementById('sol');
   const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
-  const CLIMAS = ['acalorado', 'nublado', 'lluvioso'];
+  const CLIMAS = ['acalorado', 'nublado', 'lluvioso', 'estrellada'];
   const MAX_GOTAS = 280;   // cantidad de gotas cuando llueve a todo su ritmo
 
   // ---------- Estilos ----------
@@ -320,4 +320,50 @@
     b.onclick = ev => { ev.stopPropagation(); choose(e); showBar(); };
     bar.appendChild(b);
   });
+}
+
+
+// ──────────────────────────────────────────────────────────────────────────
+// 3) Noche estrellada: luna, estrellas que titilan y estrellas fugaces
+// ──────────────────────────────────────────────────────────────────────────
+{
+  const estilo = document.createElement('style');
+  estilo.textContent = `
+    [data-e=estrellada]{--eye:#dbe8ff;--tt:-60%}
+    [data-e=estrellada] #gafas{transition:opacity 2.6s ease-in,transform 2.8s ease-in-out}
+    #face[data-e=estrellada] ~ #sol .disco{transform:scale(0);transition:transform 5s ease-in-out}
+    #face[data-e=estrellada] ~ #sol .calor{opacity:0;transition:opacity 4s ease}
+    #face[data-e=estrellada] ~ #sol .rayo{opacity:0;transition:opacity 3s ease}
+
+    #noche{position:fixed;inset:0;z-index:2;pointer-events:none;overflow:hidden;opacity:0;visibility:hidden;
+      transition:opacity 4s ease,visibility 4s}
+    #face[data-e=estrellada] ~ #noche{opacity:1;visibility:visible}
+    #noche i{position:absolute;border-radius:50%;background:#fff;box-shadow:0 0 6px #bcd6ff;
+      animation:titilar var(--t) ease-in-out infinite alternate}
+    @keyframes titilar{from{opacity:.15;transform:scale(.6)}to{opacity:1;transform:scale(1.2)}}
+    #noche svg{position:absolute;top:4vmin;right:4vmin;width:26vmin;height:26vmin;
+      filter:drop-shadow(0 0 4vmin rgba(255,240,180,.7));translate:12vmin -30vmin;transition:translate 5s ease-out}
+    #face[data-e=estrellada] ~ #noche svg{translate:0 0}
+    #noche b{position:absolute;top:8%;left:10%;width:18vmin;height:2px;opacity:0;
+      background:linear-gradient(to right,transparent,#fff);animation:fugaz 9s linear infinite}
+    @keyframes fugaz{0%{opacity:0;transform:rotate(22deg) translateX(0)}3%{opacity:1}
+      12%,100%{opacity:0;transform:rotate(22deg) translateX(60vmax)}}
+  `;
+  document.head.appendChild(estilo);
+
+  const noche = document.createElement('div');
+  noche.id = 'noche';
+  let estrellas = '';
+  for (let i = 0; i < 120; i++) {
+    const tam = (1 + Math.random() * 2.5).toFixed(1);
+    estrellas += `<i style="left:${Math.random() * 100}%;top:${Math.random() * 100}%;width:${tam}px;height:${tam}px;` +
+                 `--t:${(1 + Math.random() * 3).toFixed(1)}s;animation-delay:-${(Math.random() * 4).toFixed(1)}s"></i>`;
+  }
+  noche.innerHTML = estrellas + '<b></b><svg viewBox="0 0 100 100"><path fill="#fff1b8" d="M62 6A46 46 0 1 0 94 70A38 38 0 0 1 62 6Z"/></svg>';
+  document.body.appendChild(noche);
+
+  const b = document.createElement('button');
+  b.textContent = '🌙 noche estrellada';
+  b.onclick = ev => { ev.stopPropagation(); choose('estrellada'); showBar(); };
+  bar.appendChild(b);
 }
