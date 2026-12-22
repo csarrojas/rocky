@@ -17,6 +17,7 @@
 
   let modo = 'horario';
   try { const g = localStorage.getItem(CLAVE); if (['horario', 'real', 'manual'].includes(g)) modo = g; } catch (_) {}
+  let forzado = null, forzadoHasta = 0;     // "está lloviendo" dicho por ti: manda sobre los datos por un rato
   let datos = null, tIntento = 0, espera = 0, pidiendo = false, ultimo = null, pendiente = null;
 
   function porHorario() {
@@ -46,7 +47,28 @@
     pidiendo = false;
   }
 
-  const objetivo = () => modo === 'horario' ? porHorario() : modo === 'real' ? porClima() : null;
+  const objetivo = () => {
+    if (modo === 'manual') return null;
+    if (forzado && Date.now() < forzadoHasta) return forzado;
+    forzado = null;
+    return modo === 'horario' ? porHorario() : porClima();
+  };
+  const MIN_LLUVIA = 120;                                 // cuánto dura el "está lloviendo" si nadie dice que paró
+  function hayLluviaForzada() { return !!(forzado && Date.now() < forzadoHasta); }
+  function lluviaAhora(si) {
+    if (si) { forzado = 'lluvioso'; forzadoHasta = Date.now() + MIN_LLUVIA * 60000; }
+    else forzado = null;
+    evaluar(true);
+    try { if (emo !== 'dormir') hablar(si ? 'Entendido, pondré lluvia por un rato.' : 'Listo, volveré al clima de siempre.', () => {}); } catch (_) {}
+  }
+  function diagnostico() {
+    const d = datos;
+    try {
+      hablar(d ? 'Cielo cubierto al ' + Math.round(d.cloud_cover) + ' por ciento, lluvia ' + d.precipitation + ' milímetros, ' +
+                 Math.round(d.temperature_2m) + ' grados, código ' + d.weather_code + '.'
+               : 'Todavía no tengo datos del clima real.', () => {});
+    } catch (_) {}
+  }
 
   function puedeAplicar() {
     if (window.splashActivo) return false;                    // durante la presentación inicial no se toca nada
@@ -103,6 +125,9 @@
     if (window.panel && window.panel.agregar) botones[m] = window.panel.agregar('Climas', NOMBRES[m], onclick);
     else { botones[m] = document.createElement('button'); botones[m].onclick = onclick; bar.appendChild(botones[m]); }
   }
+  const bLluvia = (window.panel && window.panel.agregar)
+    ? window.panel.agregar('Climas', '🌧️ está lloviendo', () => lluviaAhora(!hayLluviaForzada()))
+    : null;
   marcar();
 
   // ---------- Por voz ----------
@@ -111,6 +136,11 @@
     let ocupado = false;
     try { ocupado = hablando || Date.now() < sonandoHasta; } catch (_) {}
     const t = texto.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[¿?¡!.,;:]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!ocupado && modo !== 'manual' && t.split(' ').length <= 8) {
+      if (/\b(diagnostico del clima|que dice el clima real|que datos del clima tienes)\b/.test(t)) { try { atender(); } catch (_) {} diagnostico(); return; }
+      if (/\b(ya no llueve|dejo de llover|paro de llover|ya paro la lluvia)\b/.test(t)) { try { atender(); } catch (_) {} lluviaAhora(false); return; }
+      if (!/^(como|que|cual|cuando|si)\b/.test(t) && /\b(esta lloviendo|empezo a llover|llueve mucho|esta lloviendo mucho)\b/.test(t)) { try { atender(); } catch (_) {} lluviaAhora(true); return; }
+    }
     if (ocupado || t.split(' ').length > 8 || !/\bclima\b/.test(t) || /^(como|que|cual|cuando)\b/.test(t)) { oyoSinClimaAuto(texto); return; }
     const m = /\b(manual|desactiva|apaga|quita|deja de)\b/.test(t) ? 'manual'
             : /\b(real|de verdad)\b/.test(t) ? 'real'
@@ -125,5 +155,5 @@
   if (modo === 'real') pedirClima();
   evaluar(false);
 
-  window.climaAuto = { modo: () => modo, cambiar, objetivo };
+  window.climaAuto = { modo: () => modo, cambiar, objetivo, lluviaAhora, diagnostico };
 })();
