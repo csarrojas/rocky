@@ -58,12 +58,27 @@
   function evaluar(forzar) {
     if (modo === 'manual') { pendiente = null; return; }
     const o = objetivo();
-    if (forzar || o !== ultimo) { ultimo = o; pendiente = o; }
+    if (forzar || o !== ultimo) { ultimo = o; pendiente = o; neutralPedido = false; }
     if (pendiente && puedeAplicar()) {
       const e = pendiente; pendiente = null;
       if (emo !== e) set(e);
     }
   }
+
+  // ---------- Si algo lo devuelve a "neutral" (saludo, charla, etc.), vuelve el clima ----------
+  // Cuando TÚ eliges "neutral" (botón o "vuelve a la normalidad") se respeta y se queda neutral.
+  let neutralPedido = false, tRestaurar = null;
+  const chooseSinClimaAuto = choose;
+  choose = function (e) { neutralPedido = (e === 'neutral'); chooseSinClimaAuto(e); };
+  const setSinClimaAuto = set;
+  set = function (e) {
+    const antes = emo;
+    setSinClimaAuto(e);
+    if (e === 'neutral' && antes !== 'neutral' && modo !== 'manual' && !neutralPedido) {
+      clearTimeout(tRestaurar);
+      tRestaurar = setTimeout(() => { if (emo === 'neutral') { pendiente = objetivo(); evaluar(false); } }, 1500);
+    }
+  };
 
   // ---------- Botones en el panel ----------
   const NOMBRES = { horario: '🕐 clima por horario', real: '🌐 clima real', manual: '✋ clima manual' };
