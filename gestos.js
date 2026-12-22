@@ -132,7 +132,7 @@ set = function(e){
   const UMBRAL_SACUDIDA = 18;      // qué tan fuerte hay que sacudir el teléfono (más alto = más fuerte)
 
   // Durante estas escenas el personaje no reacciona a los gestos (para no estropearlas)
-  const ESCENAS = ['acalorado', 'nublado', 'lluvioso', 'cumpleanos', 'navidad', 'halloween', 'campanas', 'mariposa', 'conejito'];
+  const ESCENAS = ['acalorado', 'nublado', 'lluvioso','estrellada', 'cumpleanos', 'navidad', 'halloween', 'campanas', 'mariposa', 'conejito'];
   const SIGUE = ['mariposa', 'conejito'];    // estas escenas mueven los ojos solas
   const IGNORAR = '#engranaje,#recursos,#panelReloj,#panelTemp,button,input,summary,details,select';
 
