@@ -1,8 +1,8 @@
 // ===== PIZARRA: dibuja o haz croquis con el dedo =====
 // Se abre desde el panel (sección Estudio > 🎨 pizarra) o por voz: "abre la pizarra", "quiero dibujar", "abre el croquis".
 // Por voz también: "cierra la pizarra", "borra la pizarra" (se puede deshacer con ↩).
-// Barra de arriba: colores · grosor · 🧽 borrador · ↩ deshacer · ↪ rehacer · 🗑 limpiar (toca dos veces) ·
-//                  fondo (pizarra / papel / cuadrícula) · 💾 guardar imagen · ✕ cerrar.
+// Arriba: colores · grosor · 🧽 borrador · ↩ deshacer · ↪ rehacer.
+// Abajo (con nombre): 🗑 Limpiar (toca dos veces) · Fondo (pizarra / papel / cuadrícula) · 💾 Guardar imagen · ✕ Cerrar.
 // El dibujo se guarda solo en el celular y vuelve a aparecer la próxima vez que abras la pizarra.
 // En index.html, agrega DESPUÉS de calculadora.js:   <script src="pizarra.js?v=1"></script>
 // Y en gestos.js (línea 137), agrega '#pizarra,' al principio de la lista IGNORAR, para que dibujar no se tome como caricias a Rocky.
@@ -29,28 +29,34 @@
     #pizarra.f-papel{background:#fbfaf5}
     #pizarra.f-cuadricula{background-color:#fbfaf5;background-image:linear-gradient(rgba(40,70,110,.18) 1px,transparent 1px),linear-gradient(90deg,rgba(40,70,110,.18) 1px,transparent 1px);background-size:28px 28px}
     #pizarra canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-    #pzBarra{position:absolute;top:0;left:0;right:0;display:flex;gap:6px;align-items:center;overflow-x:auto;
-      padding:calc(6px + env(safe-area-inset-top,0px)) 8px 6px;background:rgba(10,16,24,.82);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-    #pzBarra button{flex:none;min-width:38px;height:38px;padding:0 8px;border-radius:12px;border:1px solid #2c4a62;background:#12202e;color:#d6efff;font:600 15px system-ui,sans-serif}
+    #pzBarra,#pzAcc{position:absolute;left:0;right:0;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;align-items:center;
+      background:rgba(10,16,24,.82);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+    #pzBarra{top:0;padding:calc(6px + env(safe-area-inset-top,0px)) 8px 6px}
+    #pzAcc{bottom:0;flex-wrap:nowrap;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
+    #pzAcc button{flex:1;height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0 4px}
+    #pzAcc button span{font-size:20px;line-height:1}
+    #pzAcc button small{font:600 11px system-ui,sans-serif;line-height:1.1}
+    #pzBarra button,#pzAcc button{flex:none;min-width:38px;height:38px;padding:0 8px;border-radius:12px;border:1px solid #2c4a62;background:#12202e;color:#d6efff;font:600 15px system-ui,sans-serif}
     #pzBarra button.sel{border-color:#6af4ff;box-shadow:0 0 0 2px rgba(106,244,255,.35)}
     #pzBarra .col{width:34px;min-width:34px;height:34px;padding:0;border-radius:50%;border:2px solid #2c4a62}
     #pzBarra .col.auto{background:linear-gradient(135deg,#fff 50%,#111 50%)}
     #pzBarra .gr i{display:block;margin:auto;border-radius:50%;background:#d6efff}
-    #pzBarra .sep{flex:none;width:1px;height:26px;background:#2c4a62;margin:0 2px}
+    #pzBarra .salto{flex-basis:100%;height:0}
   `;
   document.head.appendChild(css);
 
   const raiz = document.createElement('div');
   raiz.id = 'pizarra';
-  raiz.innerHTML = '<canvas></canvas><div id="pzBarra"></div>';
+  raiz.innerHTML = '<canvas></canvas><div id="pzBarra"></div><div id="pzAcc"></div>';
   document.body.appendChild(raiz);
-  const lienzo = raiz.querySelector('canvas'), barra = raiz.querySelector('#pzBarra'), g = lienzo.getContext('2d');
-  const btn = (txt, clase, alClic) => {
+  const lienzo = raiz.querySelector('canvas'), barra = raiz.querySelector('#pzBarra'), acc = raiz.querySelector('#pzAcc'), g = lienzo.getContext('2d');
+  const btn = (txt, clase, alClic, padre) => {
     const b = document.createElement('button');
     b.type = 'button'; b.innerHTML = txt; if (clase) b.className = clase; b.onclick = alClic;
-    barra.appendChild(b); return b;
+    (padre || barra).appendChild(b); return b;
   };
-  const sep = () => { const s = document.createElement('span'); s.className = 'sep'; barra.appendChild(s); };
+  const salto = () => { const s = document.createElement('span'); s.className = 'salto'; barra.appendChild(s); };   // fila nueva
+  const etiqueta = (icono, texto) => '<span>' + icono + '</span><small>' + texto + '</small>';
 
   // ---------- Dibujo ----------
   const tinta = c => c === 'auto' ? (fondo === 'pizarra' ? '#f4f4ee' : '#15181c') : c;
@@ -154,7 +160,7 @@
   function ponerFondo(f) {
     fondo = f;
     raiz.className = (abierta ? 'on ' : '') + 'f-' + f;
-    bFondo.innerHTML = ICONO_FONDO[f];
+    bFondo.innerHTML = etiqueta(ICONO_FONDO[f], 'Fondo');
     repintar(); guardarLocal();
   }
 
@@ -191,22 +197,21 @@
     if (c !== 'auto') b.style.background = c;
     return b;
   });
-  sep();
+  salto();
   const botonesGrosor = GROSORES.map((w, i) => btn('<i style="width:' + (4 + i * 4) + 'px;height:' + (4 + i * 4) + 'px"></i>', 'gr', () => { grosor = i; marcar(); }));
   const bBorrador = btn('🧽', '', () => { borrador = !borrador; marcar(); });
-  sep();
   btn('↩', '', deshacer);
   btn('↪', '', rehacerUno);
+  // Barra de abajo: acciones con nombre, siempre a la vista
   let tLimpiar = 0;
-  const bLimpiar = btn('🗑', '', () => {
-    if (Date.now() < tLimpiar) { tLimpiar = 0; bLimpiar.textContent = '🗑'; limpiar(); return; }
-    tLimpiar = Date.now() + 2500; bLimpiar.textContent = '¿seguro?';
-    setTimeout(() => { if (Date.now() >= tLimpiar) { tLimpiar = 0; bLimpiar.textContent = '🗑'; } }, 2600);
-  });
-  const bFondo = btn(ICONO_FONDO[fondo], '', () => ponerFondo(FONDOS[(FONDOS.indexOf(fondo) + 1) % FONDOS.length]));
-  btn('💾', '', guardarImagen);
-  sep();
-  btn('✕', '', () => cerrar());
+  const bLimpiar = btn(etiqueta('🗑', 'Limpiar'), '', () => {
+    if (Date.now() < tLimpiar) { tLimpiar = 0; bLimpiar.innerHTML = etiqueta('🗑', 'Limpiar'); limpiar(); return; }
+    tLimpiar = Date.now() + 2500; bLimpiar.innerHTML = etiqueta('❓', '¿Seguro?');
+    setTimeout(() => { if (Date.now() >= tLimpiar) { tLimpiar = 0; bLimpiar.innerHTML = etiqueta('🗑', 'Limpiar'); } }, 2600);
+  }, acc);
+  const bFondo = btn(etiqueta(ICONO_FONDO[fondo], 'Fondo'), '', () => ponerFondo(FONDOS[(FONDOS.indexOf(fondo) + 1) % FONDOS.length]), acc);
+  btn(etiqueta('💾', 'Guardar'), '', guardarImagen, acc);
+  btn(etiqueta('✕', 'Cerrar'), '', () => cerrar(), acc);
 
   function marcar() {
     botonesColor.forEach((b, i) => b.classList.toggle('sel', !borrador && COLORES[i] === color));
