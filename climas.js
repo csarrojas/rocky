@@ -119,6 +119,7 @@
     const antes = emo;
     setSinAcalorado(e);
     if (e === antes) return;
+    if (window.enReaccion) return;            // una reacción a un gesto no apaga el clima
     if (antes === 'acalorado') limpiarCalor();
     if (e === 'acalorado') empezarCalor();
   };
@@ -163,15 +164,15 @@
     #face.clima[data-e=acalorado] ~ #sol .rayo{transition:transform 3s ease-out,opacity 3s ease}
 
     /* NUBLADO: el sol sigue en su lugar, pero casi tapado; sus rayos casi no se ven */
-    #face[data-e=nublado] ~ #sol .disco{transform:scale(1);transition:transform 5s ease-in-out}
-    #face[data-e=nublado] ~ #sol .calor{opacity:.35;transition:opacity 6s ease}
-    #face[data-e=nublado] ~ #sol .rayo{opacity:.2;transform:rotate(calc(var(--ang,-25deg) + var(--off,0deg))) scaleX(1);
+    #face[data-c=nublado] ~ #sol .disco{transform:scale(1);transition:transform 5s ease-in-out}
+    #face[data-c=nublado] ~ #sol .calor{opacity:.35;transition:opacity 6s ease}
+    #face[data-c=nublado] ~ #sol .rayo{opacity:.2;transform:rotate(calc(var(--ang,-25deg) + var(--off,0deg))) scaleX(1);
       transition:transform 4s ease-out,opacity 6s ease}
 
     /* LLUVIOSO: el sol se apaga despacio y los ojos se asustan */
-    #face[data-e=lluvioso] ~ #sol .disco{transform:scale(0);transition:transform 8s ease-in-out}
-    #face[data-e=lluvioso] ~ #sol .calor{opacity:0;transition:opacity 6s ease}
-    #face[data-e=lluvioso] ~ #sol .rayo{opacity:0;transform:rotate(calc(var(--ang,-25deg) + var(--off,0deg))) scaleX(1);
+    #face[data-c=lluvioso] ~ #sol .disco{transform:scale(0);transition:transform 8s ease-in-out}
+    #face[data-c=lluvioso] ~ #sol .calor{opacity:0;transition:opacity 6s ease}
+    #face[data-c=lluvioso] ~ #sol .rayo{opacity:0;transform:rotate(calc(var(--ang,-25deg) + var(--off,0deg))) scaleX(1);
       transition:transform 4s ease-out,opacity 4s ease}
     [data-e=lluvioso]{--eye:#bfe9ff;--w:28vmin;--h:38vmin}
     [data-e=lluvioso] .eye{border-radius:50%}
@@ -190,13 +191,13 @@
     #nubes .n2{width:64vmin;left:50%;top:15vmin}                      /* aparece en el centro (lluvioso) */
     #nubes .n3{width:52vmin;left:calc(100% + 30vmin);top:5vmin}       /* llega por la derecha del sol */
 
-    #face[data-e=nublado] ~ #nubes .n1{opacity:1;left:calc(100% - 42vmin);top:12vmin}
-    #face[data-e=nublado] ~ #nubes .n3{opacity:1;left:calc(100% - 8vmin);top:5vmin}
+    #face[data-c=nublado] ~ #nubes .n1{opacity:1;left:calc(100% - 42vmin);top:12vmin}
+    #face[data-c=nublado] ~ #nubes .n3{opacity:1;left:calc(100% - 8vmin);top:5vmin}
 
-    #face[data-e=lluvioso] ~ #nubes .nube{opacity:1;color:#8693ab}
-    #face[data-e=lluvioso] ~ #nubes .n1{left:17%;top:15vmin}
-    #face[data-e=lluvioso] ~ #nubes .n2{color:#76839b}
-    #face[data-e=lluvioso] ~ #nubes .n3{left:83%;top:14vmin}
+    #face[data-c=lluvioso] ~ #nubes .nube{opacity:1;color:#8693ab}
+    #face[data-c=lluvioso] ~ #nubes .n1{left:17%;top:15vmin}
+    #face[data-c=lluvioso] ~ #nubes .n2{color:#76839b}
+    #face[data-c=lluvioso] ~ #nubes .n3{left:83%;top:14vmin}
 
     /* LLUVIA (por debajo de las nubes, por encima de los ojos) */
     #lluvia{position:fixed;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
@@ -243,7 +244,7 @@
   const bucleLluvia = ts => {
     const dt = Math.max(0, Math.min(0.05, (ts - ultimo) / 1000));
     ultimo = ts;
-    const llueve = emo === 'lluvioso';
+    const llueve = face.dataset.c === 'lluvioso';
     intensidad = limitar(intensidad + (llueve ? dt / 6 : -dt / 3), 0, 1);   // sube en 6 s, baja en 3 s
     const W = innerWidth, H = innerHeight, vm = Math.min(W, H) / 100;
     g.clearRect(0, 0, W, H);
@@ -294,6 +295,13 @@
     setSinClimas(e);
     if (e === antes) return;
 
+    // Reacción a un gesto: el clima de fondo se queda; solo los ojos se mueven rápido y luego vuelven con calma
+    if (window.enReaccion) {
+      if (CLIMAS.includes(antes) && !CLIMAS.includes(e)) face.classList.remove('clima');
+      if (CLIMAS.includes(e)) face.classList.add('clima');
+      return;
+    }
+
     // La clase "clima" hace que las transiciones sean lentas; se quita con calma al salir
     if (CLIMAS.includes(e)) {
       clearTimeout(timerClima);
@@ -331,19 +339,19 @@
   estilo.textContent = `
     [data-e=estrellada]{--eye:#dbe8ff;--tt:-60%}
     [data-e=estrellada] #gafas{transition:opacity 2.6s ease-in,transform 2.8s ease-in-out}
-    #face[data-e=estrellada] ~ #sol .disco{transform:scale(0);transition:transform 5s ease-in-out}
-    #face[data-e=estrellada] ~ #sol .calor{opacity:0;transition:opacity 4s ease}
-    #face[data-e=estrellada] ~ #sol .rayo{opacity:0;transition:opacity 3s ease}
+    #face[data-c=estrellada] ~ #sol .disco{transform:scale(0);transition:transform 5s ease-in-out}
+    #face[data-c=estrellada] ~ #sol .calor{opacity:0;transition:opacity 4s ease}
+    #face[data-c=estrellada] ~ #sol .rayo{opacity:0;transition:opacity 3s ease}
 
     #noche{position:fixed;inset:0;z-index:2;pointer-events:none;overflow:hidden;opacity:0;visibility:hidden;
       transition:opacity 4s ease,visibility 4s}
-    #face[data-e=estrellada] ~ #noche{opacity:1;visibility:visible}
+    #face[data-c=estrellada] ~ #noche{opacity:1;visibility:visible}
     #noche i{position:absolute;border-radius:50%;background:#fff;box-shadow:0 0 6px #bcd6ff;
       animation:titilar var(--t) ease-in-out infinite alternate}
     @keyframes titilar{from{opacity:.15;transform:scale(.6)}to{opacity:1;transform:scale(1.2)}}
     #noche svg{position:absolute;top:4vmin;right:4vmin;width:26vmin;height:26vmin;
       filter:drop-shadow(0 0 4vmin rgba(255,240,180,.7));translate:12vmin -30vmin;transition:translate 5s ease-out}
-    #face[data-e=estrellada] ~ #noche svg{translate:0 0}
+    #face[data-c=estrellada] ~ #noche svg{translate:0 0}
     #noche b{position:absolute;top:8%;left:10%;width:18vmin;height:2px;opacity:0;
       background:linear-gradient(to right,transparent,#fff);animation:fugaz 9s linear infinite}
     @keyframes fugaz{0%{opacity:0;transform:rotate(22deg) translateX(0)}3%{opacity:1}
@@ -361,6 +369,15 @@
   }
   noche.innerHTML = estrellas + '<b></b><svg viewBox="0 0 100 100"><path fill="#fff1b8" d="M62 6A46 46 0 1 0 94 70A38 38 0 0 1 62 6Z"/></svg>';
   document.body.appendChild(noche);
+
+  // El fondo del clima (data-c) se mantiene aunque la cara reaccione a un gesto
+  const CLIMAS_FONDO = ['acalorado', 'nublado', 'lluvioso', 'estrellada'];
+  const setSinFondo = set;
+  set = function (e) {
+    setSinFondo(e);
+    if (CLIMAS_FONDO.includes(e)) face.dataset.c = e;
+    else if (!window.enReaccion) delete face.dataset.c;
+  };
 
   const b = document.createElement('button');
   b.textContent = '🌙 noche estrellada';

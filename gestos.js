@@ -132,7 +132,7 @@ set = function(e){
   const UMBRAL_SACUDIDA = 18;      // qué tan fuerte hay que sacudir el teléfono (más alto = más fuerte)
 
   // Durante estas escenas el personaje no reacciona a los gestos (para no estropearlas)
-  const ESCENAS = ['acalorado', 'nublado', 'lluvioso','estrellada', 'cumpleanos', 'navidad', 'halloween', 'campanas', 'mariposa', 'conejito'];
+  const ESCENAS = ['cumpleanos', 'navidad', 'halloween', 'campanas', 'mariposa', 'conejito'];
   const SIGUE = ['mariposa', 'conejito'];    // estas escenas mueven los ojos solas
   const IGNORAR = '#engranaje,#recursos,#panelReloj,#panelTemp,button,input,summary,details,select';
 
@@ -146,10 +146,14 @@ set = function(e){
     if (!libre()) return;                                                      // en una escena (clima, fiesta...) no reacciona
     if (reaccionActual === null) base = emo === 'dormir' ? 'neutral' : emo;   // si estaba dormido, se queda despierto
     reaccionActual = emocion;
+    window.enReaccion = true;                                                   // los climas saben que es solo una reacción
     if (emo !== emocion) set(emocion);
+    window.enReaccion = false;
     clearTimeout(tReaccion);
     tReaccion = setTimeout(() => {
+      window.enReaccion = true;
       if (emo === emocion) set(base);
+      window.enReaccion = false;
       reaccionActual = null;
     }, segundos * 1000);
   };
