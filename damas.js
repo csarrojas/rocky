@@ -408,7 +408,7 @@ oyo = function (texto) {
 
 // Botón en el panel ⚙ (sección "Juegos")
 const btn = document.createElement("button");
-btn.textContent = "⛀ damas";
+btn.textContent = "⛀ Damas";
 btn.dataset.cat = "Juegos";
 btn.onclick = ev => { ev.stopPropagation(); abrir(); };
 bar.appendChild(btn);
