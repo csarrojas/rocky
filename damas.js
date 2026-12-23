@@ -1,10 +1,11 @@
-// Damas para Rocky (en un celular o en línea con código de sala).
+// Damas para Rocky (contra Rocky, en línea o dos en un celular).
 // Se abre desde el panel ⚙ (Juegos) o por voz: "juguemos damas". Por voz: "salir".
 (() => {
 const URL_DB = "https://ehoganrfumkkdeliaehv.supabase.co";
 const CLAVE = "sb_publishable_l4c8oz_8Lnj_oUTPX-Q6RA_BFRdJuQR"; // clave pública
 let db = null, canal = null, sala = null, miColor = null, aviso = "";
 let cola = Promise.resolve();
+let modo = "rocky", nivel = "normal", espera = null;
 const enviados = new Set(); // para ignorar el eco de mis propias jugadas
 
 const estilo = document.createElement("style");
@@ -24,6 +25,7 @@ estilo.textContent = `
   #damas-juego #damas-nueva { margin-top: 12px; padding: 10px 20px; }
   #damas-juego #damas-online { margin-top: 14px; }
   #damas-juego #damas-online button, #damas-juego input { margin: 4px; padding: 10px 14px; background: #0f2a3d; color: #e8fbff; border: 1px solid #1d3a52; border-radius: 14px; font-size: 16px; }
+  #damas-juego #damas-online button.activo { background: #1f6f8f; border-color: #6fd8ff; }
   #damas-juego input { width: 110px; text-align: center; }
 `;
 document.head.appendChild(estilo);
@@ -37,6 +39,7 @@ function reiniciar() {
   sel = cadena = null;
   dibujar();
   guardar();
+  turnoRocky();
 }
 
 function tableroInicial() {
@@ -84,11 +87,11 @@ function movimientos(t, i) {
 }
 
 // Jugadas permitidas del turno (capturar es obligatorio)
-function jugadas() {
+function jugadasDe(t, tu, ca) {
   const todas = [];
-  tablero.forEach((p, i) => {
-    if (p && p.toLowerCase() === turno && (cadena === null || i === cadena))
-      todas.push({ i, ...movimientos(tablero, i) });
+  t.forEach((p, i) => {
+    if (p && p.toLowerCase() === tu && (ca === null || i === ca))
+      todas.push({ i, ...movimientos(t, i) });
   });
   const hayCaptura = todas.some(m => m.capturas.length);
   const res = {};
@@ -98,31 +101,102 @@ function jugadas() {
   }
   return res;
 }
+const jugadas = () => jugadasDe(tablero, turno, cadena);
+const otro = c => (c === "r" ? "n" : "r");
+
+// Devuelve el nuevo estado sin modificar el anterior
+function aplicar(t0, tu, desde, jugada) {
+  const t = [...t0];
+  let pieza = t[desde];
+  t[desde] = null;
+  if (jugada.victima !== null) t[jugada.victima] = null;
+  const fila = Math.floor(jugada.a / 8);
+  const corona = (pieza === "r" && fila === 0) || (pieza === "n" && fila === 7);
+  if (corona) pieza = pieza.toUpperCase();
+  t[jugada.a] = pieza;
+  const sigue = jugada.victima !== null && !corona && movimientos(t, jugada.a).capturas.length > 0;
+  return { t, tu: sigue ? tu : otro(tu), ca: sigue ? jugada.a : null };
+}
+
+function mover(desde, jugada) {
+  const n = aplicar(tablero, turno, desde, jugada);
+  tablero = n.t;
+  turno = n.tu;
+  cadena = sel = n.ca;
+  dibujar();
+  guardar();
+}
 
 function tocar(i) {
   if (sala && turno !== miColor) return;
+  if (!sala && modo === "rocky" && turno === "n") return;
   const posibles = jugadas();
   if (posibles[i]) { sel = i; return dibujar(); }
   const jugada = sel !== null && posibles[sel]?.find(m => m.a === i);
   if (!jugada) return;
+  mover(sel, jugada);
+  if (!sala && modo === "rocky" && Object.keys(jugadas()).length === 0) decir("Me ganaste. ¡Bien jugado!");
+  turnoRocky();
+}
 
-  let pieza = tablero[sel];
-  tablero[sel] = null;
-  if (jugada.victima !== null) tablero[jugada.victima] = null;
+// ---------- Rocky como rival (juega con las Negras) ----------
+const decir = texto => { if (typeof hablar === "function") hablar(texto); };
+const lista = pos => Object.entries(pos).flatMap(([i, ms]) => ms.map(m => [Number(i), m]));
 
-  const fila = Math.floor(i / 8);
-  const corona = (pieza === "r" && fila === 0) || (pieza === "n" && fila === 7);
-  if (corona) pieza = pieza.toUpperCase();
-  tablero[i] = pieza;
+// Valor del tablero para las Negras
+function valorar(t) {
+  let v = 0;
+  t.forEach((p, i) => {
+    if (!p) return;
+    const f = Math.floor(i / 8), c = i % 8;
+    let x = p === "n" || p === "r" ? 100 + 4 * (p === "n" ? f : 7 - f) : 260;
+    if (c === 0 || c === 7) x += 5;
+    v += p.toLowerCase() === "n" ? x : -x;
+  });
+  return v;
+}
 
-  if (jugada.victima !== null && !corona && movimientos(tablero, i).capturas.length) {
-    sel = cadena = i;
-  } else {
-    sel = cadena = null;
-    turno = turno === "r" ? "n" : "r";
+function buscar(t, tu, ca, prof, alfa, beta) {
+  const movs = lista(jugadasDe(t, tu, ca));
+  if (!movs.length) return tu === "n" ? -100000 - prof : 100000 + prof;
+  // no corta el cálculo en medio de una captura
+  if (prof <= 0 && (prof <= -6 || movs[0][1].victima === null)) return valorar(t);
+  let mejor = tu === "n" ? -Infinity : Infinity;
+  for (const [d, j] of movs) {
+    const n = aplicar(t, tu, d, j);
+    const v = buscar(n.t, n.tu, n.ca, prof - 1, alfa, beta);
+    if (tu === "n") { mejor = Math.max(mejor, v); alfa = Math.max(alfa, v); }
+    else { mejor = Math.min(mejor, v); beta = Math.min(beta, v); }
+    if (alfa >= beta) break;
   }
-  dibujar();
-  guardar();
+  return mejor;
+}
+
+function elegir() {
+  const movs = lista(jugadas());
+  const azar = l => l[Math.floor(Math.random() * l.length)];
+  if (nivel === "facil") return azar(movs);
+  const prof = nivel === "dificil" ? 5 : 2;
+  const notas = movs.map(([d, j]) => {
+    const n = aplicar(tablero, turno, d, j);
+    return buscar(n.t, n.tu, n.ca, prof, -Infinity, Infinity);
+  });
+  const max = Math.max(...notas);
+  return azar(movs.filter((_, k) => notas[k] === max));
+}
+
+function turnoRocky() {
+  clearTimeout(espera);
+  if (sala || modo !== "rocky" || turno !== "n") return;
+  espera = setTimeout(() => {
+    if (!document.getElementById("damas-juego") || !lista(jugadas()).length) return;
+    const [desde, jugada] = elegir();
+    const comio = jugada.victima !== null, inicio = cadena === null;
+    mover(desde, jugada);
+    if (!lista(jugadas()).length) decir("Gané esta partida. ¿Jugamos otra?");
+    else if (comio && inicio) decir("Te comí una ficha.");
+    turnoRocky();
+  }, 700);
 }
 
 function dibujar() {
@@ -132,6 +206,8 @@ function dibujar() {
   document.getElementById("damas-estado").textContent = fin
     ? "Ganan las " + nombre(turno === "r" ? "n" : "r")
     : "Turno: " + nombre(turno);
+  if (!sala && modo === "rocky") document.getElementById("damas-estado").textContent =
+    fin ? (turno === "n" ? "¡Ganaste!" : "Ganó Rocky") : turno === "r" ? "Tu turno (Rojas)" : "Rocky está pensando...";
   if (sala) document.getElementById("damas-estado").textContent +=
     " · Sala " + sala + " · Juegas con " + nombre(miColor);
   document.getElementById("damas-aviso").textContent = aviso;
@@ -217,6 +293,7 @@ async function refrescar() {
 }
 
 function entrar(codigo, color, fila) {
+  clearTimeout(espera);
   sala = codigo;
   miColor = color;
   enviados.clear();
@@ -279,11 +356,19 @@ function menu() {
   if (sala) {
     m.innerHTML = '<button id="damas-dejar">Dejar sala</button>';
     m.querySelector("#damas-dejar").onclick = salirSala;
-  } else {
-    m.innerHTML = '<button id="damas-crear">Crear sala</button><br><input id="damas-codigo" inputmode="numeric" maxlength="4" placeholder="Código"><button id="damas-unir">Unirse</button>';
-    m.querySelector("#damas-crear").onclick = crearSala;
-    m.querySelector("#damas-unir").onclick = unirse;
+    return;
   }
+  const act = si => (si ? ' class="activo"' : "");
+  let html = '<button id="damas-rocky"' + act(modo === "rocky") + '>Contra Rocky</button><button id="damas-local"' + act(modo === "local") + '>Dos en un celular</button><br>';
+  if (modo === "rocky")
+    html += '<button id="damas-facil"' + act(nivel === "facil") + '>Fácil</button><button id="damas-normal"' + act(nivel === "normal") + '>Normal</button><button id="damas-dificil"' + act(nivel === "dificil") + '>Difícil</button><br>';
+  html += '<p>Jugar en línea</p><button id="damas-crear">Crear sala</button><br><input id="damas-codigo" inputmode="numeric" maxlength="4" placeholder="Código"><button id="damas-unir">Unirse</button>';
+  m.innerHTML = html;
+  const boton = (id, f) => { const b = m.querySelector("#damas-" + id); if (b) b.onclick = f; };
+  for (const x of ["rocky", "local"]) boton(x, () => { if (modo !== x) { modo = x; menu(); reiniciar(); } });
+  for (const x of ["facil", "normal", "dificil"]) boton(x, () => { nivel = x; menu(); turnoRocky(); });
+  boton("crear", crearSala);
+  boton("unir", unirse);
 }
 
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refrescar(); });
@@ -302,9 +387,10 @@ function abrir() {
   panel.querySelector("#damas-nueva").onclick = reiniciar;
   panel.querySelector("#damas-cerrar").onclick = cerrar;
   menu();
-  if (tablero) dibujar(); else reiniciar();
+  if (tablero) { dibujar(); turnoRocky(); } else reiniciar();
 }
 function cerrar() {
+  clearTimeout(espera);
   document.getElementById("damas-juego")?.remove();
 }
 
