@@ -476,7 +476,7 @@
 
   // ===== Botón en el panel ⚙ (sección "Juegos") =====
   const btn = document.createElement('button');
-  btn.textContent = '🔤 sopa de letras';
+  btn.textContent = '🔤 Sopa de letras';
   btn.dataset.cat = 'Juegos';
   btn.onclick = ev => { ev.stopPropagation(); abrir(); };
   bar.appendChild(btn);
