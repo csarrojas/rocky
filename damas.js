@@ -1,6 +1,12 @@
-// Damas para Rocky (2 jugadores en un celular).
+// Damas para Rocky (en un celular o en línea con código de sala).
 // Se abre desde el panel ⚙ (Juegos) o por voz: "juguemos damas". Por voz: "salir".
 (() => {
+const URL_DB = "https://ehoganrfumkkdeliaehv.supabase.co";
+const CLAVE = "sb_publishable_l4c8oz_8Lnj_oUTPX-Q6RA_BFRdJuQR"; // clave pública
+let db = null, canal = null, sala = null, miColor = null, aviso = "";
+let cola = Promise.resolve();
+const enviados = new Set(); // para ignorar el eco de mis propias jugadas
+
 const estilo = document.createElement("style");
 estilo.textContent = `
   #damas-juego { position: fixed; inset: 0; z-index: 40; overflow: auto; padding: 16px; box-sizing: border-box; background: #04070d; color: #e8fbff; touch-action: manipulation; text-align: center; font-family: system-ui, sans-serif; }
@@ -16,6 +22,9 @@ estilo.textContent = `
   #damas-juego .n { background: #1d1d1f; }
   #damas-juego .punto { width: 14px; height: 14px; border-radius: 50%; background: #ffd45c; }
   #damas-juego #damas-nueva { margin-top: 12px; padding: 10px 20px; }
+  #damas-juego #damas-online { margin-top: 14px; }
+  #damas-juego #damas-online button, #damas-juego input { margin: 4px; padding: 10px 14px; background: #0f2a3d; color: #e8fbff; border: 1px solid #1d3a52; border-radius: 14px; font-size: 16px; }
+  #damas-juego input { width: 110px; text-align: center; }
 `;
 document.head.appendChild(estilo);
 
@@ -23,14 +32,19 @@ document.head.appendChild(estilo);
 let tablero, turno, sel, cadena;
 
 function reiniciar() {
-  tablero = Array.from({ length: 64 }, (_, i) => {
+  tablero = tableroInicial();
+  turno = "r";
+  sel = cadena = null;
+  dibujar();
+  guardar();
+}
+
+function tableroInicial() {
+  return Array.from({ length: 64 }, (_, i) => {
     const f = Math.floor(i / 8), c = i % 8;
     if ((f + c) % 2 === 0) return null;
     return f < 3 ? "n" : f > 4 ? "r" : null;
   });
-  turno = "r";
-  sel = cadena = null;
-  dibujar();
 }
 
 const dentro = (f, c) => f >= 0 && f < 8 && c >= 0 && c < 8;
@@ -86,6 +100,7 @@ function jugadas() {
 }
 
 function tocar(i) {
+  if (sala && turno !== miColor) return;
   const posibles = jugadas();
   if (posibles[i]) { sel = i; return dibujar(); }
   const jugada = sel !== null && posibles[sel]?.find(m => m.a === i);
@@ -107,6 +122,7 @@ function tocar(i) {
     turno = turno === "r" ? "n" : "r";
   }
   dibujar();
+  guardar();
 }
 
 function dibujar() {
@@ -116,10 +132,16 @@ function dibujar() {
   document.getElementById("damas-estado").textContent = fin
     ? "Ganan las " + nombre(turno === "r" ? "n" : "r")
     : "Turno: " + nombre(turno);
+  if (sala) document.getElementById("damas-estado").textContent +=
+    " · Sala " + sala + " · Juegas con " + nombre(miColor);
+  document.getElementById("damas-aviso").textContent = aviso;
 
   const div = document.getElementById("damas-tablero");
   div.innerHTML = "";
-  tablero.forEach((p, i) => {
+  const orden = [...tablero.keys()];
+  if (miColor === "n") orden.reverse();
+  orden.forEach(i => {
+    const p = tablero[i];
     const b = document.createElement("button");
     b.className = "casilla";
     if ((Math.floor(i / 8) + (i % 8)) % 2 === 1) b.classList.add("oscura");
@@ -142,19 +164,144 @@ function dibujar() {
 }
 
 
+// ---------- En línea ----------
+const firma = (t, tu, ca) => JSON.stringify([t, tu, ca]);
+
+function avisar(msg) {
+  aviso = msg;
+  const el = document.getElementById("damas-aviso");
+  if (el) el.textContent = msg;
+}
+
+function conectar() {
+  if (db) return Promise.resolve();
+  return new Promise((ok, mal) => {
+    const crear = () => { db = window.supabase.createClient(URL_DB, CLAVE); ok(); };
+    if (window.supabase?.createClient) return crear();
+    const sc = document.createElement("script");
+    sc.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+    sc.onload = crear;
+    sc.onerror = () => { sc.remove(); mal(); };
+    document.head.appendChild(sc);
+  });
+}
+
+function guardar() {
+  if (!sala) return;
+  const codigo = sala;
+  const datos = { tablero: [...tablero], turno, cadena };
+  const f = firma(datos.tablero, turno, cadena);
+  enviados.add(f);
+  cola = cola.then(async () => {
+    const { error } = await db.from("damas_salas").update(datos).eq("codigo", codigo);
+    if (error) { enviados.delete(f); avisar("No se envió la jugada. Revisa tu internet y sal y vuelve a unirte."); }
+  });
+}
+
+function recibir(fila) {
+  if (!sala || !fila || fila.codigo !== sala) return;
+  if (enviados.delete(firma(fila.tablero, fila.turno, fila.cadena))) return;
+  tablero = fila.tablero;
+  turno = fila.turno;
+  cadena = fila.cadena;
+  sel = cadena;
+  if (document.getElementById("damas-juego")) dibujar();
+}
+
+async function refrescar() {
+  if (!sala) return;
+  await cola;
+  const { data } = await db.from("damas_salas").select().eq("codigo", sala).maybeSingle();
+  enviados.clear();
+  recibir(data);
+}
+
+function entrar(codigo, color, fila) {
+  sala = codigo;
+  miColor = color;
+  enviados.clear();
+  tablero = fila.tablero;
+  turno = fila.turno;
+  cadena = fila.cadena;
+  sel = cadena;
+  canal = db.channel("damas-" + codigo)
+    .on("postgres_changes",
+      { event: "UPDATE", schema: "public", table: "damas_salas", filter: "codigo=eq." + codigo },
+      ev => recibir(ev.new))
+    .subscribe(estado => { if (estado === "SUBSCRIBED") refrescar(); });
+  menu();
+  dibujar();
+}
+
+async function crearSala() {
+  avisar("Creando sala...");
+  try {
+    await conectar();
+    for (let n = 0; n < 5; n++) {
+      const codigo = String(Math.floor(1000 + Math.random() * 9000));
+      const fila = { codigo, tablero: tableroInicial(), turno: "r", cadena: null };
+      const { error } = await db.from("damas_salas").insert(fila);
+      if (!error) {
+        aviso = "Comparte el código " + codigo + " con tu rival.";
+        return entrar(codigo, "r", fila);
+      }
+      if (error.code !== "23505") break; // 23505 = código repetido
+    }
+  } catch (e) {}
+  avisar("No se pudo crear la sala.");
+}
+
+async function unirse() {
+  const codigo = document.getElementById("damas-codigo")?.value.trim();
+  if (!/^\d{4}$/.test(codigo || "")) return avisar("Escribe los 4 números del código.");
+  avisar("Entrando...");
+  try {
+    await conectar();
+    const { data } = await db.from("damas_salas").select().eq("codigo", codigo).maybeSingle();
+    if (data) { aviso = ""; return entrar(codigo, "n", data); }
+    avisar("No encontré esa sala.");
+  } catch (e) {
+    avisar("No se pudo conectar.");
+  }
+}
+
+function salirSala() {
+  if (canal) db.removeChannel(canal);
+  canal = sala = miColor = null;
+  aviso = "";
+  menu();
+  reiniciar();
+}
+
+function menu() {
+  const m = document.getElementById("damas-online");
+  if (!m) return;
+  if (sala) {
+    m.innerHTML = '<button id="damas-dejar">Dejar sala</button>';
+    m.querySelector("#damas-dejar").onclick = salirSala;
+  } else {
+    m.innerHTML = '<button id="damas-crear">Crear sala</button><br><input id="damas-codigo" inputmode="numeric" maxlength="4" placeholder="Código"><button id="damas-unir">Unirse</button>';
+    m.querySelector("#damas-crear").onclick = crearSala;
+    m.querySelector("#damas-unir").onclick = unirse;
+  }
+}
+
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refrescar(); });
+
 function abrir() {
   if (document.getElementById("damas-juego")) return;
   const c = document.body.classList;
   if (["examen-on", "bj-on", "ah-on", "sd-on"].some(x => c.contains(x))) return;
   const panel = document.createElement("div");
   panel.id = "damas-juego";
-  panel.innerHTML = '<h3 id="damas-estado"></h3><div id="damas-tablero"></div><button id="damas-nueva">Nueva partida</button><button id="damas-cerrar">Salir</button>';
+  panel.innerHTML = '<h3 id="damas-estado"></h3><div id="damas-tablero"></div><button id="damas-nueva">Nueva partida</button><button id="damas-cerrar">Salir</button><div id="damas-online"></div><p id="damas-aviso"></p>';
   // Los toques sobre el juego no llegan a los gestos de Rocky
-  ["click", "pointerdown", "pointerup", "pointermove", "pointercancel", "touchstart", "touchmove", "touchend", "touchcancel", "contextmenu"]
+  ["click", "pointerdown", "pointerup", "pointermove", "pointercancel", "touchstart", "touchmove", "touchend", "touchcancel", "contextmenu", "keydown", "keyup"]
     .forEach(ev => panel.addEventListener(ev, e => e.stopPropagation()));
   document.body.appendChild(panel);
   panel.querySelector("#damas-nueva").onclick = reiniciar;
   panel.querySelector("#damas-cerrar").onclick = cerrar;
+  menu();
   if (tablero) dibujar(); else reiniciar();
 }
 function cerrar() {
