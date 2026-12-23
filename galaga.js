@@ -7,7 +7,7 @@
 //              Teclado: ← → (o A D) para moverte · P = pausa · Esc = salir.
 //              Por voz:  "pausa" · "continuar" · "salir"
 // Regalos que sueltan los enemigos:  ⚡ más disparos (hasta 3) · 🛡 escudo · ❤ vida extra
-// Cada 4 oleadas hay una "lluvia de rocas" (sin naves): sobrevive y gana bono.
+// 10 niveles distintos: nivel 4 lluvia de rocas, nivel 5 Acorazado, nivel 10 Nave Nodriza.
 //
 // Para ajustar la dificultad cambia los valores de AJUSTES (más abajo).
 {
@@ -16,11 +16,28 @@
   const MAX_VIDAS = 5;              // máximo de vidas (con los regalos ❤)
   const DISPARO_CADA = 0.2;         // segundos entre disparos (menos = dispara más rápido)
   const PROB_REGALO = 0.1;          // probabilidad de que un enemigo suelte un regalo (0.1 = 10%)
-  const CADA_N_TORMENTA = 4;        // cada cuántas oleadas hay lluvia de rocas
+  const NIVEL_INICIAL = 1;          // para probar: pon 5 o 10 y empiezas en ese jefe
   const BONO_TORMENTA = 500;        // puntos por sobrevivir la lluvia de rocas
   const HABLAR = true;              // false = Rocky no dice nada en voz alta
   const CLAVE = 'rostroGalaga';
   const ALTO = 640;                 // tamaño interno del campo de juego (no hace falta tocarlo)
+
+  // ===== LOS 10 NIVELES =====
+  // vel = velocidad de picada · pican = cuántos atacan a la vez · tiro = segundos entre disparos (0 = no disparan)
+  // abanico = balas por disparo · duro = golpes extra · forma = dibujo de la formación
+  const NIVELES = [
+    { nom: 'Reconocimiento', cols: 5, filas: 2, vel: 140, pican: 1, tiro: 0, abanico: 1 },
+    { nom: 'Enjambre en V', cols: 7, filas: 3, vel: 175, pican: 2, tiro: 2, abanico: 1, forma: 'v' },
+    { nom: 'Fuego en abanico', cols: 7, filas: 4, vel: 185, pican: 2, tiro: 1.8, abanico: 3, forma: 'rombo' },
+    { nom: 'Lluvia de rocas', tormenta: true },
+    { nom: '¡EL ACORAZADO!', jefe: 1 },
+    { nom: 'Kamikazes', cols: 8, filas: 3, vel: 300, pican: 6, tiro: 0, abanico: 1, forma: 'alas' },
+    { nom: 'Flota blindada', cols: 7, filas: 4, vel: 200, pican: 3, tiro: 1.3, abanico: 3, duro: 2 },
+    { nom: 'Campo minado', cols: 8, filas: 3, vel: 230, pican: 4, tiro: 1.1, abanico: 1, forma: 'v', rocas: 1.3 },
+    { nom: 'Guardia de élite', cols: 8, filas: 5, vel: 260, pican: 5, tiro: 0.8, abanico: 3, duro: 1, forma: 'alas' },
+    { nom: '¡LA NAVE NODRIZA!', jefe: 2 }
+  ];
+  const nivel = () => NIVELES[oleada - 1];
 
   // ===== Utilidades =====
   const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
@@ -36,7 +53,7 @@
   let jug, balas, balasE, enemigos, rocas, regalos, parts, textos;
   let puntos = 0, record = 0, oleada = 1, vidas = VIDAS;
   let tiempo = 0, tOleada = 0, tPica = 2, tDisp = 2, tRoca = 5, tTormenta = 0, tormenta = false, tSig = 0, tFinal = 0;
-  let banner = null, sacudida = 0, tx = null;
+  let banner = null, sacudida = 0, tx = null, jefe = null;
   const teclas = {};
   const estrellas = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random() * ALTO, v: azar(15, 90), r: azar(.5, 1.6) }));
   try {
@@ -142,7 +159,7 @@
   const cartaPausa = () => mostrarCarta('⏸ Pausa', ['Puntos: <b>' + puntos + '</b> · Oleada ' + oleada],
     [boton('Continuar', 'princ', reanudar), boton('Salir', '', cerrar)]);
   const cartaFin = nuevo => mostrarCarta(nuevo ? '🏆 ¡Nuevo récord!' : '💥 Fin de la partida',
-    ['Puntos: <b>' + puntos + '</b>', 'Llegaste a la oleada ' + oleada, 'Récord: <b>' + record + '</b>'],
+    ['Puntos: <b>' + puntos + '</b>', 'Llegaste al nivel ' + oleada, 'Récord: <b>' + record + '</b>'],
     [boton('Otra vez', 'princ', empezar), boton('Salir', '', cerrar)]);
 
   // ===== Creación de cosas =====
@@ -152,7 +169,7 @@
     return { x, y, vx, vy, r, gr: grande, hp: grande ? 3 : 1, rot: Math.random() * 6, vr: azar(-1.5, 1.5), pts, flash: 0 };
   };
   const lanzarRoca = () => {
-    rocas.push(nuevaRoca(Math.random() < 0.45, azar(20, W - 20), -40, azar(-40, 40), azar(60, 110) + oleada * 4));
+    rocas.push(nuevaRoca(Math.random() < 0.45, azar(20, W - 20), -40, azar(-40, 40), azar(60, 110) + oleada * 10));
   };
   const explosion = (x, y, color, n) => {
     for (let i = 0; i < n; i++) {
@@ -167,31 +184,85 @@
   const slotY = e => 80 + e.f * 32 + Math.sin(tiempo * 1.7 + e.c) * 2;
 
   function crearEnemigos() {
-    const cols = Math.min(8, 5 + ((oleada - 1) >> 1)), filas = Math.min(5, 2 + ((oleada - 1) >> 1));
-    const tipos = filas >= 3 ? [2, 1, 1, 0, 0] : [1, 0];
+    const N = nivel(), cols = N.cols, filas = N.filas, mitad = (cols - 1) / 2;
     let i = 0;
     for (let f = 0; f < filas; f++) {
-      for (let c = 0; c < cols; c++, i++) {
-        const tipo = tipos[f], lado = i % 2 ? 1 : -1;
-        enemigos.push({ tipo, hp: tipo === 2 ? 2 : 1, c, f, cols, estado: 'espera', espera: 1.1 + (i >> 1) * 0.16, u: 0, lado, x: -99, y: -99, t: 0, ph: Math.random() * 6, flash: 0, disp: false });
+      for (let c = 0; c < cols; c++) {
+        const d = Math.abs(c - mitad);
+        if (N.forma === 'v' && Math.abs(f - Math.round((mitad - d) * (filas - 1) / mitad)) > 1) continue;
+        if (N.forma === 'rombo' && d + Math.abs(f - (filas - 1) / 2) * 1.6 > mitad + 0.6) continue;
+        if (N.forma === 'alas' && d < 1) continue;
+        const tipo = f === 0 && filas >= 3 ? 2 : f < filas / 2 ? 1 : 0, lado = i % 2 ? 1 : -1;
+        enemigos.push({ tipo, hp: (tipo === 2 ? 2 : 1) + (N.duro || 0), c, f, cols, estado: 'espera', espera: 1.1 + (i >> 1) * 0.12, u: 0, lado, x: -99, y: -99, t: 0, ph: Math.random() * 6, flash: 0, disp: false });
+        i++;
       }
     }
   }
 
+  function crearJefe(clase) {
+    const gran = clase === 2;
+    jefe = { clase, x: W / 2, y: -90, meta: gran ? 130 : 110, w: gran ? 150 : 96, h: gran ? 70 : 48,
+      hp: gran ? 320 : 100, max: gran ? 320 : 100, t: 0, td: 2.5, ts: 4, tl: 6, laser: 0, lx: 0, flash: 0, premio: 0 };
+  }
+
   function iniciarOleada() {
-    enemigos = []; balasE = []; tSig = 0;
-    tormenta = oleada % CADA_N_TORMENTA === 0;
-    tOleada = 0; tPica = 3; tDisp = 2.5; tRoca = tormenta ? 1.2 : 5;
-    if (tormenta) { tTormenta = 15; banner = { t: 2.4, txt: '¡Lluvia de rocas!' }; }
-    else { crearEnemigos(); banner = { t: 2, txt: 'Oleada ' + oleada }; }
+    const N = nivel();
+    enemigos = []; balasE = []; rocas = []; jefe = null; tSig = 0;
+    tormenta = !!N.tormenta;
+    tOleada = 0; tPica = 3; tDisp = 2.5; tRoca = tormenta ? 1.2 : 4;
+    if (N.jefe) {
+      crearJefe(N.jefe);
+      jug.pot = Math.max(jug.pot, N.jefe === 2 ? 3 : 2); jug.esc = 6;       // ayuda para el jefe
+    } else if (tormenta) tTormenta = 18;
+    else crearEnemigos();
+    banner = { t: 2.4, txt: 'Nivel ' + oleada + ': ' + N.nom };
     sOleada();
+  }
+
+  // ===== Jefes =====
+  const tiroJefe = (x, y, ang, v) => balasE.push({ x, y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v });
+
+  function moverJefe(dt) {
+    const b = jefe, gran = b.clase === 2, furia = b.hp < b.max / 2;
+    b.t += dt; if (b.flash > 0) b.flash -= dt;
+    if (b.y < b.meta) { b.y += 60 * dt; return; }
+    b.x = W / 2 + Math.sin(b.t * (furia ? 1.2 : 0.7)) * Math.max(20, (W - b.w) / 2 - 8);
+    const boca = b.y + b.h / 2, apunta = Math.atan2(jug.y - boca, jug.x - b.x);
+    // abanico
+    if ((b.td -= dt) <= 0) {
+      const n = gran ? (furia ? 4 : 3) : (furia ? 3 : 2);
+      for (let k = -n; k <= n; k++) tiroJefe(b.x, boca, 1.571 + k * 0.22, gran ? 190 : 165);
+      b.td = furia ? 1.5 : 2.1;
+    }
+    // ráfaga apuntada
+    if ((gran || furia) && (b.ts -= dt) <= 0) {
+      [-b.w / 3, b.w / 3].forEach(dx => { for (let k = 0; k < (gran ? 3 : 1); k++) tiroJefe(b.x + dx, b.y + 10, apunta, 240 + k * 45); });
+      b.ts = furia ? 1.8 : 2.8;
+    }
+    // rayo láser de la nodriza: primero avisa (línea fina) y luego dispara
+    if (gran) {
+      if (b.laser > 0) {
+        b.laser -= dt;
+        if (b.laser > 0 && b.laser < 0.8 && Math.abs(jug.x - b.lx) < 22) golpeJugador();
+      } else if ((b.tl -= dt) <= 0) { b.laser = 1.9; b.lx = jug.x; b.tl = furia ? 4 : 6; sonido(200, 900, 1, 'sawtooth', 0.05); }
+    }
+  }
+
+  function dañarJefe() {
+    const b = jefe;
+    b.hp--; b.flash = 0.06; b.premio++; sRoca();
+    if (b.premio >= 40 && b.hp > 0) { b.premio = 0; regalos.push({ x: b.x, y: b.y, tipo: Math.random() < 0.6 ? 1 : 2 }); }
+    if (b.hp > 0) return;
+    for (let k = 0; k < 6; k++) explosion(b.x + azar(-b.w / 2, b.w / 2), b.y + azar(-20, 20), k % 2 ? '#ff9f2e' : '#ff5d8f', 25);
+    sumar(b.clase === 2 ? 10000 : 3000, b.x, b.y);
+    sacudida = 0.6; sBoom(); jefe = null; balasE = [];
   }
 
   function empezar() {
     sesion++;
     ocultarCarta();
     medir();
-    puntos = 0; oleada = 1; vidas = VIDAS; tiempo = 0; tFinal = 0; sacudida = 0; tx = null;
+    puntos = 0; oleada = NIVEL_INICIAL; vidas = VIDAS; tiempo = 0; tFinal = 0; sacudida = 0; tx = null;
     jug = { x: W / 2, y: ALTO - 70, cd: 0, pot: 1, esc: 0, inv: 2, rev: 0 };
     balas = []; balasE = []; enemigos = []; rocas = []; regalos = []; parts = []; textos = [];
     estado = 'jugando';
@@ -220,6 +291,15 @@
     btnPausa.style.visibility = 'hidden';
     cartaFin(nuevo);
     decir(nuevo ? '¡Nuevo récord! ' + puntos + ' puntos. ¡Qué buen piloto!' : 'Fin de la partida. Hiciste ' + puntos + ' puntos. ¿Otra vez?');
+  }
+
+  function victoria() {
+    estado = 'fin';
+    if (puntos > record) { record = puntos; guardar(); }
+    btnPausa.style.visibility = 'hidden';
+    mostrarCarta('🏆 ¡Salvaste la galaxia!', ['Completaste los 10 niveles.', 'Puntos: <b>' + puntos + '</b>'],
+      [boton('Otra vez', 'princ', empezar), boton('Salir', '', cerrar)]);
+    decir('¡Increíble! Destruiste la nave nodriza y salvaste la galaxia.');
   }
 
   // ===== Reglas =====
@@ -255,8 +335,8 @@
 
   function dispararEnemigo(e) {
     const ang = limitar(Math.atan2(jug.y - e.y, jug.x - e.x), 1.05, 2.09);
-    const v = 190 + oleada * 7;
-    balasE.push({ x: e.x, y: e.y + 10, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v });
+    const v = 180 + oleada * 12, n = nivel().abanico || 1;
+    for (let k = 0; k < n; k++) { const a = ang + (k - (n - 1) / 2) * 0.28; balasE.push({ x: e.x, y: e.y + 10, vx: Math.cos(a) * v, vy: Math.sin(a) * v }); }
   }
 
   function actualizar(dt) {
@@ -313,7 +393,7 @@
       } else if (e.estado === 'pica') {
         picando++;
         e.t += dt;
-        e.y += (150 + oleada * 9) * dt;
+        e.y += nivel().vel * dt;
         e.x += ((jug.x - e.x) * 0.55 + Math.cos(e.t * 3.2 + e.ph) * 120) * dt;
         e.x = limitar(e.x, 12, W - 12);
         if (!e.disp && e.t > 0.5 && e.y < ALTO * 0.6) { e.disp = true; dispararEnemigo(e); }
@@ -324,25 +404,26 @@
         if (d < 6) e.estado = 'form'; else { e.x += dx / d * 230 * dt; e.y += dy / d * 230 * dt; }
       }
     });
+    if (jefe) moverJefe(dt);
     // picadas y disparos desde la formación
     const enForm = enemigos.filter(e => e.estado === 'form');
     if (tOleada > 4 && enForm.length) {
       tPica -= dt;
-      if (tPica <= 0 && picando < Math.min(4, 1 + (oleada >> 1))) {
+      if (tPica <= 0 && picando < nivel().pican) {
         const e = enForm[rnd(0, enForm.length - 1)];
         e.estado = 'pica'; e.t = 0; e.disp = false;
-        tPica = Math.max(0.6, 2.4 - oleada * 0.15) * azar(0.7, 1.3);
+        tPica = Math.max(0.25, 2.2 - oleada * 0.22) * azar(0.7, 1.3);
       }
-      if (oleada >= 2) {
+      if (nivel().tiro) {
         tDisp -= dt;
-        if (tDisp <= 0) { dispararEnemigo(enForm[rnd(0, enForm.length - 1)]); tDisp = Math.max(0.8, 2.4 - oleada * 0.12) * azar(0.7, 1.3); }
+        if (tDisp <= 0) { dispararEnemigo(enForm[rnd(0, enForm.length - 1)]); tDisp = nivel().tiro * azar(0.7, 1.3); }
       }
     }
 
     // --- rocas ---
-    if (tormenta ? tTormenta > 0 : tOleada > 4) {
+    if (tormenta ? tTormenta > 0 : !jefe && nivel().rocas && tOleada > 3) {
       tRoca -= dt;
-      if (tRoca <= 0) { lanzarRoca(); tRoca = tormenta ? Math.max(0.25, 0.6 - oleada * 0.015) : Math.max(2.5, 6 - oleada * 0.35); }
+      if (tRoca <= 0) { lanzarRoca(); tRoca = tormenta ? 0.42 : nivel().rocas; }
     }
     rocas.forEach(r => { r.x += r.vx * dt; r.y += r.vy * dt; r.rot += r.vr * dt; if (r.flash > 0) r.flash -= dt; });
     rocas = rocas.filter(r => r.y < ALTO + 50 && r.x > -70 && r.x < W + 70);
@@ -355,6 +436,7 @@
     for (let i = balas.length - 1; i >= 0; i--) {
       const b = balas[i];
       let dado = false;
+      if (jefe && Math.abs(b.x - jefe.x) < jefe.w / 2 && Math.abs(b.y - jefe.y) < jefe.h / 2) { dañarJefe(); balas.splice(i, 1); continue; }
       for (const e of enemigos) {
         if (e.estado === 'espera') continue;
         if (cerca(b, e, e.tipo === 2 ? 15 : 12)) {
@@ -393,16 +475,18 @@
     // --- ¿oleada terminada? ---
     let lista = false;
     if (tormenta) lista = tTormenta <= 0 && (rocas.length === 0 || tTormenta < -6);
-    else lista = n0 === 0 && enemigos.length === 0 && tOleada > 2;
+    else lista = !jefe && n0 === 0 && enemigos.length === 0 && tOleada > 2;
     if (tormenta && tTormenta > -10) tTormenta -= dt;
     if (lista) {
       if (tSig === 0) {
         tSig = 1.6;
         if (tormenta) { puntos += BONO_TORMENTA; banner = { t: 2, txt: '¡Sobreviviste! +' + BONO_TORMENTA }; }
-        else banner = { t: 1.5, txt: '¡Oleada superada!' };
+        else banner = { t: 1.5, txt: '¡Nivel superado!' };
       }
     }
-    if (tSig > 0 && (tSig -= dt) <= 0) { oleada++; iniciarOleada(); }
+    if (tSig > 0 && (tSig -= dt) <= 0) {
+      if (oleada >= NIVELES.length) victoria(); else { oleada++; iniciarOleada(); }
+    }
   }
 
   // ===== Dibujo =====
@@ -444,6 +528,26 @@
     c.fillStyle = '#ff2a2a'; c.beginPath(); c.arc(-3.5, -2, 1.8, 0, 6.283); c.arc(3.5, -2, 1.8, 0, 6.283); c.fill();
     c.restore();
   }
+  function dibujarJefe(b) {
+    const c = pincel, w = b.w / 2, h = b.h / 2, gran = b.clase === 2;
+    if (b.laser > 0) {
+      const fuerte = b.laser < 0.8;
+      c.fillStyle = fuerte ? 'rgba(255,70,200,.85)' : 'rgba(255,70,200,.35)';
+      c.fillRect(b.lx - (fuerte ? 18 : 1), b.y + h, fuerte ? 36 : 2, ALTO);
+    }
+    c.save(); c.translate(b.x, b.y);
+    c.fillStyle = b.flash > 0 ? '#ffffff' : gran ? '#8b3dff' : '#c0392b';
+    c.strokeStyle = gran ? '#ff46c8' : '#ffb347'; c.lineWidth = 3;
+    c.beginPath(); c.moveTo(-w, -h * 0.3); c.lineTo(-w * 0.5, -h); c.lineTo(w * 0.5, -h); c.lineTo(w, -h * 0.3);
+    c.lineTo(w * 0.6, h * 0.6); c.lineTo(0, h); c.lineTo(-w * 0.6, h * 0.6); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#04070d'; [-w / 2, w / 2].forEach(x => c.fillRect(x - 6, h * 0.2, 12, h * 0.7));       // cañones
+    c.fillStyle = Math.floor(tiempo * 6) % 2 ? '#ff2a2a' : '#ffd84d';
+    c.beginPath(); c.arc(0, -h * 0.15, gran ? 14 : 9, 0, 6.283); c.fill();
+    c.restore();
+    c.fillStyle = '#22303f'; c.fillRect(W / 2 - 100, 60, 200, 8);                                       // barra de vida
+    c.fillStyle = '#ff4d4d'; c.fillRect(W / 2 - 100, 60, 200 * b.hp / b.max, 8);
+  }
+
   function dibujarRoca(r) {
     const c = pincel;
     c.save(); c.translate(r.x, r.y); c.rotate(r.rot);
@@ -474,6 +578,7 @@
       if (sacudida > 0) c.translate(azar(-4, 4) * sacudida * 3, azar(-4, 4) * sacudida * 3);
       rocas.forEach(dibujarRoca);
       enemigos.forEach(e => { if (e.estado !== 'espera') dibujarEnemigo(e); });
+      if (jefe) dibujarJefe(jefe);
       regalos.forEach(dibujarRegalo);
       c.fillStyle = '#ffe58a';
       balas.forEach(b => c.fillRect(b.x - 1.5, b.y - 7, 3, 12));
@@ -494,7 +599,7 @@
       c.textAlign = 'left'; c.textBaseline = 'alphabetic';
       c.fillStyle = '#e8fbff'; c.font = '800 18px system-ui,sans-serif'; c.fillText(String(puntos).padStart(6, '0'), 12, 28 + 4);
       c.fillStyle = '#6f93a8'; c.font = '600 11px system-ui,sans-serif'; c.fillText('RÉCORD ' + Math.max(record, puntos), 12, 48);
-      c.textAlign = 'right'; c.fillStyle = '#9bd7ee'; c.font = '700 12px system-ui,sans-serif'; c.fillText('OLEADA ' + oleada, W - 12, ALTO - 14);
+      c.textAlign = 'right'; c.fillStyle = '#9bd7ee'; c.font = '700 12px system-ui,sans-serif'; c.fillText('NIVEL ' + oleada + '/10', W - 12, ALTO - 14);
       c.save(); c.translate(0, 0);                                        // vidas
       for (let i = 0; i < vidas; i++) { c.save(); c.translate(22 + i * 26, ALTO - 20); c.scale(.55, .55); c.fillStyle = '#cfeaff'; c.beginPath(); c.moveTo(0, -20); c.lineTo(7, -3); c.lineTo(19, 12); c.lineTo(0, 15); c.lineTo(-19, 12); c.lineTo(-7, -3); c.closePath(); c.fill(); c.restore(); }
       c.restore();
@@ -599,7 +704,7 @@
 
   // ===== Botón en el panel ⚙ (sección "Juegos") =====
   const btn = document.createElement('button');
-  btn.textContent = '🚀 Galaxia';
+  btn.textContent = '🚀 galaxia';
   btn.dataset.cat = 'Juegos';
   btn.onclick = ev => { ev.stopPropagation(); abrir(); };
   bar.appendChild(btn);
