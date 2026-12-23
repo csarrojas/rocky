@@ -342,7 +342,7 @@ oyo = function (texto) {
 
 // Botón en el panel ⚙ (sección "Juegos")
 const btn = document.createElement("button");
-btn.textContent = "♟ partida";
+btn.textContent = "♟ Ajedrez";
 btn.dataset.cat = "Ajedrez";
 btn.onclick = ev => { ev.stopPropagation(); abrir(); };
 bar.appendChild(btn);
