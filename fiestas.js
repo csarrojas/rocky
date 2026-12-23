@@ -1,4 +1,4 @@
-// ===== FIESTAS: cumpleaños, navidad y halloween =====
+// ===== FIESTAS: cumpleaños, navidad, año nuevo y halloween =====
 
 // ===== Fiestas: cumpleaños, navidad y halloween (sin sonido) =====
 {
@@ -51,27 +51,75 @@
     '<circle cx="124" cy="26" r="11" fill="#fff"/>' +
     '<rect x="4" y="84" width="132" height="22" rx="11" fill="#fff"/></svg>';
 
-  // Bufanda navideña (roja con rayas blancas y verdes y una punta colgando)
-  const yb = x => { const t = (x - 8) / 284; return 24 + 108 * t * (1 - t); };
-  const franja = (x, w, c) =>
-    '<polygon points="' + pts([[x, yb(x)], [x + w, yb(x + w)], [x + w, yb(x + w) + 44], [x, yb(x) + 44]]) + '" fill="' + c + '"/>';
-  const izq = s => [208 + 4 * s, 68 + 58 * s];
-  const der = s => [246 + 4 * s, 72 + 58 * s];
-  const cinta = (s1, s2, c) => '<polygon points="' + pts([izq(s1), der(s1), der(s2), izq(s2)]) + '" fill="' + c + '"/>';
-  let franjas = '', flecos = '';
-  for (let i = 0; i < 6; i++) {
-    const x = 30 + i * 42;
-    franjas += franja(x, 12, '#fff') + franja(x + 18, 8, '#1f9d55');
+  // ----- Navidad: árbol, chimenea con medias y cartel -----
+  const BOLAS = [[52, 58, '#ff4d5e'], [70, 84, '#5ab8ff'], [46, 94, '#ffd84a'], [78, 112, '#ff4d5e'], [38, 128, '#5ab8ff'], [88, 132, '#ff8fc0'], [60, 120, '#ffd84a'], [62, 42, '#ff4d5e']]
+    .map((b, i) => '<circle class="bola" style="animation-delay:-' + f1(i * 0.37) + 's" cx="' + b[0] + '" cy="' + b[1] + '" r="5" fill="' + b[2] + '"/>').join('');
+  const ARBOL = '<svg viewBox="0 0 120 172"><rect x="51" y="140" width="18" height="26" fill="#7a4a24"/>' +
+    '<g stroke-linejoin="round" stroke-width="8"><polygon points="60,76 104,142 16,142" fill="#1b6e3a" stroke="#1b6e3a"/>' +
+    '<polygon points="60,48 98,104 22,104" fill="#208443" stroke="#208443"/><polygon points="60,22 90,68 30,68" fill="#279a4d" stroke="#279a4d"/></g>' +
+    '<path d="M34 66Q60 82 86 62M26 102Q60 122 94 98M18 138Q60 160 102 134" fill="none" stroke="#ffd84a" stroke-width="2.6" stroke-linecap="round"/>' + BOLAS +
+    '<polygon points="60,2 64,13 76,13 66,20 70,32 60,25 50,32 54,20 44,13 56,13" fill="#ffd84a"/>' +
+    '<rect x="4" y="150" width="30" height="20" rx="2" fill="#d6283e"/><rect x="16" y="150" width="6" height="20" fill="#ffd84a"/>' +
+    '<rect x="86" y="154" width="28" height="16" rx="2" fill="#3b82d6"/><rect x="97" y="154" width="6" height="16" fill="#fff"/></svg>';
+
+  let ladrillos = '';
+  for (let r = 0, y = 40; y < 172; r++, y += 12) {
+    ladrillos += 'M14 ' + y + 'H186';
+    for (let x = 14 + (r % 2 ? 12 : 24); x < 186; x += 24) ladrillos += 'M' + x + ' ' + y + 'V' + (y + 12);
   }
-  for (let k = 0; k < 6; k++) {
-    const x = 213 + k * 7, y = 126 + (x - 212) * 0.105;
-    flecos += '<line x1="' + f1(x) + '" y1="' + f1(y) + '" x2="' + f1(x) + '" y2="' + f1(y + 10) + '" stroke="' + (k % 2 ? '#fff' : '#d6283e') +
-              '" stroke-width="3.4" stroke-linecap="round"/>';
+  const media = (x, c1, c2, d) => '<g transform="translate(' + x + ' 40)"><g class="media" style="animation-delay:-' + d + 's">' +
+    '<path d="M1 9H23V44Q23 54 34 56Q42 59 40 68Q37 76 24 74Q2 70 1 46Z" fill="' + c1 + '"/>' +
+    '<rect x="1" y="22" width="22" height="5" fill="' + c2 + '"/><path d="M24 74Q37 76 40 68Q42 59 34 56Q27 63 26 74Z" fill="' + c2 + '"/>' +
+    '<rect width="24" height="9" rx="3" fill="#fff"/></g></g>';
+  const CHIMENEA = '<svg viewBox="0 0 200 172"><rect x="14" y="40" width="172" height="132" fill="#a34b3b"/>' +
+    '<path d="' + ladrillos + '" stroke="#7d352a" stroke-width="1.2" fill="none"/>' +
+    '<path d="M72 172V112Q72 98 100 98Q128 98 128 112V172Z" fill="#1b0f0c"/><rect x="80" y="157" width="40" height="8" rx="4" fill="#5a3418"/>' +
+    '<path class="fu" d="M86 160Q78 140 90 122Q94 136 100 128Q106 144 98 160Z" fill="#ff7a1a"/>' +
+    '<path class="fu" style="animation-delay:-.2s" d="M102 160Q96 142 108 126Q112 140 118 134Q122 148 114 160Z" fill="#ff9d2e"/>' +
+    '<path class="fu" style="animation-delay:-.4s" d="M95 160Q92 148 100 140Q106 150 104 160Z" fill="#ffe066"/>' +
+    '<rect x="4" y="24" width="192" height="18" rx="4" fill="#6b3f1e"/><rect x="4" y="24" width="192" height="5" rx="2.5" fill="#8a5a2e"/>' +
+    '<path d="M6 26Q30 40 54 26T102 26T150 26T194 26" fill="none" stroke="#1f9d55" stroke-width="5" stroke-linecap="round"/>' +
+    '<circle cx="30" cy="34" r="3.2" fill="#d6283e"/><circle cx="78" cy="34" r="3.2" fill="#d6283e"/><circle cx="126" cy="34" r="3.2" fill="#d6283e"/><circle cx="174" cy="34" r="3.2" fill="#d6283e"/>' +
+    media(4, '#d6283e', '#1f9d55', 0) + media(30, '#1f9d55', '#d6283e', 1) + media(132, '#d6283e', '#fff', 2) + media(158, '#1f9d55', '#fff', .5) + '</svg>';
+
+  const cartel = (texto, sub, fondo, borde, color, adorno) =>
+    '<svg viewBox="0 0 360 100"><rect x="6" y="6" width="348" height="88" rx="22" fill="' + fondo + '" stroke="' + borde + '" stroke-width="6"/>' +
+    '<rect x="16" y="16" width="328" height="68" rx="14" fill="none" stroke="' + borde + '" stroke-opacity=".5" stroke-width="2" stroke-dasharray="3 6"/>' + adorno +
+    '<text x="180" y="' + (sub ? 56 : 62) + '" text-anchor="middle" font-family="Georgia,\'Times New Roman\',serif" font-style="italic" font-weight="700" font-size="' + (sub ? 38 : 40) + '" fill="' + color + '">' + texto + '</text>' +
+    (sub ? '<text x="180" y="80" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="16" letter-spacing="6" fill="#dfe6f0">' + sub + '</text>' : '') + '</svg>';
+  const acebo = x => '<g transform="translate(' + x + ' 10)"><ellipse rx="13" ry="5" transform="rotate(-25)" fill="#1f9d55"/><ellipse rx="13" ry="5" transform="rotate(25)" fill="#2fb86a"/><circle cy="2" r="4.5" fill="#d6283e"/></g>';
+  const CARTEL_NOEL = cartel('Merry Christmas', '', '#1f6b3f', '#f2c14e', '#fff3c4', acebo(26) + acebo(334));
+  const ANIO = new Date().getFullYear() + (new Date().getMonth() === 11 ? 1 : 0);
+  const chispas = [[28, 24], [332, 24], [24, 74], [336, 74]].map(p => '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="3.5" fill="#f2c14e"/>').join('');
+  const CARTEL_ANIO = cartel('Happy New Year', String(ANIO), '#14213d', '#f2c14e', '#f2c14e', chispas);
+
+  // ----- Año nuevo: sombrero, collar de cotillón, botella y copa -----
+  const SOMBRERO_ANIO = '<svg viewBox="0 0 100 130"><polygon points="50,10 92,112 8,112" fill="#f2c14e"/>' +
+    banda(36, 48, '#fff7d6') + banda(72, 84, '#dfe6f0') +
+    '<circle cx="50" cy="62" r="3" fill="#fff"/><circle cx="38" cy="98" r="3" fill="#fff"/><circle cx="62" cy="98" r="3" fill="#fff"/>' +
+    '<rect x="2" y="106" width="96" height="12" rx="6" fill="#dfe6f0"/>' +
+    '<path d="M50 10Q30 -6 20 14M50 10Q72 -8 84 12M50 10Q48 -10 64 -14" fill="none" stroke="#ff5fa2" stroke-width="3" stroke-linecap="round"/>' +
+    '<path d="M50 10Q36 -12 28 -6" fill="none" stroke="#44d9ff" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="10" r="8" fill="#dfe6f0"/></svg>';
+  const CUENTAS = ['#f2c14e', '#e8edf5', '#ff5fa2', '#44d9ff', '#f2c14e', '#c9b3ff'];
+  let cuentas = '';
+  for (let i = 0; i <= 24; i++) {
+    const t = i / 24, u = 1 - t;
+    const x = u * u * 10 + 2 * u * t * 150 + t * t * 290, y = u * u * 10 + 2 * u * t * 120 + t * t * 10;
+    cuentas += '<circle cx="' + f1(x) + '" cy="' + f1(y) + '" r="7" fill="' + CUENTAS[i % 6] + '"/><circle cx="' + f1(x - 2) + '" cy="' + f1(y - 2) + '" r="2" fill="#fff" fill-opacity=".6"/>';
   }
-  const BUFANDA = '<svg viewBox="0 0 300 150">' +
-    '<polygon points="' + pts([izq(0), der(0), der(1), izq(1)]) + '" fill="#d6283e"/>' +
-    cinta(0.45, 0.56, '#fff') + cinta(0.66, 0.76, '#1f9d55') + cinta(0.86, 0.96, '#fff') + flecos +
-    '<path d="M8 24 Q150 78 292 24 L292 68 Q150 122 8 68 Z" fill="#d6283e"/>' + franjas + '</svg>';
+  const COLLAR = '<svg viewBox="0 0 300 108">' + cuentas + '<circle cx="150" cy="84" r="20" fill="#f2c14e" stroke="#c9962a" stroke-width="3"/>' +
+    '<text x="150" y="90" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="16" fill="#6b4300">' + ANIO + '</text></svg>';
+  const BOTELLA = '<svg viewBox="0 0 90 230"><rect class="corcho" x="38" y="12" width="14" height="16" rx="3" fill="#d9b27c"/>' +
+    '<circle class="burb" cx="40" cy="26" r="4" fill="#fff"/><circle class="burb" style="animation-delay:-.5s" cx="48" cy="26" r="3" fill="#fff"/><circle class="burb" style="animation-delay:-1s" cx="44" cy="24" r="5" fill="#fff"/>' +
+    '<rect x="36" y="30" width="18" height="60" fill="#123d27"/><path d="M36 80Q10 100 10 130V218Q10 226 18 226H72Q80 226 80 218V130Q80 100 54 80Z" fill="#164b30"/>' +
+    '<rect x="33" y="30" width="24" height="40" rx="2" fill="#f2c14e"/><rect x="22" y="138" width="46" height="56" rx="4" fill="#f6ecd2"/>' +
+    '<circle cx="45" cy="158" r="8" fill="#f2c14e"/><rect x="30" y="174" width="30" height="4" fill="#c9962a"/><rect x="34" y="182" width="22" height="3" fill="#c9962a"/>' +
+    '<path d="M18 120V208" stroke="#fff" stroke-opacity=".25" stroke-width="4" stroke-linecap="round"/></svg>';
+  const COPA = '<svg viewBox="0 0 70 190"><path d="M18 34H52V86Q52 120 35 124Q18 120 18 86Z" fill="#f7d774"/>' +
+    '<circle class="burb2" cx="28" cy="100" r="2.4" fill="#fff"/><circle class="burb2" style="animation-delay:-.7s" cx="40" cy="92" r="2" fill="#fff"/><circle class="burb2" style="animation-delay:-1.4s" cx="34" cy="108" r="2.8" fill="#fff"/><circle class="burb2" style="animation-delay:-2s" cx="44" cy="104" r="2" fill="#fff"/>' +
+    '<path d="M16 8H54V86Q54 124 35 128Q16 124 16 86Z" fill="#dfeaff" fill-opacity=".16" stroke="#dfeaff" stroke-width="2.5"/>' +
+    '<rect x="32.5" y="128" width="5" height="46" fill="#dfeaff"/><ellipse cx="35" cy="177" rx="20" ry="5" fill="#dfeaff"/>' +
+    '<path d="M23 20V80" stroke="#fff" stroke-opacity=".5" stroke-width="2.5" stroke-linecap="round"/></svg>';
 
   // Sombrero de bruja
   const GORRO_BRUJA = '<svg viewBox="0 0 130 120">' +
@@ -116,7 +164,7 @@
     #eyes{position:relative}
     #reloj{transition:opacity 1s}
     /* En las fiestas el reloj se atenúa para no chocar con los adornos */
-    #face[data-e=cumpleanos] ~ #reloj,#face[data-e=navidad] ~ #reloj,#face[data-e=halloween] ~ #reloj{opacity:.2}
+    #face[data-e=cumpleanos] ~ #reloj,#face[data-e=navidad] ~ #reloj,#face[data-e=anonuevo] ~ #reloj,#face[data-e=halloween] ~ #reloj{opacity:.2}
 
     /* Los ojos en cada fiesta */
     [data-e=cumpleanos]{--bt:24%}
@@ -139,12 +187,39 @@
     #torta .llama{transform-box:fill-box;transform-origin:50% 100%;animation:llama .5s ease-in-out infinite alternate}
     @keyframes llama{from{transform:scale(1,1) rotate(-4deg)}to{transform:scale(.88,1.14) rotate(4deg)}}
 
-    #gorroNoel{left:38%;top:-21vmin;width:30vmin;translate:-50% -16vmin;transform-origin:50% 100%;rotate:10deg}
+    #gorroNoel{left:38%;top:-28vmin;width:40vmin;translate:-50% -16vmin;transform-origin:50% 100%;rotate:10deg}
     [data-e=navidad] #gorroNoel{opacity:1;translate:-50% 0;animation:meceNoel 3s ease-in-out infinite}
     @keyframes meceNoel{0%,100%{rotate:8deg}50%{rotate:12deg}}
 
-    #bufanda{left:50%;top:104%;width:62vmin;translate:-50% 6vmin}
-    [data-e=navidad] #bufanda{opacity:1;translate:-50% 0}
+        [data-e=anonuevo]{--eye:#fff0b8;--bt:32%}
+    #gorroAnio{left:60%;top:-26vmin;width:21vmin;translate:-50% -16vmin;transform-origin:50% 100%;rotate:14deg}
+    [data-e=anonuevo] #gorroAnio{opacity:1;translate:-50% 0;animation:meceFiesta 2.6s ease-in-out infinite}
+    #collar{left:50%;top:104%;width:50vmin;translate:-50% 6vmin}
+    [data-e=anonuevo] #collar{opacity:1;translate:-50% 0}
+
+    /* Escenas de Navidad y Año Nuevo (capas a pantalla completa) */
+    .fcapa svg{display:block;width:100%;height:auto;overflow:visible}
+    #arbol{left:3vmin;bottom:1vmin;width:34vmin}
+    #chimenea{right:3vmin;bottom:1vmin;width:46vmin}
+    #cartelNoel,#cartelAnio{left:50%;bottom:2vmin;width:56vmin;translate:-50% 0}
+    #botella{left:7vmin;bottom:2vmin;width:19vmin}
+    #botella svg{rotate:-9deg}
+    #copa{right:9vmin;bottom:2vmin;width:16vmin}
+    #face[data-e=navidad] ~ :is(#arbol,#chimenea,#cartelNoel),#face[data-e=anonuevo] ~ :is(#botella,#copa,#cartelAnio){opacity:1}
+    .bola{animation:parpadeo 2s ease-in-out infinite alternate}
+    @keyframes parpadeo{from{opacity:.5}to{opacity:1}}
+    .fu{transform-box:fill-box;transform-origin:50% 100%;animation:fuego .6s ease-in-out infinite alternate}
+    @keyframes fuego{from{transform:scale(1,.9) skewX(-4deg)}to{transform:scale(.9,1.12) skewX(4deg)}}
+    .media{transform-box:fill-box;transform-origin:50% 0;animation:balanceaMedia 3s ease-in-out infinite alternate}
+    @keyframes balanceaMedia{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+    .corcho{transform-box:fill-box;animation:corcho 3.2s ease-out infinite}
+    @keyframes corcho{0%{transform:none;opacity:1}45%{transform:translate(10px,-50px) rotate(170deg);opacity:0}100%{transform:translate(10px,-50px);opacity:0}}
+    .burb{animation:burbuja 1.6s ease-out infinite}
+    @keyframes burbuja{0%{transform:translateY(0) scale(.6);opacity:0}30%{opacity:.9}100%{transform:translateY(-36px) scale(1.3);opacity:0}}
+    .burb2{animation:burbuja2 2.4s linear infinite}
+    @keyframes burbuja2{0%{transform:translateY(0);opacity:0}20%{opacity:.9}100%{transform:translateY(-62px);opacity:0}}
+    .bola,.fu,.media,.corcho,.burb,.burb2{animation-play-state:paused}
+    #face[data-e=navidad] ~ :is(#arbol,#chimenea) :is(.bola,.fu,.media),#face[data-e=anonuevo] ~ :is(#botella,#copa) :is(.corcho,.burb,.burb2){animation-play-state:running}
 
     #gorroBruja{left:52%;top:-28vmin;width:32vmin;translate:-50% -16vmin;transform-origin:50% 100%;rotate:-8deg}
     [data-e=halloween] #gorroBruja{opacity:1;translate:-50% 0;animation:meceBruja 3.4s ease-in-out infinite}
@@ -153,14 +228,14 @@
     /* Capas de ambiente (se desvanecen despacio al entrar y salir) */
     .fcapa{position:fixed;pointer-events:none;z-index:4;opacity:0;transition:opacity 1.4s}
     #confeti,#nieve{inset:0;overflow:hidden}
-    #face[data-e=cumpleanos] ~ #confeti,#face[data-e=navidad] ~ #nieve,#face[data-e=navidad] ~ #luces,
+    #face[data-e=cumpleanos] ~ #confeti,#face[data-e=anonuevo] ~ #confeti,#face[data-e=navidad] ~ #nieve,#face[data-e=navidad] ~ #luces,
     #face[data-e=halloween] ~ #luna,#face[data-e=halloween] ~ #murcis,
     #face[data-e=halloween] ~ #calabaza,#face[data-e=halloween] ~ #fantasma{opacity:1}
 
     /* Confeti */
     #confeti i{position:absolute;top:0;width:1.3vmin;height:2.6vmin;border-radius:.3vmin;
       animation:confeti 10s linear infinite;animation-play-state:paused}
-    #face[data-e=cumpleanos] ~ #confeti i{animation-play-state:running}
+    #face[data-e=cumpleanos] ~ #confeti i,#face[data-e=anonuevo] ~ #confeti i{animation-play-state:running}
     @keyframes confeti{from{transform:translate(0,-6vmin) rotate(0)}to{transform:translate(var(--dx),106vh) rotate(var(--giro))}}
 
     /* Nieve */
@@ -213,7 +288,8 @@
   pieza('gorroFiesta', GORRO_FIESTA);
   pieza('torta', TORTA);
   pieza('gorroNoel', GORRO_NOEL);
-  pieza('bufanda', BUFANDA);
+  pieza('collar', COLLAR);
+  pieza('gorroAnio', SOMBRERO_ANIO);
   pieza('gorroBruja', GORRO_BRUJA);
 
   // ---------- Capas de ambiente (a pantalla completa) ----------
@@ -269,8 +345,16 @@
   capa('calabaza', CALABAZA);
   capa('fantasma', FANTASMA);
 
+  // Navidad y Año Nuevo
+  capa('arbol', ARBOL);
+  capa('chimenea', CHIMENEA);
+  capa('cartelNoel', CARTEL_NOEL);
+  capa('botella', BOTELLA);
+  capa('copa', COPA);
+  capa('cartelAnio', CARTEL_ANIO);
+
   // ---------- Botones nuevos en la barra ----------
-  [['🎂', 'cumpleanos', 'cumpleaños'], ['🎄', 'navidad', 'navidad'], ['🎃', 'halloween', 'halloween']].forEach(([ico, e, nombre]) => {
+  [['🎂', 'cumpleanos', 'cumpleaños'], ['🎄', 'navidad', 'navidad'], ['🎃', 'halloween', 'halloween'], ['🥂', 'anonuevo', 'año nuevo']].forEach(([ico, e, nombre]) => {
     const b = document.createElement('button');
     b.textContent = ico + ' ' + nombre;
     b.onclick = ev => { ev.stopPropagation(); choose(e); showBar(); };
