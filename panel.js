@@ -19,7 +19,7 @@
     { id: 'climas',    titulo: '🌦️ Climas',
       palabras: ['acalorado', 'nublado', 'lluvioso', 'estrellada'] },
     { id: 'fiestas',   titulo: '🎉 Festividades',
-      palabras: ['cumpleaños', 'navidad', 'halloween', 'festividad'] },
+      palabras: ['cumpleaños', 'navidad', 'año nuevo', 'halloween', 'festividad'] },
     { id: 'estudio',   titulo: '📚 Estudio',
       palabras: ['examen', 'cultura'] },
     { id: 'juegos',    titulo: '🎮 Juegos',
