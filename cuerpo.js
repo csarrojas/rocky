@@ -3,7 +3,7 @@
 // y coloca los ojos de siempre (con todas sus emociones, miradas y pupilas) dentro de la capucha.
 // Si quitas la línea <script> de cuerpo.js en index.html, Rocky vuelve a ser solo ojos.
 //
-// Cómo se activa:
+// Por defecto se muestra al abrir la app. Para ocultarlo:
 //   - Panel, sección Estilo: botón "cuerpo: no / sí"
 //   - Por voz (cuando está atento): "muestra tu cuerpo" / "quiero ver tu cuerpo"  ->  lo muestra
 //                                   "oculta tu cuerpo" / "solo los ojos"           ->  lo oculta
@@ -62,9 +62,12 @@
     activo = !!si;
     document.body.classList.toggle('cuerpo-on', activo);
     if (boton) boton.textContent = 'cuerpo: ' + (activo ? 'sí' : 'no');
-    if (guardar) { try { activo ? localStorage.setItem(CLAVE, '1') : localStorage.removeItem(CLAVE); } catch (_) {} }
+    if (guardar) { try { localStorage.setItem(CLAVE, activo ? '1' : '0'); } catch (_) {} }
   };
-  try { if (localStorage.getItem(CLAVE) === '1') mostrar(true, false); } catch (_) {}
+  // Por defecto se muestra el cuerpo; solo se oculta si lo pediste tú ("solo los ojos" o el botón del panel)
+  let oculto = false;
+  try { oculto = localStorage.getItem(CLAVE) === '0'; } catch (_) {}
+  if (!oculto) mostrar(true, false);
 
   // ---------- Botón en el panel (sección Estilo) ----------
   if (window.panel && window.panel.agregar) {
