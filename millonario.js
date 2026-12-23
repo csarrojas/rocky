@@ -610,7 +610,7 @@
 
   // Botón en el panel ⚙ (sección "Juegos")
   const btn = document.createElement('button');
-  btn.textContent = '💰 millonario';
+  btn.textContent = '💰 Millonario';
   btn.dataset.cat = 'Juegos';
   btn.onclick = ev => { ev.stopPropagation(); if (!activo) empezar(); };
   bar.appendChild(btn);
