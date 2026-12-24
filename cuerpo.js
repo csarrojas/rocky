@@ -23,14 +23,21 @@
 
   // ===== MEDIDAS tomadas de la imagen (si cambias el dibujo, ajusta solo estas) =====
   // Todo en proporción a la altura del cuerpo (BH) y de su ancho (405 x 1049 px en el PNG).
-  const ALTO_PANTALLA = 92;      // el cuerpo ocupa este % del alto de la pantalla
-  const K = 0.25;                // cuánto se encoge la cara (ojos + movimientos) para caber en la capucha
-  const OJO_W = 0.049;           // ancho de cada ojo        (× altura del cuerpo)
-  const OJO_H = 0.0686;          // alto de cada ojo
-  const OJO_GAP = 0.0667;        // separación entre los ojos
+  const ALTO_PANTALLA = 86;      // el cuerpo ocupa este % del alto de la pantalla
+  const OJO_H = 0.0686;          // alto de cada ojo en reposo (× altura del cuerpo); el ancho y el tamaño de cada emoción lo manda emociones.js
+  const OJO_SEP = 2.36;          // distancia entre los centros de los ojos, en anchos de ojo (como en el dibujo)
   const CARA_DX = -0.0189;       // los ojos quedan un poco a la izquierda del centro del cuerpo
   const CARA_DY = -0.255;        // y arriba, dentro de la capucha
   const CARA_ALTO = 0.755;       // altura de los ojos medida desde los pies (× altura del cuerpo)
+
+  // ===== GORROS y piezas de fiestas.js sobre la capucha (× altura del cuerpo) =====
+  const CAPUCHA_ARRIBA = 0.199;  // distancia desde el borde de arriba de los ojos hasta lo más alto de la capucha
+  const GORROS = {               // w: ancho, h: alto/ancho del dibujo, l: posición a lo ancho (% de la cara), s: cuánto se hunde en la capucha
+    gorroFiesta: { w: 0.10,  h: 1.24,  l: 63, s: 0.050 },
+    gorroNoel:   { w: 0.20,  h: 0.786, l: 47, s: 0.085 },
+    gorroAnio:   { w: 0.105, h: 1.3,   l: 63, s: 0.062 },
+    gorroBruja:  { w: 0.17,  h: 0.923, l: 61, s: 0.085 },
+  };
 
   // ===== CAMISETA sobre la sudadera (medidas en píxeles del PNG de 405 x 1049) =====
   // Zonas donde se pinta la tela. Los bordes de afuera los recorta la silueta; aquí solo importan los cortes de adentro.
@@ -90,14 +97,26 @@
     #cuerpoSuelo{position:absolute;inset:0;width:100%;height:100%;overflow:visible;transform-origin:50% 98.5%}
     body.cuerpo-on:not(.examen-on) #cuerpo{opacity:1}
 
-    /* La cara (ojos) se encoge y se coloca dentro de la capucha; --hx, --hy y --hr la mueven con la cabeza */
+    /* La cara (ojos) se encoge y se coloca dentro de la capucha; --hx, --hy y --hr la mueven con la cabeza.
+       No se tocan --w ni --h: cada emoción conserva su tamaño de ojos. --ks = cuánto se reduce todo (lo calcula el script) */
+    :root{--ks:.43}
     body.cuerpo-on:not(.examen-on) #face{position:relative;z-index:1;
-      scale:${K};
+      scale:var(--ks);
       translate:calc(var(--bh) * ${CARA_DX} + var(--hx,0px)) calc(var(--bh) * ${CARA_DY} + var(--hy,0px));
       rotate:var(--hr,0deg);
-      --w:calc(var(--bh) * ${OJO_W / K});--h:calc(var(--bh) * ${OJO_H / K});transition:scale .5s ease}
+      --gapO:${((OJO_SEP - 1) * 24).toFixed(2)}vmin;transition:scale .5s ease}
     body.cuerpo-on.cuerpo-entra:not(.examen-on) #face{transition:scale .5s ease,translate .5s ease,rotate .5s ease}
-    body.cuerpo-on:not(.examen-on) #eyes{gap:calc(var(--bh) * ${OJO_GAP / K})}
+    /* Los ojos se separan como en el dibujo, y lo que se dibuja alrededor de ellos (rubor, lágrimas, lentes) se separa igual */
+    body.cuerpo-on:not(.examen-on) :is(#eyes,#rubor,#lagrimas){gap:var(--gapO)}
+    body.cuerpo-on:not(.examen-on) #lentes{gap:calc(var(--gapO) - 8vmin)}
+    body.cuerpo-on:not(.examen-on) #lentes::before{width:calc(var(--gapO) - 6vmin)}
+    /* Piezas que estaban fijas a la pantalla: ahora siguen a la cabeza */
+    body.cuerpo-on:not(.examen-on) #puntos{top:calc(50% - var(--bh) * .36);left:calc(50% + var(--bh) * .14)}
+    body.cuerpo-on:not(.examen-on) #gota{top:calc(50% - var(--bh) * .32);left:calc(50% - var(--bh) * .13)}
+    /* Gorros, torta y collar de fiestas.js: sobre la capucha y a la altura del pecho y del cuello */
+    ${Object.entries(GORROS).map(([id, g]) => 'body.cuerpo-on:not(.examen-on) #' + id + '{left:' + g.l + '%;width:calc(var(--bh) * ' + g.w + ' / var(--ks));top:calc(var(--bh) * ' + (-(CAPUCHA_ARRIBA + g.w * g.h - g.s)).toFixed(4) + ' / var(--ks))}').join('\n    ')}
+    body.cuerpo-on:not(.examen-on) #torta{left:61%;width:calc(var(--bh) * .2 / var(--ks));top:calc(var(--bh) * .285 / var(--ks))}
+    body.cuerpo-on:not(.examen-on) #collar{left:59%;width:calc(var(--bh) * .27 / var(--ks));top:calc(var(--bh) * .18 / var(--ks))}
 
     /* La camiseta flotante de camisetas.js no se usa con el cuerpo (se pinta sobre la sudadera); el botón 👕 sí queda */
     body.cuerpo-on #camiseta{display:none}
@@ -129,12 +148,24 @@
   try { oculto = localStorage.getItem(CLAVE) === '0'; } catch (_) {}
   if (!oculto) mostrar(true, false);
 
+  // ---------- Tamaño de la cara: los ojos en reposo (32vmin de alto) se reducen hasta medir lo mismo que en el dibujo ----------
+  let ksAnt = 0;
+  function medirCara() {
+    const BH = cuerpo.offsetHeight, vmin = Math.min(innerWidth, innerHeight) / 100;
+    if (!BH) return;
+    const ks = OJO_H * BH / (32 * vmin);
+    if (Math.abs(ks - ksAnt) > 0.0005) { ksAnt = ks; document.documentElement.style.setProperty('--ks', ks.toFixed(4)); }
+  }
+  addEventListener('resize', medirCara); addEventListener('orientationchange', () => setTimeout(medirCara, 250));
+  medirCara();
+
   // ---------- Movimiento del cuerpo (la cabeza arrastra a los ojos) ----------
   const reducir = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const cur = Object.assign({}, BASE);
   let quieto = true;
   function cuadro(ms) {
     requestAnimationFrame(cuadro);
+    if (activo) medirCara();
     const vivo = activo && !document.body.classList.contains('examen-on') && !reducir;
     if (!vivo) {
       if (!quieto) {                                           // dejar todo en su sitio una sola vez
