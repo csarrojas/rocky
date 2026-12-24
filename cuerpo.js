@@ -9,6 +9,11 @@
 //                                   "oculta tu cuerpo" / "solo los ojos"           ->  lo oculta
 //   - Se recuerda la elección en este celular.
 //
+// Tamaños: grande (como siempre), mediano (la cabeza llega justo debajo de la fecha) y pequeño (justo debajo del temporizador).
+//   - Panel, sección Estilo: botón "tamaño: grande / mediano / pequeño"
+//   - Por voz: "hazte pequeño", "ponte mediano", "hazte grande", "más pequeño", "más grande"
+//   Los pies siempre quedan en el mismo suelo; solo cambia hasta dónde sube la cabeza.
+//
 // Movimiento: el cuerpo respira y se balancea apenas; además acompaña la emoción
 // (salta de alegría, tiembla de enojo o de susto, se encoge de tristeza, inclina la cabeza con intriga...).
 // La cabeza y los ojos se mueven siempre juntos. Si el celular tiene activado "reducir movimiento", el cuerpo se queda quieto.
@@ -18,12 +23,23 @@
 //
 // ARCHIVOS: pon rocky-cuerpo.png, rocky-camisa.png y rocky-camisa-sombra.png en la misma carpeta que index.html.
 (() => {
-  const CLAVE = 'rocky_cuerpo';
+  const CLAVE = 'rocky_cuerpo', CLAVE_TAM = 'rocky_cuerpo_tam';
   const IMAGEN = 'rocky-cuerpo.png?v=1';
 
   // ===== MEDIDAS tomadas de la imagen (si cambias el dibujo, ajusta solo estas) =====
   // Todo en proporción a la altura del cuerpo (BH) y de su ancho (405 x 1049 px en el PNG).
   const ALTO_PANTALLA = 86;      // el cuerpo ocupa este % del alto de la pantalla
+  // ===== TAMAÑOS: hasta dónde sube la cabeza =====
+  // El script busca en pantalla el texto de la fecha y del temporizador y deja la cabeza justo debajo.
+  // Si tu fecha o temporizador tienen otro nombre, agrégalo aquí (selectores CSS separados por comas).
+  const SEL_FECHA = '#fecha,.fecha,[id*="fecha" i],[class*="fecha" i]';
+  const SEL_RELOJ = '#reloj';        // si no hay nada con nombre de fecha, se usa el bloque del reloj completo
+  const SEL_TEMPORIZADOR = '#temporizador,.temporizador,[id*="temporiz" i],[class*="temporiz" i],#timer,.timer,[id*="cronometro" i]';
+  const RESPALDO_FECHA = 0.14;       // si no encuentra la fecha: la cabeza llega a este % del alto de la pantalla
+  const RESPALDO_TEMP_EXTRA = 0.09;  // si no encuentra el temporizador (por ejemplo cuando no está activo): este % más abajo que la fecha
+  const MARGEN = 6;                  // píxeles de aire entre la cabeza y lo de arriba
+  const PIE = 0.07;                  // los pies quedan a este % del borde de abajo
+  const TAMANOS = ['grande', 'mediano', 'pequeno'];
   const OJO_H = 0.0686;          // alto de cada ojo en reposo (× altura del cuerpo); el ancho y el tamaño de cada emoción lo manda emociones.js
   const OJO_SEP = 1.9;           // distancia entre los centros de los ojos, en anchos de ojo (el dibujo original usa 2.36; menos = más juntos)
   const MIRADA = 0.55;           // cuánto se desplazan los ojos al mirar a un lado (1 = igual que antes; menos = se quedan dentro del rostro)
@@ -83,10 +99,11 @@
 
   const estilo = document.createElement('style');
   estilo.textContent = `
-    :root{--bh:min(${ALTO_PANTALLA}vh,${ALTO_PANTALLA * 2.5}vw)}
-    @supports (height:1dvh){:root{--bh:min(${ALTO_PANTALLA}dvh,${ALTO_PANTALLA * 2.5}vw)}}
-    #cuerpo{position:fixed;left:50%;top:50%;height:var(--bh);aspect-ratio:405/1049;z-index:0;pointer-events:none;
-      translate:-50% -50%;opacity:0;transition:opacity .5s ease}
+    :root{--bh:min(${ALTO_PANTALLA}vh,${ALTO_PANTALLA * 2.5}vw);--pie:${PIE * 100}vh;--cy:calc(50vh - var(--pie) - var(--bh) / 2)}
+    @supports (height:1dvh){:root{--bh:min(${ALTO_PANTALLA}dvh,${ALTO_PANTALLA * 2.5}vw);--pie:${PIE * 100}dvh;--cy:calc(50dvh - var(--pie) - var(--bh) / 2)}}
+    /* El cuerpo se apoya en el suelo (--pie); --cy es cuánto más abajo del centro de la pantalla queda el centro del cuerpo */
+    #cuerpo{position:fixed;left:50%;bottom:var(--pie);height:var(--bh);aspect-ratio:405/1049;z-index:0;pointer-events:none;
+      translate:-50% 0;opacity:0;transition:opacity .5s ease}
     #cuerpoPiel{position:absolute;inset:0;transform-origin:50% 100%;filter:drop-shadow(0 6px 14px rgba(0,0,0,.55))}
     #cuerpoPiel>img{position:absolute;inset:0;width:100%;height:100%;display:block}
     /* Camiseta: se pinta con la silueta de la sudadera como molde */
@@ -103,7 +120,7 @@
     :root{--ks:.43}
     body.cuerpo-on:not(.examen-on) #face{position:relative;z-index:1;
       scale:var(--ks);
-      translate:calc(var(--bh) * ${CARA_DX} + var(--hx,0px)) calc(var(--bh) * ${CARA_DY} + var(--hy,0px));
+      translate:calc(var(--bh) * ${CARA_DX} + var(--hx,0px)) calc(var(--bh) * ${CARA_DY} + var(--cy) + var(--hy,0px));
       rotate:var(--hr,0deg);
       --gapO:${((OJO_SEP - 1) * 24).toFixed(2)}vmin;transition:scale .5s ease}
     body.cuerpo-on.cuerpo-entra:not(.examen-on) #face{transition:scale .5s ease,translate .5s ease,rotate .5s ease}
@@ -114,8 +131,8 @@
     body.cuerpo-on:not(.examen-on) #lentes{gap:calc(var(--gapO) - 8vmin)}
     body.cuerpo-on:not(.examen-on) #lentes::before{width:calc(var(--gapO) - 6vmin)}
     /* Piezas que estaban fijas a la pantalla: ahora siguen a la cabeza */
-    body.cuerpo-on:not(.examen-on) #puntos{top:calc(50% - var(--bh) * .36);left:calc(50% + var(--bh) * .14)}
-    body.cuerpo-on:not(.examen-on) #gota{top:calc(50% - var(--bh) * .32);left:calc(50% - var(--bh) * .13)}
+    body.cuerpo-on:not(.examen-on) #puntos{top:calc(50% + var(--cy) - var(--bh) * .36);left:calc(50% + var(--bh) * .14)}
+    body.cuerpo-on:not(.examen-on) #gota{top:calc(50% + var(--cy) - var(--bh) * .32);left:calc(50% - var(--bh) * .13)}
     /* Gorros, torta y collar de fiestas.js: sobre la capucha y a la altura del pecho y del cuello */
     ${Object.entries(GORROS).map(([id, g]) => 'body.cuerpo-on:not(.examen-on) #' + id + '{left:' + g.l + '%;width:calc(var(--bh) * ' + g.w + ' / var(--ks));top:calc(var(--bh) * ' + (-(CAPUCHA_ARRIBA + g.w * g.h - g.s)).toFixed(4) + ' / var(--ks))}').join('\n    ')}
     body.cuerpo-on:not(.examen-on) #torta{left:61%;width:calc(var(--bh) * .2 / var(--ks));top:calc(var(--bh) * .285 / var(--ks))}
@@ -151,6 +168,42 @@
   try { oculto = localStorage.getItem(CLAVE) === '0'; } catch (_) {}
   if (!oculto) mostrar(true, false);
 
+  // ---------- Tamaños del cuerpo ----------
+  let tam = 'grande';
+  try { const g = localStorage.getItem(CLAVE_TAM); if (TAMANOS.includes(g)) tam = g; } catch (_) {}
+  const visible = e => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width > 0 && r.height > 0 && c.visibility !== 'hidden' && c.display !== 'none' && +c.opacity > 0.05; };
+  const fondoDe = sel => {                                   // borde de abajo del texto más bajo que cumpla el selector
+    let m = null;
+    try { document.querySelectorAll(sel).forEach(e => { if (e.closest('#cuerpo,#face') || !visible(e)) return; const b = e.getBoundingClientRect().bottom; m = m === null ? b : Math.max(m, b); }); } catch (_) {}
+    return m;
+  };
+  let yFecha = null, yTemp = null;
+  function medirReloj() { yFecha = fondoDe(SEL_FECHA); if (yFecha === null) yFecha = fondoDe(SEL_RELOJ); yTemp = fondoDe(SEL_TEMPORIZADOR); }
+  setInterval(() => { if (activo && tam !== 'grande') medirReloj(); }, 700);
+  addEventListener('resize', () => { medirReloj(); });
+  const objetivoBH = () => {
+    const H = innerHeight, W = innerWidth, grande = Math.min(ALTO_PANTALLA / 100 * H, ALTO_PANTALLA * 2.5 / 100 * W);
+    if (tam === 'grande') return grande;
+    const fecha = yFecha !== null ? yFecha : RESPALDO_FECHA * H;
+    const temp = yTemp !== null ? yTemp : fecha + RESPALDO_TEMP_EXTRA * H;
+    const arriba = tam === 'mediano' ? fecha : Math.max(temp, fecha);
+    const bh = (H - PIE * H - (arriba + MARGEN)) / 0.9905;   // la coronilla está a ~1 % de la altura del PNG
+    return Math.max(0.25 * H, Math.min(grande, bh));
+  };
+  let bhAct = null, bhPub = -1;
+  function ajustarTamano(suave) {                              // acerca la altura del cuerpo a la del tamaño elegido
+    const obj = objetivoBH();
+    bhAct = (bhAct === null || !suave) ? obj : bhAct + (obj - bhAct) * 0.14;
+    if (Math.abs(bhAct - bhPub) > 0.15) { document.documentElement.style.setProperty('--bh', bhAct.toFixed(1) + 'px'); bhPub = bhAct; }
+  }
+  const poner = id => {
+    if (!TAMANOS.includes(id)) return;
+    tam = id; medirReloj();
+    try { localStorage.setItem(CLAVE_TAM, id); } catch (_) {}
+    if (botonTam) botonTam.textContent = 'tamaño: ' + (id === 'pequeno' ? 'pequeño' : id);
+  };
+  let botonTam = null;
+
   // ---------- Tamaño de la cara: los ojos en reposo (32vmin de alto) se reducen hasta medir lo mismo que en el dibujo ----------
   let ksAnt = 0;
   function medirCara() {
@@ -160,7 +213,7 @@
     if (Math.abs(ks - ksAnt) > 0.0005) { ksAnt = ks; document.documentElement.style.setProperty('--ks', ks.toFixed(4)); }
   }
   addEventListener('resize', medirCara); addEventListener('orientationchange', () => setTimeout(medirCara, 250));
-  medirCara();
+  medirReloj(); ajustarTamano(false); medirCara();
 
   // ---------- Movimiento del cuerpo (la cabeza arrastra a los ojos) ----------
   const reducir = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -168,7 +221,7 @@
   let quieto = true;
   function cuadro(ms) {
     requestAnimationFrame(cuadro);
-    if (activo) medirCara();
+    if (activo) { ajustarTamano(!reducir); medirCara(); }
     const vivo = activo && !document.body.classList.contains('examen-on') && !reducir;
     if (!vivo) {
       if (!quieto) {                                           // dejar todo en su sitio una sola vez
@@ -258,12 +311,21 @@
   // ---------- Botón en el panel (sección Estilo) ----------
   if (window.panel && window.panel.agregar) {
     boton = window.panel.agregar('Estilo', 'cuerpo: ' + (activo ? 'sí' : 'no'), () => mostrar(!activo));
+    botonTam = window.panel.agregar('Estilo', 'tamaño: ' + (tam === 'pequeno' ? 'pequeño' : tam), () => {
+      if (!activo) mostrar(true);
+      poner(TAMANOS[(TAMANOS.indexOf(tam) + 1) % TAMANOS.length]);
+    });
   }
 
   // ---------- Por voz ----------
   const decir = frase => { try { if (emo === 'dormir' && !busy) despertar().then(() => hablar(frase)); else hablar(frase); } catch (_) {} };
   const interpretar = t => {
     if (t.split(' ').length > 9) return null;
+    if (/\bmas (pequeno|chico|chiquito|pequenito)\b|\b(encogete|achicate)\b/.test(t)) return 'tam:menos';
+    if (/\bmas grande\b|\b(agrandate|crece)\b/.test(t)) return 'tam:mas';
+    if (/\b(hazte|ponte|pon|vuelve|tamano|modo)\b.*\b(pequeno|pequenito|chico|chiquito|diminuto)\b/.test(t)) return 'tam:pequeno';
+    if (/\b(hazte|ponte|pon|vuelve|tamano|modo)\b.*\b(mediano|medio|normal)\b/.test(t)) return 'tam:mediano';
+    if (/\b(hazte|ponte|pon|vuelve|tamano|modo)\b.*\b(grande|grandote)\b/.test(t)) return 'tam:grande';
     if (/\b(oculta|esconde|quita|quitate|sacate|guarda)\b.*\b(cuerpo)\b|\bsolo (los )?(ojos|ojitos|cara)\b|\bsin cuerpo\b/.test(t)) return 'ocultar';
     if (/\b(muestra|muestrame|ensena|ensename|pon|ponte|quiero ver|saca|sal con)\b.*\b(cuerpo)\b|\bcuerpo entero\b/.test(t)) return 'mostrar';
     return null;
@@ -274,9 +336,14 @@
     try { if (atento && !(hablando || Date.now() < sonandoHasta)) r = interpretar(norm(texto)); } catch (_) {}
     if (!r) { oyoSinCuerpo(texto); return; }
     try { atender(); } catch (_) {}
-    if (r === 'mostrar') { mostrar(true); decir('¡Listo! Aquí estoy, de cuerpo entero.'); }
+    if (r.startsWith('tam:')) {
+      let id = r.slice(4); const i = TAMANOS.indexOf(tam);
+      if (id === 'mas') id = TAMANOS[Math.max(0, i - 1)]; else if (id === 'menos') id = TAMANOS[Math.min(TAMANOS.length - 1, i + 1)];
+      if (!activo) mostrar(true);
+      poner(id); decir(id === 'pequeno' ? 'Listo, ahora soy pequeño.' : id === 'mediano' ? 'Listo, ahora soy mediano.' : 'Listo, vuelvo a mi tamaño grande.');
+    } else if (r === 'mostrar') { mostrar(true); decir('¡Listo! Aquí estoy, de cuerpo entero.'); }
     else { mostrar(false); decir('Listo, vuelvo a ser solo ojos.'); }
   };
 
-  window.cuerpo = { mostrar, alternar: () => mostrar(!activo), activo: () => activo };
+  window.cuerpo = { mostrar, alternar: () => mostrar(!activo), activo: () => activo, tamano: poner, tamanos: TAMANOS };
 })();
