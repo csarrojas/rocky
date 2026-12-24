@@ -54,6 +54,20 @@ const TRIVIA = [
   ["¿Qué serpiente atacaba la barca de Ra?", ["Apofis", "Medusa", "Set"], 0],
   ["¿Quién es la diosa gata?", ["Isis", "Bastet", "Artemisa"], 1]
 ];
+const MAS = {
+  zeus: "De bebé, su madre Rea lo escondió para salvarlo de su padre Cronos. Ya adulto, liberó a sus hermanos y ganó la guerra contra los titanes. Después se repartieron el mundo: el cielo fue para él. Desde el monte Olimpo cuida las promesas y la hospitalidad. Su árbol es el roble.",
+  atenea: "Según el mito, nació de la cabeza de Zeus, ya adulta y con armadura. Compitió con Poseidón por una ciudad: ella regaló un olivo y la gente la eligió. Ayudó a héroes como Perseo y Odiseo, y enseñó el arte de tejer.",
+  poseidon: "Es hermano de Zeus y de Hades, y en el reparto del mundo le tocó el mar. Vive en un palacio bajo las aguas y recorre las olas en un carro tirado por caballos marinos. Cuando se enoja desata tormentas; cuando está contento, el mar queda en calma.",
+  apolo: "Nació en la isla de Delos. En su santuario de Delfos, una sacerdotisa llamada la Pitia daba respuestas misteriosas a quienes preguntaban por el futuro. También se le relaciona con la medicina. Su árbol es el laurel, con el que se coronaba a los ganadores.",
+  artemisa: "Recorre los bosques con su arco de plata, acompañada de ciervos, perros de caza y un grupo de ninfas. Valora mucho su libertad. En la ciudad de Éfeso le levantaron un templo tan grande que fue una de las siete maravillas del mundo antiguo.",
+  heracles: "Hijo de Zeus y de Alcmena, ya de bebé atrapó dos serpientes en su cuna. Entre sus doce trabajos venció al león de Nemea, cuya piel usó como capa, y a la Hidra de muchas cabezas, y limpió unos enormes establos desviando dos ríos.",
+  ra: "Los egipcios creían que de él dependía la vida. Lleva sobre la cabeza un disco solar rodeado por una cobra. Por la mañana podía aparecer como un escarabajo, Jepri, y al atardecer como un anciano, Atum. Con el tiempo se unió al dios Amón como Amón-Ra.",
+  osiris: "Se le representa como una momia con una corona blanca adornada con plumas, y sostiene un cayado y un látigo, símbolos del rey. En el juicio de los muertos se pesaba el corazón contra la pluma de la verdad, y él presidía la sala. También se le asocia con las cosechas.",
+  isis: "Su ingenio y su magia eran famosos: según un mito, logró conocer el nombre secreto de Ra, que le daba gran poder. Se la representa a veces con alas extendidas para proteger. Su culto viajó más allá de Egipto y llegó hasta Roma.",
+  horus: "Sus ojos se asociaban con el Sol y la Luna. De niño vivió escondido en los pantanos del Nilo mientras su madre lo cuidaba. Ya grande, luchó por el trono. Lleva la doble corona, que representa la unión del Alto y el Bajo Egipto.",
+  anubis: "Según los egipcios, enseñó a preparar las momias, y los sacerdotes usaban máscaras con su forma. Acompañaba a los difuntos hasta la sala del juicio y cuidaba la balanza donde se pesaba el corazón. Su color negro recordaba la tierra fértil del Nilo.",
+  bastet: "En tiempos antiguos tenía cabeza de leona y era una fiera protectora; luego se volvió la amable diosa gata. Le gustaban la música y la danza, y a veces lleva un sistro, una especie de sonajero. Su ciudad, Bubastis, celebraba una fiesta muy alegre."
+};
 let panel = null, turno = 0;
 const $ = s => panel.querySelector(s);
 
@@ -92,12 +106,26 @@ function cultura(k) {
   callar();
   const m = M[k];
   pantalla(m.titulo, ["Dioses y héroes, y abajo los relatos."], [
-    ...m.dioses.map(([n, d]) => [n, () => { pantalla(n, [d], [["⬅ Volver", () => cultura(k)]]); narrar([d]); }]),
+    ...m.dioses.map(([n, d]) => [n, () => personaje(k, n, d)]),
     ...m.relatos.map(([n, p]) => ["📖 " + n, () => {
       pantalla(n, p, [["🔊 Escuchar otra vez", () => narrar(p)], ["⏹ Detener", callar], ["⬅ Volver", () => cultura(k)]]);
       narrar(p);
     }]),
     ["⬅ Inicio", inicio]]);
+}
+
+// Ficha de un personaje, con su imagen (mito-nombre.jpg) si existe
+function personaje(k, n, d) {
+  const clave = n.split(" ").pop().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const textos = [d, MAS[clave]];
+  pantalla(n, textos, [["🔊 Escuchar otra vez", () => narrar(textos)], ["⏹ Detener", callar], ["⬅ Volver", () => cultura(k)]]);
+  const img = new Image();
+  img.alt = n;
+  img.style.cssText = "display:block;width:100%;max-width:320px;margin:0 auto;border-radius:18px;border:2px solid #c9a227";
+  img.onerror = () => img.remove();
+  img.src = "mito/" + clave + ".jpg";
+  $("#mi-cuerpo h3").after(img);
+  narrar(textos);
 }
 
 function trivia(lista, i, aciertos) {
