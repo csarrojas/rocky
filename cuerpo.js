@@ -25,7 +25,8 @@
   // Todo en proporción a la altura del cuerpo (BH) y de su ancho (405 x 1049 px en el PNG).
   const ALTO_PANTALLA = 86;      // el cuerpo ocupa este % del alto de la pantalla
   const OJO_H = 0.0686;          // alto de cada ojo en reposo (× altura del cuerpo); el ancho y el tamaño de cada emoción lo manda emociones.js
-  const OJO_SEP = 2.36;          // distancia entre los centros de los ojos, en anchos de ojo (como en el dibujo)
+  const OJO_SEP = 1.9;           // distancia entre los centros de los ojos, en anchos de ojo (el dibujo original usa 2.36; menos = más juntos)
+  const MIRADA = 0.55;           // cuánto se desplazan los ojos al mirar a un lado (1 = igual que antes; menos = se quedan dentro del rostro)
   const CARA_DX = -0.0189;       // los ojos quedan un poco a la izquierda del centro del cuerpo
   const CARA_DY = -0.255;        // y arriba, dentro de la capucha
   const CARA_ALTO = 0.755;       // altura de los ojos medida desde los pies (× altura del cuerpo)
@@ -108,6 +109,8 @@
     body.cuerpo-on.cuerpo-entra:not(.examen-on) #face{transition:scale .5s ease,translate .5s ease,rotate .5s ease}
     /* Los ojos se separan como en el dibujo, y lo que se dibuja alrededor de ellos (rubor, lágrimas, lentes) se separa igual */
     body.cuerpo-on:not(.examen-on) :is(#eyes,#rubor,#lagrimas){gap:var(--gapO)}
+    /* Al mirar a un lado los ojos se mueven menos, para no salirse del rostro (las emociones con animación propia no se afectan) */
+    body.cuerpo-on:not(.examen-on) #eyes{transform:translate(calc(var(--lx,0px) * ${MIRADA}),calc(var(--ly,0px) * ${MIRADA}))}
     body.cuerpo-on:not(.examen-on) #lentes{gap:calc(var(--gapO) - 8vmin)}
     body.cuerpo-on:not(.examen-on) #lentes::before{width:calc(var(--gapO) - 6vmin)}
     /* Piezas que estaban fijas a la pantalla: ahora siguen a la cabeza */
@@ -169,7 +172,7 @@
     const vivo = activo && !document.body.classList.contains('examen-on') && !reducir;
     if (!vivo) {
       if (!quieto) {                                           // dejar todo en su sitio una sola vez
-        img.style.transform = ''; sombra.style.scale = '';
+        img.style.transform = ''; sombra.style.scale = ''; sombra.style.opacity = '';
         ['--hx', '--hy', '--hr'].forEach(v => caraEl.style.removeProperty(v));
         quieto = true;
       }
@@ -181,15 +184,23 @@
     for (const k in BASE) cur[k] += (meta[k] - cur[k]) * 0.06;  // cambia de una emoción a otra con suavidad
 
     const resp = cur.resp * Math.sin(2 * Math.PI * cur.fr * t);
-    const sy = 1 - cur.slump + resp, sx = 1 - resp * 0.35;
+    let sy = 1 - cur.slump + resp, salto = 0;
+    if (cur.hop > 0.0005) {                                    // saltito en 3 tiempos: se agacha, vuela y al caer se aplasta
+      const g = Math.min(cur.hop / 0.012, 1.5), f = (t * cur.hopHz) % 1;
+      if (f < 0.14) sy -= 0.022 * g * Math.sin(Math.PI * f / 0.14);
+      else if (f < 0.60) { const u = (f - 0.14) / 0.46; salto = 4 * u * (1 - u) * cur.hop * BH; sy += 0.01 * g * Math.sin(Math.PI * u); }
+      else if (f < 0.76) sy -= 0.026 * g * Math.sin(Math.PI * (f - 0.60) / 0.16);
+    }
+    const sx = 1 - (sy - 1) * 0.5;                            // al agacharse se ensancha, al estirarse se afina
     const rot = cur.tilt + cur.sway * (Math.sin(2 * Math.PI * 0.13 * t) + 0.4 * Math.sin(2 * Math.PI * 0.31 * t + 1));
-    const salto = cur.hop * BH * Math.pow(Math.abs(Math.sin(Math.PI * cur.hopHz * t)), 0.85);
     const tx = cur.tremor * BH * (Math.sin(2 * Math.PI * 17 * t) + 0.6 * Math.sin(2 * Math.PI * 29 * t + 1));
     const ty = -salto;
 
     // Cuerpo: gira y se estira desde los pies
     img.style.transform = 'translate(' + tx.toFixed(2) + 'px,' + ty.toFixed(2) + 'px) rotate(' + rot.toFixed(3) + 'deg) scale(' + sx.toFixed(4) + ',' + sy.toFixed(4) + ')';
-    sombra.style.scale = (1 - (salto / BH) * 7).toFixed(3);
+    const alto = salto / BH;                                   // mientras más alto, más chica y clara la sombra
+    sombra.style.scale = Math.max(0.55, 1 - alto * 22).toFixed(3);
+    sombra.style.opacity = Math.max(0.35, 1 - alto * 40).toFixed(3);
 
     // Cabeza: calculo dónde queda el punto de los ojos con esa misma transformación y muevo la cara ahí
     const px = CARA_DX * BH, py = -CARA_ALTO * BH, a = rot * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
