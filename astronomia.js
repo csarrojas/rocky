@@ -47,38 +47,86 @@ function alturaSol(ms) {
   return posicion(Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)) / rad / 15, Math.asin(Math.sin(e) * Math.sin(L)) / rad, ms).alt;
 }
 
+// ---------- Vista: mirando el cielo junto a Rocky ----------
+let mira = 0, alza = 35; // hacia dónde mira (0 = norte) y cuánto levanta la vista
+const FONDO = Array.from({ length: 700 }, () => [Math.random() * 6.283, Math.asin(Math.random()) / rad, Math.random() * 1.3 + .4]);
+
+function proyector(W, H) {
+  const A = mira * rad, h = alza * rad, F = Math.max(W, H) * .55;
+  return (az, alt) => {
+    const a = alt * rad;
+    const e = Math.cos(a) * Math.sin(az), n = Math.cos(a) * Math.cos(az), z = Math.sin(a);
+    const d = e * Math.sin(A) * Math.cos(h) + n * Math.cos(A) * Math.cos(h) + z * Math.sin(h);
+    if (d < -.3) return null;
+    const x = e * Math.cos(A) - n * Math.sin(A);
+    const y = -e * Math.sin(A) * Math.sin(h) - n * Math.cos(A) * Math.sin(h) + z * Math.cos(h);
+    const k = 2 * F / (1 + d);
+    return { x: W / 2 + k * x, y: H / 2 - k * y };
+  };
+}
+
+// Rocky mirando el cielo (imagen recortada)
+const ROCKY = new Image();
+ROCKY.onload = () => dibujar();
+ROCKY.src = "rocky-cielo.png";
+function rostro(c, W, H) {
+  if (!ROCKY.naturalWidth) return;
+  const alto = Math.min(H * .34, W * .7), ancho = alto * ROCKY.naturalWidth / ROCKY.naturalHeight;
+  c.drawImage(ROCKY, W * .02, H - alto, ancho, alto);
+}
+
 function dibujar() {
+  if (!panel) return;
   const ms = Date.now() + horas * 3600000, lienzo = $("canvas"), c = lienzo.getContext("2d");
-  const m = 300, R = 275;
-  c.clearRect(0, 0, 600, 600);
-  c.fillStyle = "#07122a"; c.beginPath(); c.arc(m, m, R, 0, 7); c.fill();
-  c.strokeStyle = "#3b5b80"; c.stroke();
-  c.fillStyle = "#ffd84d"; c.font = "bold 20px system-ui"; c.textAlign = "center"; c.textBaseline = "middle";
-  [["N", 300, 12], ["S", 300, 588], ["E", 12, 300], ["O", 588, 300]].forEach(([t, x, y]) => c.fillText(t, x, y));
+  const W = lienzo.width = innerWidth, H = lienzo.height = innerHeight;
+  const P = proyector(W, H);
+  const cielo = c.createLinearGradient(0, 0, 0, H);
+  cielo.addColorStop(0, "#02040d"); cielo.addColorStop(1, "#142a52");
+  c.fillStyle = cielo; c.fillRect(0, 0, W, H);
+  c.fillStyle = "#fff";
+  FONDO.forEach(([az, alt, r]) => { const q = P(az, alt); if (q) { c.globalAlpha = r / 2; c.fillRect(q.x, q.y, r, r); } });
+  c.globalAlpha = 1; c.textAlign = "center";
   puntos = [];
   C.forEach(([nombre, estrellas, lineas], k) => {
     const p = estrellas.map(([ar, dec]) => {
-      const { alt, az } = posicion(ar, dec, ms), r = (90 - alt) / 90 * R;
-      return { x: m - r * Math.sin(az), y: m - r * Math.cos(az), v: alt > 0, k };
+      const { alt, az } = posicion(ar, dec, ms), q = P(az, alt);
+      return q && alt > 0 ? { ...q, k } : null;
     });
     const sel = k === elegida;
-    c.strokeStyle = sel ? "#ffd84d" : "#4d7fb0"; c.lineWidth = sel ? 3 : 1.5;
+    c.strokeStyle = sel ? "#ffd84d" : "rgba(130,190,255,.55)"; c.lineWidth = sel ? 2.5 : 1.2;
     lineas.split(" ").forEach(l => {
-      const [a, b] = l.split("-").map(i => p[i]);
-      if (a.v && b.v) { c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); }
+      const [i, j] = l.split("-").map(n => p[n]);
+      if (i && j) { c.beginPath(); c.moveTo(i.x, i.y); c.lineTo(j.x, j.y); c.stroke(); }
     });
-    const vis = p.filter(q => q.v);
-    c.fillStyle = "#fff";
+    const vis = p.filter(Boolean);
+    c.fillStyle = "#fff"; c.shadowColor = "#bfe3ff"; c.shadowBlur = 10;
     vis.forEach(q => { c.beginPath(); c.arc(q.x, q.y, 3, 0, 7); c.fill(); puntos.push(q); });
+    c.shadowBlur = 0;
     if (vis.length > p.length / 2) {
-      c.fillStyle = sel ? "#ffd84d" : "#9bd7ee"; c.font = "16px system-ui";
-      c.fillText(nombre, vis.reduce((s, q) => s + q.x, 0) / vis.length, vis.reduce((s, q) => s + q.y, 0) / vis.length - 12);
+      c.fillStyle = sel ? "#ffd84d" : "#9bd7ee"; c.font = "15px system-ui";
+      c.fillText(nombre, vis.reduce((t, q) => t + q.x, 0) / vis.length, Math.min(...vis.map(q => q.y)) - 10);
     }
   });
+  // suelo y horizonte
+  const suelo = [];
+  for (let g = -110; g <= 110; g += 5) { const q = P((mira + g) * rad, 0); if (q) suelo.push(q); }
+  c.fillStyle = "#050b10";
+  c.beginPath(); c.moveTo(suelo[0].x, H + 2000);
+  suelo.forEach(q => c.lineTo(q.x, q.y));
+  c.lineTo(suelo[suelo.length - 1].x, H + 2000); c.fill();
+  c.fillStyle = "#ffd84d"; c.font = "bold 18px system-ui";
+  [["N", 0], ["E", 90], ["S", 180], ["O", 270]].forEach(([t, g]) => { const q = P(g * rad, 0); if (q) c.fillText(t, q.x, q.y + 20); });
+  rostro(c, W, H);
   let hora;
   try { hora = new Date(ms).toLocaleString("es", { timeZone: lugar.zona, dateStyle: "medium", timeStyle: "short" }); }
   catch (e) { hora = new Date(ms).toLocaleString("es"); }
-  $("#as-info").textContent = lugar.nombre + " · " + hora + (alturaSol(ms) > -6 ? " · ☀️ Hay luz del Sol: todavía no se ven las estrellas." : "");
+  $("#as-info").textContent = lugar.nombre + " · " + hora;
+}
+
+// Si es de día, salta a la próxima noche
+function anochecer() {
+  horas = 0;
+  while (horas < 24 && alturaSol(Date.now() + horas * 3600000) > -8) horas++;
 }
 
 function explicar(k) {
@@ -90,8 +138,9 @@ function explicar(k) {
 
 function cambiar(nuevo) {
   lugar = nuevo; elegida = null;
+  anochecer();
   try { localStorage.setItem("rockyCielo", JSON.stringify(lugar)); } catch (e) {}
-  if (panel) { $("#as-texto").textContent = "Toca una constelación."; dibujar(); }
+  if (panel) { $("#as-texto").textContent = "Toca una constelación."; $("#as-horas").value = horas; dibujar(); }
 }
 
 async function buscar() {
@@ -118,16 +167,18 @@ function abrir() {
   panel = document.createElement("div");
   panel.id = "astro";
   panel.innerHTML = `<style>
-    #astro{position:fixed;inset:0;z-index:40;overflow:auto;padding:12px;box-sizing:border-box;background:#04070d;color:#e8fbff;text-align:center;font-family:system-ui,sans-serif}
-    #astro canvas{width:100%;max-width:520px;aspect-ratio:1}
-    #astro button,#astro input[type=text]{margin:3px;padding:9px 12px;background:#0f2a3d;color:#e8fbff;border:1px solid #1d3a52;border-radius:12px;font-size:15px}
-    #astro p{max-width:500px;margin:8px auto}
+    #astro{position:fixed;inset:0;z-index:40;background:#02040d;color:#e8fbff;font-family:system-ui,sans-serif;text-align:center}
+    #astro canvas{position:absolute;inset:0;touch-action:none}
+    #astro .arriba,#astro .abajo{position:absolute;left:0;right:0;padding:8px}
+    #astro .arriba{top:env(safe-area-inset-top,0px)}
+    #astro .abajo{bottom:env(safe-area-inset-bottom,0px);padding-left:47%}
+    #astro button,#astro input[type=text]{margin:2px;padding:8px 10px;background:rgba(15,42,61,.85);color:#e8fbff;border:1px solid #1d3a52;border-radius:12px;font-size:14px}
+    #astro input[type=text]{width:40%}
+    #astro p{margin:4px;font-size:14px;text-shadow:0 0 4px #000}
   </style>
-  <h3>🔭 Astronomía</h3>
-  <input type="text" id="as-ciudad" placeholder="Ciudad, país"><button id="as-buscar">Buscar</button><button id="as-gps">📍 Mi ubicación</button>
-  <p id="as-info"></p><canvas width="600" height="600"></canvas>
-  <p><label>Adelantar horas: <span id="as-h"></span><br><input type="range" id="as-horas" min="0" max="24" style="width:80%"></label></p>
-  <p id="as-texto">Toca una constelación.</p><button id="as-salir">Salir</button>`;
+  <canvas></canvas>
+  <div class="arriba"><input type="text" id="as-ciudad" placeholder="Ciudad, país"><button id="as-buscar">Buscar</button><button id="as-gps">📍</button><button id="as-salir">✕</button><p id="as-info"></p></div>
+  <div class="abajo"><p id="as-texto">Desliza para mirar alrededor y toca una constelación.</p><input type="range" id="as-horas" min="0" max="36" aria-label="Adelantar horas" style="width:90%"></div>`;
   ["click","pointerdown","pointerup","pointermove","touchstart","touchmove","touchend","keydown","keyup"]
     .forEach(ev => panel.addEventListener(ev, e => e.stopPropagation()));
   document.body.appendChild(panel);
@@ -135,17 +186,34 @@ function abrir() {
   $("#as-ciudad").onkeydown = e => { e.stopPropagation(); if (e.key === "Enter") buscar(); };
   $("#as-gps").onclick = miUbicacion;
   $("#as-salir").onclick = cerrar;
+  anochecer();
   $("#as-horas").value = horas;
-  $("#as-h").textContent = "+" + horas;
-  $("#as-horas").oninput = e => { horas = Number(e.target.value); $("#as-h").textContent = "+" + horas; dibujar(); };
-  $("canvas").onclick = e => {
-    const r = e.target.getBoundingClientRect(), x = (e.clientX - r.left) * 600 / r.width, y = (e.clientY - r.top) * 600 / r.height;
-    let mejor = null, min = 40;
-    puntos.forEach(p => { const d = Math.hypot(p.x - x, p.y - y); if (d < min) { min = d; mejor = p; } });
+  $("#as-horas").oninput = e => { horas = Number(e.target.value); dibujar(); };
+  // deslizar = girar la mirada; toque corto = elegir constelación
+  const lienzo = $("canvas");
+  let ini = null, movio = false;
+  lienzo.onpointerdown = e => { e.stopPropagation(); ini = { x: e.clientX, y: e.clientY }; movio = false; lienzo.setPointerCapture(e.pointerId); };
+  lienzo.onpointermove = e => {
+    e.stopPropagation();
+    if (!ini) return;
+    const dx = e.clientX - ini.x, dy = e.clientY - ini.y;
+    if (!movio && Math.hypot(dx, dy) < 8) return;
+    movio = true;
+    mira = (mira - dx * .2 + 360) % 360;
+    alza = Math.max(15, Math.min(80, alza + dy * .2));
+    ini = { x: e.clientX, y: e.clientY };
+    dibujar();
+  };
+  lienzo.onpointerup = e => {
+    e.stopPropagation(); ini = null;
+    if (movio) return;
+    let mejor = null, min = 45;
+    puntos.forEach(p => { const d = Math.hypot(p.x - e.clientX, p.y - e.clientY); if (d < min) { min = d; mejor = p; } });
     if (mejor) explicar(mejor.k);
   };
   dibujar();
 }
+window.addEventListener("resize", dibujar);
 function cerrar() {
   panel?.remove(); panel = null;
   try { speechSynthesis.cancel(); } catch (e) {}
