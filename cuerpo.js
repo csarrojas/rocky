@@ -234,19 +234,19 @@
     quieto = false;
     const t = ms / 1000, BH = cuerpo.offsetHeight || 1;
     const meta = Object.assign({}, BASE, EMOCIONES[caraEl.dataset.e] || {});
-    for (const k in BASE) cur[k] += (meta[k] - cur[k]) * 0.06;  // cambia de una emoción a otra con suavidad
+    for (const k in BASE) cur[k] += (meta[k] - cur[k]) * 0.03;  // cambia de una emoción a otra con suavidad
 
     const resp = cur.resp * Math.sin(2 * Math.PI * cur.fr * t);
     let sy = 1 - cur.slump + resp, salto = 0;
     if (cur.hop > 0.0005) {                                    // saltito en 3 tiempos: se agacha, vuela y al caer se aplasta
-      const g = Math.min(cur.hop / 0.012, 1.5), f = (t * cur.hopHz) % 1;
+      const g = 0.4 * Math.min(cur.hop / 0.012, 1.5), f = (t * cur.hopHz) % 1;
       if (f < 0.14) sy -= 0.022 * g * Math.sin(Math.PI * f / 0.14);
-      else if (f < 0.60) { const u = (f - 0.14) / 0.46; salto = 4 * u * (1 - u) * cur.hop * BH; sy += 0.01 * g * Math.sin(Math.PI * u); }
+      else if (f < 0.60) { const u = (f - 0.14) / 0.46; salto = 0.4 * 4 * u * (1 - u) * cur.hop * BH; sy += 0.01 * g * Math.sin(Math.PI * u); }
       else if (f < 0.76) sy -= 0.026 * g * Math.sin(Math.PI * (f - 0.60) / 0.16);
     }
     const sx = 1 - (sy - 1) * 0.5;                            // al agacharse se ensancha, al estirarse se afina
     const rot = cur.tilt + cur.sway * (Math.sin(2 * Math.PI * 0.13 * t) + 0.4 * Math.sin(2 * Math.PI * 0.31 * t + 1));
-    const tx = cur.tremor * BH * (Math.sin(2 * Math.PI * 17 * t) + 0.6 * Math.sin(2 * Math.PI * 29 * t + 1));
+    const tx = 0.3 * cur.tremor * BH * (Math.sin(2 * Math.PI * 17 * t) + 0.6 * Math.sin(2 * Math.PI * 29 * t + 1));
     const ty = -salto;
 
     // Cuerpo: gira y se estira desde los pies
