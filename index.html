@@ -183,6 +183,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) keep
   const hoy = new Date(), mmdd = (hoy.getMonth() + 1) * 100 + hoy.getDate();
   const enFechas = f => !f || (f[0] <= f[1] ? mmdd >= f[0] && mmdd <= f[1] : mmdd >= f[0] || mmdd <= f[1]);   // admite rangos que cruzan el año
   const posibles = PRESENTACIONES.map((p, n) => n).filter(n => enFechas(PRESENTACIONES[n].fechas));
+  if (!posibles.length) PRESENTACIONES.forEach((p, n) => posibles.push(n));   // si ninguna corresponde a la fecha de hoy, se usa cualquiera (así nunca se queda trabada)
   const sorteo = lista => {
     let r = Math.random() * lista.reduce((t, n) => t + (PRESENTACIONES[n].peso || 1), 0);
     for (const n of lista) { r -= PRESENTACIONES[n].peso || 1; if (r < 0) return n; }
