@@ -19,7 +19,7 @@ const caja = document.createElement("div");
 caja.id = "pose";
 piel.appendChild(caja);
 
-const ruta = n => "poses/" + n + ".png?v=1";
+const ruta = n => "poses/" + n + ".png?v=2";
 // descarga las posturas al abrir para que el cambio no parpadee
 [...new Set(Object.values(POSTURA))].forEach(p => ["", "-camisa", "-sombra"].forEach(x => { new Image().src = ruta(p + x); }));
 
