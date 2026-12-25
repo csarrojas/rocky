@@ -14,6 +14,10 @@
 //   - Por voz: "hazte pequeño", "ponte mediano", "hazte grande", "más pequeño", "más grande"
 //   Los pies siempre quedan en el mismo suelo; solo cambia hasta dónde sube la cabeza.
 //
+// ENOJO CON PODER: cuando Rocky se enoja, lo envuelve un aura de energía dorada (llamas, relámpagos y chispas), con destello y
+//   onda de choque al empezar, brillo en el contorno y el cuerpo temblando. La postura (puños arriba) la pone poses.js.
+//   Solo ocurre con la emoción de enojo y con el cuerpo puesto; al calmarse, todo vuelve a como estaba. No hay botón ni orden de voz.
+//
 // Movimiento: el cuerpo respira y se balancea apenas; además acompaña la emoción
 // (salta de alegría, tiembla de enojo o de susto, se encoge de tristeza, inclina la cabeza con intriga...).
 // La cabeza y los ojos se mueven siempre juntos. Si el celular tiene activado "reducir movimiento", el cuerpo se queda quieto.
@@ -25,6 +29,8 @@
 (() => {
   const CLAVE = 'rocky_cuerpo', CLAVE_TAM = 'rocky_cuerpo_tam';
   const IMAGEN = 'rocky-cuerpo.png?v=1';
+  const PODER_EMOCIONES = ['enojo'];                            // con qué emociones aparece el aura (nombres de data-e)
+  const HALO = 'poses/poder-halo.png?v=1', HALO_PAD = 60;       // brillo del contorno (solo con la postura de poder de poses.js)
 
   // ===== MEDIDAS tomadas de la imagen (si cambias el dibujo, ajusta solo estas) =====
   // Todo en proporción a la altura del cuerpo (BH) y de su ancho (405 x 1049 px en el PNG).
@@ -87,7 +93,7 @@
     alegria:    { sway: 1.1, hop: .012, hopHz: .85 },
     emocionado: { sway: 1.4, hop: .016, hopHz: 1.1 },
     cumpleanos: { sway: 1.2, hop: .014, hopHz: .95 },
-    enojo:      { resp: .008, fr: .55, sway: 0, tremor: .0012, slump: -.004 },
+    enojo:      { resp: .012, fr: .9, sway: .15, tremor: .0010, slump: 0 },
     tristeza:   { resp: .004, fr: .18, sway: .2, slump: .014, tilt: -.9 },
     asustado:   { resp: .012, fr: .85, sway: 0, tremor: .0018, slump: .01 },
     intriga:    { sway: .2, tilt: 1.6 },
@@ -111,6 +117,12 @@
       -webkit-mask:url(rocky-camisa.png) center/100% 100% no-repeat;mask:url(rocky-camisa.png) center/100% 100% no-repeat}
     #cuerpoCamisa.on{opacity:1}
     #cuerpoCamisa svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+    /* Aura de enojo y destello al empezar */
+    #cuerpoAura{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:none}
+    #cuerpoFlash{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0;
+      background:radial-gradient(circle at 50% 55%,rgba(255,248,205,.96) 0,rgba(255,206,70,.5) 38%,rgba(255,150,20,0) 72%)}
+    #cuerpoFlash.on{animation:cuerpoFlash .8s ease-out}
+    @keyframes cuerpoFlash{0%{opacity:0}12%{opacity:1}100%{opacity:0}}
     /* Sombra en el suelo: un charco de luz fría y un contacto oscuro bajo cada zapato */
     #cuerpoSuelo{position:absolute;inset:0;width:100%;height:100%;overflow:visible;transform-origin:50% 98.5%}
     body.cuerpo-on:not(.examen-on) #cuerpo{opacity:1}
@@ -152,14 +164,18 @@
     SUELO.map(e => '<ellipse cx="' + e[0] + '" cy="' + e[1] + '" rx="' + e[2] + '" ry="' + e[3] + '" fill="url(#cs-o)"/>').join('') + '</svg>';
   cuerpo.innerHTML = suelo + '<div id="cuerpoPiel"><img alt="" src="' + IMAGEN + '"><div id="cuerpoCamisa"></div></div>';
   document.body.appendChild(cuerpo);
+  const aura = document.createElement('canvas'); aura.id = 'cuerpoAura'; document.body.insertBefore(aura, cuerpo);   // detrás del cuerpo
+  const destello = document.createElement('div'); destello.id = 'cuerpoFlash'; document.body.appendChild(destello);
   const img = cuerpo.querySelector('#cuerpoPiel'), sombra = cuerpo.querySelector('#cuerpoSuelo'), camisaEl = cuerpo.querySelector('#cuerpoCamisa');
 
   let activo = false, boton = null, tEntra = null;
+  let poderOn = false, pp = 0;                                   // pp: 0 = normal, 1 = aura completa
   const mostrar = (si, guardar = true) => {
     activo = !!si;
     document.body.classList.add('cuerpo-entra');             // por un momento la cara se desliza a su sitio
     clearTimeout(tEntra); tEntra = setTimeout(() => document.body.classList.remove('cuerpo-entra'), 700);
     document.body.classList.toggle('cuerpo-on', activo);
+    if (!activo) { poderOn = false; document.body.classList.remove('cuerpo-poder'); }
     if (boton) boton.textContent = 'cuerpo: ' + (activo ? 'sí' : 'no');
     if (guardar) { try { localStorage.setItem(CLAVE, activo ? '1' : '0'); } catch (_) {} }
   };
@@ -222,6 +238,7 @@
   function cuadro(ms) {
     requestAnimationFrame(cuadro);
     if (activo) { ajustarTamano(!reducir); medirCara(); }
+    actualizarPoder(ms);
     const vivo = activo && !document.body.classList.contains('examen-on') && !reducir;
     if (!vivo) {
       if (!quieto) {                                           // dejar todo en su sitio una sola vez
@@ -234,6 +251,7 @@
     quieto = false;
     const t = ms / 1000, BH = cuerpo.offsetHeight || 1;
     const meta = Object.assign({}, BASE, EMOCIONES[caraEl.dataset.e] || {});
+    if (poderOn && pp < 0.9) meta.tremor = 0.0018;                // al cargar el poder tiembla más
     for (const k in BASE) cur[k] += (meta[k] - cur[k]) * 0.03;  // cambia de una emoción a otra con suavidad
 
     const resp = cur.resp * Math.sin(2 * Math.PI * cur.fr * t);
@@ -308,6 +326,157 @@
   document.addEventListener('click', () => setTimeout(sincronizarCamisa, 80), true);
   sincronizarCamisa();
 
+  // ---------- AURA DE ENOJO: energía dorada alrededor del cuerpo ----------
+  const ctx = aura.getContext('2d');
+  let dpr = 1, ppTxt = '', tAnt = 0, tPrevPoder = 0, ema = 16, calidad = 1, haloOk = false;
+  const halo = new Image(); halo.onload = () => { haloOk = true; }; halo.src = HALO;
+  const medirLienzo = () => { dpr = Math.min(window.devicePixelRatio || 1, 1.5); aura.width = Math.round(innerWidth * dpr); aura.height = Math.round(innerHeight * dpr); };
+  addEventListener('resize', medirLienzo); medirLienzo();
+
+  let sem = 7; const rnd = () => { sem = (sem * 16807) % 2147483647; return (sem - 1) / 2147483646; };
+  const llamas = [], NL = 64;                                  // lenguas de fuego repartidas alrededor del cuerpo
+  for (let i = 0; i < NL; i++) llamas.push({ a: (i + rnd() * 0.8) / NL * Math.PI * 2, l: 0.35 + rnd() * 1.15, w: 0.5 + rnd() * 0.6, ph: rnd() * 6.28, sp: 2.2 + rnd() * 3.2, k: rnd() * 2 - 1 });
+  const CAPAS = [                                              // de afuera (rojo) hacia adentro (casi blanco)
+    { e: 1.00, col: '255,70,10',   al: 0.30 },
+    { e: 0.80, col: '255,140,20',  al: 0.38 },
+    { e: 0.60, col: '255,212,60',  al: 0.46 },
+    { e: 0.38, col: '255,250,205', al: 0.55 },
+  ];
+  const rayos = [], chispas = [], ondas = [];
+
+  function llama(c, bx, by, dx, dy, L, w, sway, kink) {        // una lengua de fuego: base ancha, punta afilada y curva
+    const nx = -dy, ny = dx;
+    c.beginPath();
+    c.moveTo(bx - nx * w, by - ny * w);
+    c.quadraticCurveTo(bx - nx * w * 0.5 + dx * L * 0.55 + nx * kink, by - ny * w * 0.5 + dy * L * 0.55 + ny * kink, bx + dx * L + nx * sway, by + dy * L + ny * sway);
+    c.quadraticCurveTo(bx + nx * w * 0.5 + dx * L * 0.5 - nx * kink * 0.6, by + ny * w * 0.5 + dy * L * 0.5 - ny * kink * 0.6, bx + nx * w, by + ny * w);
+    c.closePath(); c.fill();
+  }
+  function nuevoRayo(cx, cy, rx, ry, BH, t) {
+    const a = rnd() * Math.PI * 2, ex = Math.cos(a), ey = Math.sin(a);
+    let x = cx + ex * rx * 0.95, y = cy + ey * ry * 0.95, ang = Math.atan2(ey * 0.6 - 0.5, ex);
+    const pts = [[x, y]], n = 6 + Math.floor(rnd() * 4), ramas = [];
+    for (let i = 0; i < n; i++) {
+      ang += (rnd() - 0.5) * 1.4; const l = BH * (0.035 + rnd() * 0.03);
+      x += Math.cos(ang) * l; y += Math.sin(ang) * l; pts.push([x, y]);
+      if (i === 2 && rnd() < 0.6) {                            // a veces se bifurca
+        let bx = x, by = y, ba = ang + (rnd() < 0.5 ? -0.9 : 0.9); const rp = [[bx, by]];
+        for (let j = 0; j < 3; j++) { ba += (rnd() - 0.5) * 1.2; bx += Math.cos(ba) * BH * 0.03; by += Math.sin(ba) * BH * 0.03; rp.push([bx, by]); }
+        ramas.push(rp);
+      }
+    }
+    return { pts, ramas, t0: t, vida: 0.10 + rnd() * 0.12, w: 1.1 + rnd() * 1.2 };
+  }
+  function trazo(c, pts) { c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]); c.stroke(); }
+
+  function dibujarAura(ms) {
+    const t = ms / 1000, dtReal = Math.max(0.001, t - tAnt), dt = Math.min(0.05, dtReal); tAnt = t;
+    ema += (dtReal * 1000 - ema) * 0.05;                       // si el celular va lento, se dibujan menos llamas
+    if (ema > 45 && calidad > 0.5) calidad = 0.5; else if (ema < 22 && calidad < 1) calidad = 1;
+    const r = cuerpo.getBoundingClientRect(), BH = r.height;
+    if (!BH) return;
+    const cx = r.left + r.width / 2, cy = r.bottom - BH * 0.5, rx = BH * 0.30, ry = BH * 0.46, p = pp, W = innerWidth, H = innerHeight;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'lighter';
+    const pulso = 0.9 + 0.1 * Math.sin(t * 9) + 0.05 * Math.sin(t * 23);
+
+    // resplandor general
+    let g = ctx.createRadialGradient(cx, cy, BH * 0.05, cx, cy, BH * 0.95);
+    g.addColorStop(0, 'rgba(255,225,110,' + (0.55 * p * pulso).toFixed(3) + ')');
+    g.addColorStop(0.4, 'rgba(255,160,30,' + (0.28 * p * pulso).toFixed(3) + ')');
+    g.addColorStop(1, 'rgba(255,100,10,0)');
+    ctx.fillStyle = g; ctx.fillRect(cx - BH, cy - BH, BH * 2, BH * 2);
+
+    // destello en el suelo
+    ctx.save(); ctx.translate(cx, r.bottom - BH * 0.015); ctx.scale(1, 0.2);
+    g = ctx.createRadialGradient(0, 0, BH * 0.02, 0, 0, BH * 0.6);
+    g.addColorStop(0, 'rgba(255,240,170,' + (0.8 * p * pulso).toFixed(3) + ')');
+    g.addColorStop(0.5, 'rgba(255,170,40,' + (0.4 * p).toFixed(3) + ')');
+    g.addColorStop(1, 'rgba(255,110,10,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, BH * 0.6, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+
+    // llamas
+    for (const C of CAPAS) {
+      ctx.fillStyle = 'rgba(' + C.col + ',' + (C.al * p).toFixed(3) + ')';
+      for (let fi = 0; fi < llamas.length; fi += (calidad < 1 ? 2 : 1)) {
+        const f = llamas[fi];
+        const fl = 1 + 0.28 * Math.sin(t * f.sp + f.ph) + 0.12 * Math.sin(t * f.sp * 2.3 + f.ph * 1.7);
+        const ex = Math.cos(f.a), ey = Math.sin(f.a);
+        const bx = cx + ex * rx * 0.8, by = cy + ey * ry * 0.8;
+        let nx = ex * ry, ny = ey * rx; const nl = Math.hypot(nx, ny); nx /= nl; ny /= nl;       // hacia afuera de la elipse...
+        let dx = nx * 0.8, dy = ny * 0.35 - 0.85; const dl = Math.hypot(dx, dy); dx /= dl; dy /= dl;   // ...pero todas las llamas suben
+        const len = BH * (0.10 + 0.19 * f.l) * C.e * fl * Math.pow(p, 0.8) * (ey < -0.6 ? 1.05 : 1.15);
+        const w = BH * 0.032 * f.w * (0.5 + 0.5 * C.e) * (calidad < 1 ? 1.5 : 1);
+        llama(ctx, bx, by, dx, dy, len, w, Math.sin(t * f.sp * 1.3 + f.ph) * w * 1.2, f.k * w);
+      }
+    }
+
+    // brillo del contorno (solo con la postura de poder)
+    if (haloOk && document.body.classList.contains('pose-poder')) {
+      const sc = BH / 1049;                                    // las posturas se miden sobre el PNG normal de 1049 px de alto
+      ctx.globalAlpha = Math.min(1, p) * (0.85 + 0.15 * pulso);
+      ctx.drawImage(halo, r.left + (-90 - HALO_PAD) * sc, r.top + (-100 - HALO_PAD) * sc, (585 + 2 * HALO_PAD) * sc, (1149 + 2 * HALO_PAD) * sc);
+      ctx.globalAlpha = 1;
+    }
+
+    // ondas de choque al empezar
+    for (let i = ondas.length - 1; i >= 0; i--) {
+      const e = (t - ondas[i].t0) / 0.8;
+      if (e >= 1) { ondas.splice(i, 1); continue; }
+      if (e < 0) continue;
+      ctx.strokeStyle = 'rgba(255,232,130,' + (0.9 * (1 - e) * Math.max(p, 0.5)).toFixed(3) + ')'; ctx.lineWidth = 1 + 7 * (1 - e);
+      ctx.beginPath(); ctx.ellipse(cx, cy, BH * (0.12 + e * 0.95) * 0.7, BH * (0.12 + e * 0.95) * 0.9, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    if (!reducir) {
+      // relámpagos
+      if (p > 0.4 && Math.random() < dt * 7 * p) rayos.push(nuevoRayo(cx, cy, rx, ry, BH, t));
+      ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.shadowColor = 'rgba(255,200,40,1)'; ctx.shadowBlur = 14;
+      for (let i = rayos.length - 1; i >= 0; i--) {
+        const q = rayos[i], e = (t - q.t0) / q.vida;
+        if (e >= 1) { rayos.splice(i, 1); continue; }
+        const al = (1 - e) * p;
+        for (const trz of [q.pts].concat(q.ramas)) {
+          ctx.strokeStyle = 'rgba(255,225,110,' + (0.85 * al).toFixed(3) + ')'; ctx.lineWidth = q.w * 3; trazo(ctx, trz);
+          ctx.strokeStyle = 'rgba(255,255,255,' + al.toFixed(3) + ')'; ctx.lineWidth = q.w; trazo(ctx, trz);
+        }
+      }
+      ctx.shadowBlur = 0;
+
+      // chispas que suben
+      if (Math.random() < dt * 45 * p) {
+        const a = rnd() * Math.PI * 2;
+        chispas.push({ x: cx + Math.cos(a) * rx * 0.95, y: cy + Math.sin(a) * ry * 0.95, vx: (rnd() - 0.5) * 30, vy: -(50 + rnd() * 140) * BH / 800, t0: t, vida: 0.7 + rnd() * 0.9, s: 1 + rnd() * 1.8 });
+      }
+      for (let i = chispas.length - 1; i >= 0; i--) {
+        const c = chispas[i], e = (t - c.t0) / c.vida;
+        if (e >= 1) { chispas.splice(i, 1); continue; }
+        c.x += c.vx * dt; c.y += c.vy * dt;
+        ctx.fillStyle = 'rgba(255,240,170,' + ((1 - e) * p).toFixed(3) + ')';
+        ctx.beginPath(); ctx.arc(c.x, c.y, c.s * (1 - e * 0.5), 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  function lanzarDestello() {
+    if (!reducir) { destello.classList.remove('on'); void destello.offsetWidth; destello.classList.add('on'); }
+    const t = performance.now() / 1000; ondas.push({ t0: t }, { t0: t + 0.18 });
+  }
+  function actualizarPoder(ms) {
+    const quiere = activo && PODER_EMOCIONES.includes(caraEl.dataset.e) && !document.body.classList.contains('examen-on');
+    if (quiere !== poderOn) { poderOn = quiere; document.body.classList.toggle('cuerpo-poder', quiere); if (quiere) lanzarDestello(); }
+    if (!activo) pp = 0;
+    const obj = poderOn ? 1 : 0;
+    const dtp = Math.min(0.25, Math.max(0.001, (ms - tPrevPoder) / 1000)); tPrevPoder = ms;
+    if (pp !== obj) { pp += (obj - pp) * (reducir ? 1 : 1 - Math.exp(-dtp * (obj ? 3.0 : 3.4))); if (Math.abs(obj - pp) < 0.003) pp = obj; }   // sube en ~1 s y baja en ~1 s
+    const txt = pp.toFixed(3);
+    if (txt !== ppTxt) { ppTxt = txt; document.documentElement.style.setProperty('--pp', txt); }
+    if (pp > 0.003) { if (aura.style.display !== 'block') { aura.style.display = 'block'; tAnt = ms / 1000; ema = 16; } dibujarAura(ms); }
+    else if (aura.style.display !== 'none') { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, aura.width, aura.height); aura.style.display = 'none'; rayos.length = chispas.length = ondas.length = 0; }
+  }
+
   // ---------- Botón en el panel (sección Estilo) ----------
   if (window.panel && window.panel.agregar) {
     boton = window.panel.agregar('Estilo', 'cuerpo: ' + (activo ? 'sí' : 'no'), () => mostrar(!activo));
@@ -345,5 +514,5 @@
     else { mostrar(false); decir('Listo, vuelvo a ser solo ojos.'); }
   };
 
-  window.cuerpo = { mostrar, alternar: () => mostrar(!activo), activo: () => activo, tamano: poner, tamanos: TAMANOS };
+  window.cuerpo = { mostrar, alternar: () => mostrar(!activo), activo: () => activo, tamano: poner, tamanos: TAMANOS, poderActivo: () => poderOn };
 })();

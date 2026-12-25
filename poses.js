@@ -1,8 +1,10 @@
 // ===== POSTURAS de Rocky según la emoción =====
-// Aburrido/enojo: brazos cruzados · pensativo/intriga: mano en la cabeza · asustado/nervioso: manos en la boca.
+// Enojo: puños arriba, con el aura de cuerpo.js · aburrido: brazos cruzados · pensativo/intriga: mano en la cabeza ·
+// asustado/nervioso: manos en la boca.
+// Si un traje (santa, verde...) todavía no tiene su imagen "poder-<traje>.png", al enojarse usa los brazos cruzados con ese traje.
 // Necesita la carpeta "poses". Carga este archivo DESPUÉS de cuerpo.js y trajes.js.
 (() => {
-const POSTURA = { aburrido: "cruzado", enojo: "cruzado", pensativo: "pensativo", intriga: "pensativo",
+const POSTURA = { aburrido: "cruzado", enojo: "poder", pensativo: "pensativo", intriga: "pensativo",
   asustado: "asustado", nervioso: "asustado", preocupado: "asustado" };
 const cara = document.getElementById("face"), piel = document.getElementById("cuerpoPiel");
 if (!cara || !piel) return;
@@ -19,9 +21,12 @@ const caja = document.createElement("div");
 caja.id = "pose";
 piel.appendChild(caja);
 
-const ruta = n => "poses/" + n + ".png?v=2";
+const ruta = n => "poses/" + n + ".png?v=3";
 // descarga las posturas al abrir para que el cambio no parpadee
-[...new Set(Object.values(POSTURA))].forEach(p => ["", "-camisa", "-sombra"].forEach(x => { new Image().src = ruta(p + x); }));
+const existe = {};                                  // qué imágenes se pudieron cargar (true/false); así sabemos si falta alguna
+function cargar(n) { if (n in existe) return; existe[n] = false; const i = new Image(); i.onload = () => { existe[n] = true; }; i.src = ruta(n); }
+[...new Set(Object.values(POSTURA))].forEach(p => ["", "-camisa", "-sombra"].forEach(x => cargar(p + x)));
+const hay = n => { cargar(n); return existe[n] === true; };
 
 // Camiseta elegida (de camisetas.js) sobre la postura
 function camisa(c, p) {
@@ -38,16 +43,18 @@ function camisa(c, p) {
 
 let antes = "";
 function revisar() {
-  const p = POSTURA[cara.dataset.e];
+  let p = POSTURA[cara.dataset.e];
   let traje = null, camiseta = null;
   try {
     traje = document.body.classList.contains("traje-on") ? localStorage.getItem("rockyTraje") : null;
     camiseta = localStorage.getItem("rostroCamiseta");
   } catch (e) {}
+  if (p === "poder" && traje && !hay("poder-" + traje)) p = "cruzado";     // ese traje aún no tiene postura de poder
   const ahora = [p, traje, camiseta].join("|");
   if (ahora === antes) return;
   antes = ahora;
   document.body.classList.toggle("pose-on", !!p);
+  document.body.classList.toggle("pose-poder", p === "poder");              // cuerpo.js lo usa para el brillo del contorno
   const capaTraje = document.getElementById("traje");
   if (capaTraje) capaTraje.style.visibility = p ? "hidden" : "";
   if (!p) return;
