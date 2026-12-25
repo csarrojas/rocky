@@ -159,7 +159,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) keep
   </div>
 </div>
 <script>
-// Pantalla de inicio: img1 (2 s) -> img2 (2 s) -> img1 (2 s) -> img3 (1 s) -> img4 (2 s), con barra de carga de 9 s
+// Pantalla de inicio: se elige una presentación (ver PRESENTACIONES), con barra de carga de 9 s
 (function(){
   window.splashActivo = true;
   const TOTAL = 9000;
@@ -168,6 +168,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) keep
   //   imgs      = archivos de imagen de esa presentación
   //   secuencia = [número de imagen (0 = la primera), hasta qué milisegundo se muestra]; el último debe llegar a 9000
   //   fondo     = color que se ve a los lados cuando el celular está en horizontal (null = el azul de siempre)
+  //   fechas    = (opcional) solo sale entre esas fechas, como [MMDD inicio, MMDD fin]. Ej.: [1201, 106] = del 1 de diciembre al 6 de enero
+  //   peso      = (opcional) qué tan seguido sale frente a las demás (1 = igual que las otras; 3 = el triple de seguido)
   // Para agregar otra presentación, añade un bloque más a esta lista. Para probar una en especial: ?pres=2 al final de la dirección.
   const PRESENTACIONES = [
     { imgs: ['1.jpg', '2.jpg', '3.jpg', '4.jpg'], secuencia: [[0, 2000], [1, 4000], [0, 6000], [2, 7000], [3, 9000]], fondo: null },
@@ -175,11 +177,21 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) keep
     { imgs: ['pres3-1.jpg', 'pres3-2.jpg', 'pres3-3.jpg'], secuencia: [[0, 3000], [1, 6000], [2, 9000]], fondo: 'linear-gradient(#6e4b5c,#d2692a 60%,#2a1810)' },
     { imgs: ['pres4-1.jpg', 'pres4-2.jpg', 'pres4-3.jpg', 'pres4-4.jpg'], secuencia: [[0, 2000], [1, 4000], [2, 6000], [3, 9000]], fondo: null },
     { imgs: ['pres5-1.jpg', 'pres5-2.jpg', 'pres5-3.jpg'], secuencia: [[0, 3000], [1, 6000], [2, 9000]], fondo: 'linear-gradient(#222,#0b0b0b 60%,#000)' },
+    // Navidad: 4 imágenes, 2,25 s cada una. Solo del 1 de diciembre al 6 de enero, y sale más seguido (peso 3).
+    { imgs: ['11.jpeg', '12.jpeg', '13.jpeg', '14.jpeg'], secuencia: [[0, 2250], [1, 4500], [2, 6750], [3, 9000]], fondo: 'linear-gradient(#2a1d14,#150c07 60%,#000)', fechas: [1201, 106], peso: 3 },
   ];
-  let cual = Math.floor(Math.random() * PRESENTACIONES.length);
+  const hoy = new Date(), mmdd = (hoy.getMonth() + 1) * 100 + hoy.getDate();
+  const enFechas = f => !f || (f[0] <= f[1] ? mmdd >= f[0] && mmdd <= f[1] : mmdd >= f[0] || mmdd <= f[1]);   // admite rangos que cruzan el año
+  const posibles = PRESENTACIONES.map((p, n) => n).filter(n => enFechas(PRESENTACIONES[n].fechas));
+  const sorteo = lista => {
+    let r = Math.random() * lista.reduce((t, n) => t + (PRESENTACIONES[n].peso || 1), 0);
+    for (const n of lista) { r -= PRESENTACIONES[n].peso || 1; if (r < 0) return n; }
+    return lista[lista.length - 1];
+  };
+  let cual = sorteo(posibles);
   try {
     const ultima = parseInt(localStorage.getItem('rostroPresentacion'), 10);
-    if (PRESENTACIONES.length > 1 && cual === ultima) cual = (cual + 1 + Math.floor(Math.random() * (PRESENTACIONES.length - 1))) % PRESENTACIONES.length;
+    if (posibles.length > 1 && cual === ultima) cual = sorteo(posibles.filter(n => n !== ultima));
     const forzada = parseInt(new URLSearchParams(location.search).get('pres'), 10);
     if (forzada >= 1 && forzada <= PRESENTACIONES.length) cual = forzada - 1;
     localStorage.setItem('rostroPresentacion', String(cual));
