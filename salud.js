@@ -5,7 +5,7 @@ const RUTINAS = {
   principiante: ["🌱 Principiante", [
     ["Marcha en tu sitio","Levanta las rodillas a tu ritmo."],["Círculos de hombros","Hacia atrás, despacio."],
     ["Sentarse y pararse","Usa una silla firme."],["Flexiones en la pared","Manos a la altura del pecho."],
-    ["Elevar talones","Sujétate de algo estable."],["Estirar los brazos","Arriba, y respira hondo."]]],
+    ["Elevar talones","Sujétate de algo estable."],["Estirar los brazos","Cruza un brazo frente al pecho, sin forzar; luego el otro."]]],
   intermedio: ["🔥 Intermedio", [
     ["Trote suave en tu sitio","Aterriza con suavidad."],["Sentadillas","Espalda recta, cadera atrás."],
     ["Flexiones inclinadas","Apoya las manos en una mesa firme."],["Zancadas alternadas","Pasos cortos y controlados."],
