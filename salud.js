@@ -72,7 +72,7 @@ function inicio() {
     ["🏃\nEjercicio", niveles], ["💧\nAgua", agua], ["🧘\nPausa activa", pausas], ["🚪\nSalir", cerrar]]);
   panel.className = "menu";
   panel.querySelectorAll("button")[1].innerHTML = VASO + "\nAgua";
-  panel.querySelector("h3").after(foto("portada"));
+  panel.querySelector("h3").after(foto("salud"));
   const nota = document.createElement("small"); nota.textContent = AVISO; panel.appendChild(nota);
 }
 
@@ -80,6 +80,7 @@ function niveles() {
   parar();
   pantalla("Elige tu nivel", ["Cada ejercicio dura 40 segundos, con 20 de descanso."],
     [...["principiante","intermedio","mayor"].map(k => [RUTINAS[k][0], () => entrenar(k)]), ["⬅ Volver", inicio]]);
+    panel.querySelector("h3").after(foto("portada"));
 }
 
 function entrenar(k) {
@@ -144,6 +145,7 @@ function pausas() {
     ["Hacer una pausa ahora", () => entrenar("pausa")],
     [datos.pausa ? "🔔 Avisos: sí" : "🔕 Avisos: no", () => { datos.pausa = datos.pausa ? 0 : Date.now() + cadaPausa * 60000; guardar(); pausas(); }],
     ["⬅ Volver", inicio]]);
+    panel.querySelector("h3").after(foto("pausa"));
 }
 
 function cerrar() {
