@@ -329,7 +329,9 @@
   // ---------- AURA DE ENOJO: energía dorada alrededor del cuerpo ----------
   const ctx = aura.getContext('2d');
   let dpr = 1, ppTxt = '', tAnt = 0, tPrevPoder = 0, ema = 16, calidad = 1, haloOk = false;
-  const halo = new Image(); halo.onload = () => { haloOk = true; }; halo.src = HALO;
+  const halo = new Image(); let haloIniciado = false; halo.onload = () => { haloOk = true; };
+  const iniciarHalo = () => { if (haloIniciado) return; haloIniciado = true; halo.src = (window.posesEmbebidas && window.posesEmbebidas['poder-halo']) || HALO; };   // poses.js trae el brillo incrustado
+  setTimeout(iniciarHalo, 1500);
   const medirLienzo = () => { dpr = Math.min(window.devicePixelRatio || 1, 1.5); aura.width = Math.round(innerWidth * dpr); aura.height = Math.round(innerHeight * dpr); };
   addEventListener('resize', medirLienzo); medirLienzo();
 
@@ -466,6 +468,7 @@
   }
   function actualizarPoder(ms) {
     const quiere = activo && PODER_EMOCIONES.includes(caraEl.dataset.e) && !document.body.classList.contains('examen-on');
+    if (quiere) iniciarHalo();
     if (quiere !== poderOn) { poderOn = quiere; document.body.classList.toggle('cuerpo-poder', quiere); if (quiere) lanzarDestello(); }
     if (!activo) pp = 0;
     const obj = poderOn ? 1 : 0;
