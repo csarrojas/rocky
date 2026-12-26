@@ -40,7 +40,7 @@
 
   const PREFIJOS = ['Dato curioso. ', '¿Sabías esto? ', 'Te cuento algo. ', 'Escucha esto. ', '¿Sabías que...? '];
 
-  // ===== BASE DE DATOS (20) =====
+  // ===== BASE DE DATOS (42) =====
   // Cada dato: nombre y fecha (se ven en pantalla), foto (nombre del archivo SIN extensión, dentro de la carpeta CARPETA_FOTOS) y texto (lo que dice Rocky).
   const DATOS = [
     /*  1 */ { nombre: 'Albert Einstein', fecha: '1921', foto: 'einstein',
@@ -83,6 +83,50 @@
              texto: 'En 1925, el médico peruano Carlos Monge Medrano describió la enfermedad crónica de las grandes alturas, que hoy se conoce como la enfermedad de Monge.' },
     /* 20 */ { nombre: 'Hiram Bingham', fecha: '24 de julio de 1911', foto: 'bingham',
              texto: 'En 1911, el explorador Hiram Bingham llegó a Machu Picchu guiado por un campesino de la zona, Melchor Arteaga, y lo dio a conocer al mundo.' },
+    /* 21 */ { nombre: "Telescopio Hubble", fecha: "24 de abril de 1990", foto: "telescopio-hubble",
+             texto: "El telescopio espacial Hubble se lanzó en 1990. Al principio veía borroso por un defecto en su espejo, y en 1993 unos astronautas lo corrigieron en pleno espacio." },
+    /* 22 */ { nombre: "Telescopio James Webb", fecha: "25 de diciembre de 2021", foto: "james-webb",
+             texto: "El telescopio James Webb se lanzó en la Navidad de 2021. Su espejo dorado mide seis metros y medio, y observa en luz infrarroja algunas de las galaxias más antiguas." },
+    /* 23 */ { nombre: "Nancy Grace Roman", fecha: "30 de agosto de 2026", foto: "telescopio-roman",
+             texto: "El 30 de agosto de 2026 despegó el telescopio Roman, que lleva el nombre de Nancy Grace Roman, la primera jefa de astronomía de la NASA. Estudiará la energía oscura y buscará planetas lejanos." },
+    /* 24 */ { nombre: "Bosón de Higgs", fecha: "4 de julio de 2012", foto: "boson-higgs",
+             texto: "En 2012, el CERN anunció el hallazgo del bosón de Higgs, una partícula que Peter Higgs y otros físicos habían predicho en 1964. Ayuda a explicar por qué las partículas tienen masa." },
+    /* 25 */ { nombre: "Apolo 11", fecha: "20 de julio de 1969", foto: "apolo-11",
+             texto: "En 1969, la misión Apolo 11 llegó a la Luna. Neil Armstrong y Buzz Aldrin caminaron sobre ella, mientras Michael Collins los esperaba en órbita." },
+    /* 26 */ { nombre: "Apolo 13", fecha: "Abril de 1970", foto: "apolo-13",
+             texto: "En 1970 explotó un tanque de oxígeno del Apolo 13. La tripulación usó el módulo lunar como bote salvavidas y logró volver sana a la Tierra." },
+    /* 27 */ { nombre: "Francis Halzen", fecha: "Nobel de Física 2026", foto: "halzen",
+             texto: "El Nobel de Física 2026 fue para Francis Halzen, impulsor de IceCube, un observatorio bajo el hielo del Polo Sur que detecta neutrinos llegados de lo más lejano del universo." },
+    /* 28 */ { nombre: "Anne Carson", fecha: "Nobel de Literatura 2026", foto: "anne-carson",
+             texto: "El Premio Nobel de Literatura 2026 fue para la escritora canadiense Anne Carson, poeta y estudiosa de la antigua Grecia." },
+    /* 29 */ { nombre: "Optogenética", fecha: "Nobel de Medicina 2026", foto: "optogenetica",
+             texto: "El Nobel de Medicina 2026 premió a Karl Deisseroth, Peter Hegemann y Georg Nagel por la optogenética, que permite encender y apagar neuronas con luz." },
+    /* 30 */ { nombre: "Edición genética", fecha: "2025", foto: "edicion-genetica",
+             texto: "En 2025, un bebé llamado KJ recibió un tratamiento de edición genética diseñado especialmente para él, contra una enfermedad muy rara. Fue un gran avance de la medicina personalizada." },
+    /* 31 */ { nombre: "Elon Musk", fecha: "30 de marzo de 2017", foto: "elon-musk",
+             texto: "SpaceX, la empresa que dirige Elon Musk, volvió a lanzar en 2017 un cohete Falcon 9 que ya había volado. Reutilizar cohetes ayuda a abaratar los viajes al espacio." },
+    /* 32 */ { nombre: "La NASA", fecha: "1 de octubre de 1958", foto: "nasa",
+             texto: "La NASA, la agencia espacial de Estados Unidos, empezó a trabajar en 1958, un año después de que la Unión Soviética lanzara el satélite Sputnik." },
+    /* 33 */ { nombre: "Katherine Johnson", fecha: "1962", foto: "katherine-johnson",
+             texto: "La matemática Katherine Johnson calculaba trayectorias en la NASA. Antes de orbitar la Tierra, el astronauta John Glenn pidió que ella revisara los cálculos de la computadora." },
+    /* 34 */ { nombre: "Margaret Hamilton", fecha: "1969", foto: "margaret-hamilton",
+             texto: "Margaret Hamilton dirigió el equipo que creó el programa de vuelo de las naves Apolo, clave para llegar a la Luna." },
+    /* 35 */ { nombre: "Christina Koch", fecha: "Abril de 2026", foto: "christina-koch",
+             texto: "En 2026, Christina Koch voló en la misión Artemis dos y se convirtió en la primera mujer en viajar alrededor de la Luna." },
+    /* 36 */ { nombre: "Mary Anning", fecha: "1811", foto: "mary-anning",
+             texto: "Siendo muy joven, Mary Anning ayudó a descubrir en Inglaterra uno de los primeros esqueletos de ictiosaurio. Fue una pionera de la paleontología." },
+    /* 37 */ { nombre: "El T. rex Sue", fecha: "12 de agosto de 1990", foto: "trex-sue",
+             texto: "En 1990, la paleontóloga Sue Hendrickson encontró uno de los esqueletos de Tyrannosaurus rex más completos. En su honor, el dinosaurio se llama Sue." },
+    /* 38 */ { nombre: "Tumba de Tutankamón", fecha: "4 de noviembre de 1922", foto: "tutankamon",
+             texto: "En 1922, el equipo de Howard Carter encontró la tumba del faraón Tutankamón, casi intacta, con su famosa máscara de oro." },
+    /* 39 */ { nombre: "Momias de Egipto", fecha: "Antiguo Egipto", foto: "momias",
+             texto: "Para momificar, los egipcios secaban el cuerpo con natrón, una sal natural, durante unos cuarenta días, y luego lo envolvían en vendas de lino." },
+    /* 40 */ { nombre: "Gran Pirámide de Guiza", fecha: "Hacia 2560 a. C.", foto: "piramide-guiza",
+             texto: "La Gran Pirámide de Guiza es la única de las siete maravillas del mundo antiguo que todavía está en pie." },
+    /* 41 */ { nombre: "Faro de Alejandría", fecha: "Siglo III a. C.", foto: "faro-alejandria",
+             texto: "El Faro de Alejandría, en Egipto, fue una de las siete maravillas antiguas. Guiaba a los barcos, hasta que varios terremotos lo destruyeron." },
+    /* 42 */ { nombre: "Siete maravillas antiguas", fecha: "Mundo antiguo", foto: "siete-maravillas",
+             texto: "Las siete maravillas antiguas fueron la Gran Pirámide, los Jardines Colgantes, el Templo de Artemisa, la estatua de Zeus, el Mausoleo de Halicarnaso, el Coloso de Rodas y el Faro de Alejandría." },
   ];
 
   // ===== Estado =====
