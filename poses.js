@@ -24,7 +24,12 @@ piel.appendChild(caja);
 const ruta = n => "poses/" + n + ".png?v=3";
 // descarga las posturas al abrir para que el cambio no parpadee
 const existe = {};                                  // qué imágenes se pudieron cargar (true/false); así sabemos si falta alguna
-function cargar(n) { if (n in existe) return; existe[n] = false; const i = new Image(); i.onload = () => { existe[n] = true; }; i.src = ruta(n); }
+function cargar(n) {
+  if (n in existe) return; existe[n] = false;
+  const i = new Image(); i.onload = () => { existe[n] = true; };
+  i.onerror = () => console.warn("poses.js: no se encontró " + ruta(n) + " (revisa que esté en la carpeta poses con ese nombre exacto)");
+  i.src = ruta(n);
+}
 [...new Set(Object.values(POSTURA))].forEach(p => ["", "-camisa", "-sombra"].forEach(x => cargar(p + x)));
 const hay = n => { cargar(n); return existe[n] === true; };
 
@@ -49,8 +54,11 @@ function revisar() {
     traje = document.body.classList.contains("traje-on") ? localStorage.getItem("rockyTraje") : null;
     camiseta = localStorage.getItem("rostroCamiseta");
   } catch (e) {}
-  if (p === "poder" && traje && !hay("poder-" + traje)) p = "cruzado";     // ese traje aún no tiene postura de poder
-  const ahora = [p, traje, camiseta].join("|");
+  if (p === "poder" && (!hay("poder") || (traje && !hay("poder-" + traje)))) p = "cruzado";   // sin imagen de poder (o de ese traje): brazos cruzados
+  if (p && (!hay(p) || (traje && !hay(p + "-" + traje)))) p = null;                          // sin imagen de la postura: se queda el cuerpo normal
+  const c = window.camisetas?.lista?.find(x => x.id === camiseta);
+  const conCamisa = !traje && p && c && !c.imagen && hay(p + "-camisa") && hay(p + "-sombra");
+  const ahora = [p, traje, camiseta, !!conCamisa].join("|");
   if (ahora === antes) return;
   antes = ahora;
   document.body.classList.toggle("pose-on", !!p);
@@ -59,9 +67,8 @@ function revisar() {
   if (capaTraje) capaTraje.style.visibility = p ? "hidden" : "";
   if (!p) return;
   let html = '<img alt="" src="' + ruta(p) + '">';
-  const c = window.camisetas?.lista?.find(x => x.id === camiseta);
   if (traje) html += '<img alt="" src="' + ruta(p + "-" + traje) + '">';
-  else if (c && !c.imagen) html += camisa(c, p);
+  else if (conCamisa) html += camisa(c, p);
   caja.innerHTML = html;
 }
 setInterval(revisar, 200);
