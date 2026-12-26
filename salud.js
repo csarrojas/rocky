@@ -13,7 +13,7 @@ const RUTINAS = {
   mayor: ["🌼 Adulto mayor", [
     ["Marcha sentado","En una silla firme, sin ruedas."],["Girar los tobillos","Primero uno y luego el otro."],
     ["Abrir y cerrar las manos","Con calma."],["Extender las rodillas","Sentado, una pierna a la vez."],
-   ["Hombros arriba y abajo","Suelta la tensión."],["Respiración profunda","Toma aire por la nariz y suéltalo lento."],["Equilibrio en un pie","Sujétate de una silla firme y cambia de pie."]]],
+    ["Hombros arriba y abajo","Suelta la tensión."],["Respiración profunda","Toma aire por la nariz y suéltalo lento."],["Equilibrio en un pie","Sujétate de una silla firme y cambia de pie."]]],
   pausa: ["🧘 Pausa activa", [
     ["Mira lejos","Descansa la vista mirando un punto distante."],["Estira el cuello","Inclina la cabeza a cada lado, sin forzar."],
     ["Ponte de pie","Estira los brazos hacia arriba."],["Camina un poco","Unos pasos por donde estés."]]]
@@ -26,6 +26,7 @@ try { datos = { ...datos, ...JSON.parse(localStorage.getItem(CLAVE)) }; } catch 
 const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(datos)); } catch (e) {} };
 function diaNuevo() { if (datos.dia !== hoy()) { datos.dia = hoy(); datos.vasos = 0; guardar(); } }
 
+const VASO = '<svg viewBox="0 0 24 30" width="28" height="35" style="vertical-align:middle;margin:2px" aria-label="vaso con agua"><path d="M4 11h16l-2 16H6z" fill="#4fc3f7"/><path d="M2 2h20l-3 26H5z" fill="none" stroke="#e9fff4" stroke-width="2" stroke-linejoin="round"/></svg>';
 let panel = null, reloj = null, candado = null;
 const slug = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ /g, "-");
 // Imagen de la carpeta "salud"; si todavía no existe, no se muestra
@@ -70,6 +71,7 @@ function inicio() {
   pantalla("💚 Salud", ["Rutinas en los últimos 7 días: " + semana], [
     ["🏃\nEjercicio", niveles], ["💧\nAgua", agua], ["🧘\nPausa activa", pausas], ["🚪\nSalir", cerrar]]);
   panel.className = "menu";
+  panel.querySelectorAll("button")[1].innerHTML = VASO + "\nAgua";
   panel.querySelector("h3").after(foto("portada"));
   const nota = document.createElement("small"); nota.textContent = AVISO; panel.appendChild(nota);
 }
@@ -126,11 +128,13 @@ function entrenar(k) {
 function agua() {
   parar(); diaNuevo();
   const sumar = n => () => { datos.vasos = Math.max(0, datos.vasos + n); guardar(); agua(); };
-  pantalla("💧 Agua de hoy", ["Vasos: " + datos.vasos + " de " + datos.meta, "💧".repeat(Math.min(datos.vasos, 20))], [
+  const [cuantos, fila] = pantalla("Agua de hoy", ["Vasos: " + datos.vasos + " de " + datos.meta, ""], [
     ["➕ Tomé un vaso", sumar(1)], ["➖ Quitar uno", sumar(-1)],
     ["Meta: " + datos.meta + " vasos (cambiar)", () => { datos.meta = datos.meta >= 10 ? 4 : datos.meta + 1; guardar(); agua(); }],
     [datos.agua ? "🔔 Recordatorio cada hora: sí" : "🔕 Recordatorio cada hora: no", () => { datos.agua = datos.agua ? 0 : Date.now() + 3600000; guardar(); agua(); }],
     ["⬅ Volver", inicio]]);
+  fila.innerHTML = VASO.repeat(Math.min(datos.vasos, 20));
+  cuantos.before(foto("agua"));
 }
 
 let cadaPausa = 45;
@@ -161,7 +165,7 @@ setInterval(() => {
     decir("Es hora de una pausa activa. ¿Nos movemos un poco?");
   } else {
     datos.agua = ahora + 3600000;
-    pantalla("💧 Un poco de agua", ["¿Tomamos un vaso?"], [["Ya lo tomé", () => { diaNuevo(); datos.vasos++; guardar(); cerrar(); }], ["Ahora no", cerrar]]);
+    pantalla("Un poco de agua", ["¿Tomamos un vaso?"], [["Ya lo tomé", () => { diaNuevo(); datos.vasos++; guardar(); cerrar(); }], ["Ahora no", cerrar]]);
     decir("Te recuerdo tomar un poco de agua.");
   }
   guardar();
