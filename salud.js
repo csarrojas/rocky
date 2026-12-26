@@ -13,7 +13,7 @@ const RUTINAS = {
   mayor: ["🌼 Adulto mayor", [
     ["Marcha sentado","En una silla firme, sin ruedas."],["Girar los tobillos","Primero uno y luego el otro."],
     ["Abrir y cerrar las manos","Con calma."],["Extender las rodillas","Sentado, una pierna a la vez."],
-    ["Hombros arriba y abajo","Suelta la tensión."],["Respiración profunda","Toma aire por la nariz y suéltalo lento."]]],
+   ["Hombros arriba y abajo","Suelta la tensión."],["Respiración profunda","Toma aire por la nariz y suéltalo lento."],["Equilibrio en un pie","Sujétate de una silla firme y cambia de pie."]]],
   pausa: ["🧘 Pausa activa", [
     ["Mira lejos","Descansa la vista mirando un punto distante."],["Estira el cuello","Inclina la cabeza a cada lado, sin forzar."],
     ["Ponte de pie","Estira los brazos hacia arriba."],["Camina un poco","Unos pasos por donde estés."]]]
