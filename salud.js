@@ -27,6 +27,15 @@ const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(datos))
 function diaNuevo() { if (datos.dia !== hoy()) { datos.dia = hoy(); datos.vasos = 0; guardar(); } }
 
 let panel = null, reloj = null, candado = null;
+const slug = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ /g, "-");
+// Imagen de la carpeta "salud"; si todavía no existe, no se muestra
+function foto(nombre) {
+  const img = new Image();
+  img.className = "foto"; img.alt = "";
+  img.onerror = () => img.remove();
+  img.src = "salud/" + slug(nombre) + ".jpg";
+  return img;
+}
 const decir = t => { if (typeof hablar === "function") hablar(t); };
 
 function parar() {
@@ -42,7 +51,9 @@ function pantalla(titulo, textos, botones) {
     ["click","pointerdown","pointerup","pointermove","touchstart","touchmove","touchend"]
       .forEach(ev => panel.addEventListener(ev, e => e.stopPropagation()));
     document.body.appendChild(panel);
+    document.body.classList.add("salud-on");
   }
+  panel.className = "";
   panel.innerHTML = "<h3></h3>";
   panel.firstChild.textContent = titulo;
   const ps = textos.map(t => { const p = document.createElement("p"); p.textContent = t; panel.appendChild(p); return p; });
@@ -54,10 +65,13 @@ function pantalla(titulo, textos, botones) {
 }
 
 function inicio() {
-  parar(); diaNuevo();
+  parar(); diaNuevo(); ultimoToque = Date.now();
   const semana = datos.rutinas.filter(t => Date.now() - t < 7 * 86400000).length;
-  pantalla("💚 Salud", ["Rutinas completadas en los últimos 7 días: " + semana, AVISO], [
-    ["🏃 Ejercicio guiado", niveles], ["💧 Agua", agua], ["🧘 Pausas activas", pausas], ["Salir", cerrar]]);
+  pantalla("💚 Salud", ["Rutinas en los últimos 7 días: " + semana], [
+    ["🏃\nEjercicio", niveles], ["💧\nAgua", agua], ["🧘\nPausa activa", pausas], ["🚪\nSalir", cerrar]]);
+  panel.className = "menu";
+  panel.querySelector("h3").after(foto("portada"));
+  const nota = document.createElement("small"); nota.textContent = AVISO; panel.appendChild(nota);
 }
 
 function niveles() {
@@ -70,10 +84,20 @@ function entrenar(k) {
   parar();
   const [titulo, pasos] = RUTINAS[k];
   let i = 0, descanso = true, seg = 8, pausado = false;
-  const [nombre, como, cuenta] = pantalla(titulo, ["Prepárate: " + pasos[0][0], pasos[0][1], ""], [
+  const [fase, nombre, como, cuenta] = pantalla(titulo, ["", pasos[0][0], pasos[0][1], ""], [
     ["⏸ Pausar", b => { pausado = !pausado; b.textContent = pausado ? "▶ Seguir" : "⏸ Pausar"; }],
     ["⏹ Terminar", inicio]]);
-  cuenta.className = "cuenta";
+  cuenta.className = "cuenta"; fase.className = "fase";
+  let imagen = null;
+  // tipo: "prep", "descanso" o "activo"
+  const mostrar = (tipo, paso) => {
+    panel.className = tipo;
+    fase.textContent = tipo === "activo" ? "💪 ¡HAZLO AHORA!" : tipo === "descanso" ? "😮‍💨 DESCANSA, no te muevas todavía" : "⏳ PREPÁRATE";
+    nombre.textContent = (tipo === "activo" ? "" : "Después: ") + paso[0];
+    como.textContent = paso[1];
+    imagen?.remove(); imagen = foto(paso[0]); nombre.after(imagen);
+  };
+  mostrar("prep", pasos[0]);
   cuenta.textContent = seg;
   decir("Prepárate. " + pasos[0][0] + ". " + pasos[0][1]);
   navigator.wakeLock?.request("screen").then(c => (candado = c)).catch(() => {});
@@ -83,12 +107,12 @@ function entrenar(k) {
     if (seg > 0) return;
     if (descanso) {
       descanso = false; seg = 40;
-      nombre.textContent = pasos[i][0]; como.textContent = pasos[i][1];
+      mostrar("activo", pasos[i]);
       decir("¡Vamos! " + pasos[i][0]);
     } else if (++i < pasos.length) {
       descanso = true; seg = 20;
-      nombre.textContent = "Descansa. Sigue: " + pasos[i][0]; como.textContent = pasos[i][1];
-      decir("Muy bien. Descansa. Sigue " + pasos[i][0]);
+      mostrar("descanso", pasos[i]);
+      decir("Muy bien. Ahora descansa veinte segundos. Después haremos " + pasos[i][0]);
     } else {
       datos.rutinas = [...datos.rutinas, Date.now()].slice(-50); guardar();
       parar();
@@ -118,7 +142,10 @@ function pausas() {
     ["⬅ Volver", inicio]]);
 }
 
-function cerrar() { parar(); panel?.remove(); panel = null; }
+function cerrar() {
+  parar(); panel?.remove(); panel = null; document.body.classList.remove("salud-on");
+  try { if (emo === "nerd") cara("neutral"); } catch (e) {}
+}
 
 // Avisos: esperan si Rocky está ocupado en un juego o sección
 setInterval(() => {
@@ -140,11 +167,33 @@ setInterval(() => {
   guardar();
 }, 30000);
 
+// Mientras Salud está abierta, Rocky no se duerme, no ronca y no sale el reloj de noche
+let ultimoToque = Date.now();
+document.addEventListener("pointerdown", () => (ultimoToque = Date.now()), true);
+setInterval(() => {
+  if (!panel) return;
+  // sin rutina en marcha y 10 minutos sin tocar: se cierra sola
+  if (!reloj && Date.now() - ultimoToque > 600000) return cerrar();
+  try { if (["neutral", "aburrido", "sueno", "dormir"].includes(emo)) cara("nerd"); } catch (e) {}
+  try { pararRonquido(); } catch (e) {}
+  if (window.relojNoche?.activo()) window.relojNoche.cerrar();
+}, 1000);
+
 const estilo = document.createElement("style");
 estilo.textContent = `
-  #salud{position:fixed;inset:0;z-index:40;overflow:auto;padding:16px;box-sizing:border-box;background:#06140f;color:#e9fff4;text-align:center;font-family:system-ui,sans-serif}
-  #salud button{display:block;width:100%;max-width:420px;margin:8px auto;padding:13px;background:#0f3a2b;color:#e9fff4;border:1px solid #3ecf8e;border-radius:14px;font-size:16px}
-  #salud p{max-width:460px;margin:10px auto;line-height:1.5;font-size:17px}
+  #salud{position:fixed;inset:0;z-index:40;overflow:auto;padding:16px;box-sizing:border-box;background:linear-gradient(#0b2b22,#06140f);color:#e9fff4;text-align:center;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center}
+  #salud>*{flex-shrink:0}
+  #salud h3{margin:4px;font-size:24px}
+  #salud button{width:100%;max-width:360px;margin:6px;padding:13px;background:#0f3a2b;color:#e9fff4;border:1px solid #3ecf8e;border-radius:18px;font-size:16px}
+  #salud.menu{flex-direction:row;flex-wrap:wrap;align-content:center}
+  #salud.menu h3,#salud.menu p,#salud.menu small{width:100%}
+  #salud.menu button{width:calc(50% - 16px);max-width:172px;aspect-ratio:1.25;white-space:pre-line;font-size:17px;line-height:1.9}
+  #salud small{opacity:.7;max-width:420px;margin-top:8px}
+  #salud img.foto{width:100%;max-width:340px;max-height:34vh;object-fit:contain;border-radius:20px;margin:8px auto}
+  #salud p{max-width:460px;margin:6px auto;line-height:1.4;font-size:17px}
+  #salud p.fase{font-size:22px;font-weight:700}
+  #salud.descanso{background:linear-gradient(#15396b,#08172e)}
+  #salud.activo{background:linear-gradient(#1c6b3f,#08281a)}
   #salud p.cuenta{font-size:84px;font-weight:700;color:#7dffb0;margin:4px}`;
 document.head.appendChild(estilo);
 
