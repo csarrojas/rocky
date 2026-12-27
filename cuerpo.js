@@ -187,10 +187,25 @@
   // ---------- Tamaños del cuerpo ----------
   let tam = 'grande';
   try { const g = localStorage.getItem(CLAVE_TAM); if (TAMANOS.includes(g)) tam = g; } catch (_) {}
-  const visible = e => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width > 0 && r.height > 0 && c.visibility !== 'hidden' && c.display !== 'none' && +c.opacity > 0.05; };
+  const opacidadReal = e => {                                // opacidad con la que de verdad se ve (cuenta también la de los contenedores)
+    let o = 1;
+    for (let n = e; n && n !== document.documentElement; n = n.parentElement) {
+      const c = getComputedStyle(n);
+      if (c.display === 'none' || c.visibility === 'hidden') return 0;
+      o *= +c.opacity;
+    }
+    return o;
+  };
+  const visible = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && opacidadReal(e) > 0.05; };
+  const IGNORAR = '#cuerpo,#face,#datoCard';                 // cosas que se llaman "fecha" pero no son el reloj (la ficha de los datos curiosos)
   const fondoDe = sel => {                                   // borde de abajo del texto más bajo que cumpla el selector
     let m = null;
-    try { document.querySelectorAll(sel).forEach(e => { if (e.closest('#cuerpo,#face') || !visible(e)) return; const b = e.getBoundingClientRect().bottom; m = m === null ? b : Math.max(m, b); }); } catch (_) {}
+    try { document.querySelectorAll(sel).forEach(e => {
+      if (e.closest(IGNORAR) || !visible(e)) return;
+      const b = e.getBoundingClientRect().bottom;
+      if (b > innerHeight * 0.5) return;                     // la fecha y el temporizador están arriba: lo que esté en la mitad de abajo no cuenta
+      m = m === null ? b : Math.max(m, b);
+    }); } catch (_) {}
     return m;
   };
   let yFecha = null, yTemp = null;
