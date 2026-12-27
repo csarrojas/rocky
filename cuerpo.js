@@ -138,6 +138,8 @@
     body.cuerpo-on.cuerpo-entra:not(.examen-on) #face{transition:scale .5s ease,translate .5s ease,rotate .5s ease}
     /* Los ojos se separan como en el dibujo, y lo que se dibuja alrededor de ellos (rubor, lágrimas, lentes) se separa igual */
     body.cuerpo-on:not(.examen-on) :is(#eyes,#rubor,#lagrimas){gap:var(--gapO)}
+    /* Los datos curiosos apagan la cara cuando sale la foto (porque la foto reemplazaba a los ojos); con el cuerpo puesto los ojos se quedan, con su cara de intriga */
+    body.cuerpo-on.dato-on #face{opacity:1 !important}
     /* Al mirar a un lado los ojos se mueven menos, para no salirse del rostro (las emociones con animación propia no se afectan) */
     body.cuerpo-on:not(.examen-on) #eyes{transform:translate(calc(var(--lx,0px) * ${MIRADA}),calc(var(--ly,0px) * ${MIRADA}))}
     body.cuerpo-on:not(.examen-on) #lentes{gap:calc(var(--gapO) - 8vmin)}
