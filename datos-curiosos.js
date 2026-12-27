@@ -301,5 +301,31 @@
     else { poner(true); conDespierto(() => hablar('¡Genial! Cuando me aburra, te contaré datos curiosos.')); }
   };
 
+  // ===== CRÉDITOS DE LAS FOTOS =====
+  // [nombre, autor, licencia, página en Wikimedia Commons]
+  const CREDITOS = [
+    ['Mary Anning', 'Carbonmoon (escultura de Denise Dutton)', 'CC BY-SA 4.0', 'Mary_Anning_statue_(cropped).jpg'],
+    ['Anne Carson', 'Jay Dixit', 'CC BY-SA 4.0', 'Anne_Carson,_poet,_at_the_2024_National_Book_Awards.jpg'],
+    ['Francis Halzen', 'Marlene Landu', 'CC BY-SA 4.0', 'Francis_Halzen_in_2026_2_(cropped).jpg'],
+    ['Elon Musk', 'Steve Jurvetson', 'CC BY 2.0', 'Elon_Musk_2015.jpg'],
+    ['Katherine Johnson', 'NASA', 'Dominio público', 'Katherine_Johnson_1983_(cropped).jpg'],
+    ['Margaret Hamilton', 'Daphne Weld Nichols', 'CC BY-SA 3.0', 'Margaret_Hamilton_1995.jpg'],
+    ['Christina Koch', 'Josh Valcarcel / NASA', 'Dominio público', 'Jsc2023e0016435_alt.jpg']
+  ];
+  const LICENCIAS = { 'CC BY-SA 4.0': 'by-sa/4.0', 'CC BY-SA 3.0': 'by-sa/3.0', 'CC BY 2.0': 'by/2.0' };
+  const verCreditos = () => {
+    const caja = document.createElement('div');
+    caja.style.cssText = 'position:fixed;inset:0;z-index:9999;overflow:auto;padding:24px 16px;background:#04070d;color:#e8fbff;text-align:center;font:15px/1.5 system-ui';
+    caja.innerHTML = '<h3>📷 Créditos de las fotos</h3><p>Todas reducidas de tamaño.</p>' +
+      CREDITOS.map(([n, autor, lic, f]) => `<p><b>${n}</b><br>Foto: ${autor}<br>` +
+        (LICENCIAS[lic] ? `<a style="color:#6af4ff" target="_blank" href="https://creativecommons.org/licenses/${LICENCIAS[lic]}/">${lic}</a>` : lic) +
+        ` · <a style="color:#6af4ff" target="_blank" href="https://commons.wikimedia.org/wiki/File:${f}">fuente</a></p>`).join('') +
+      '<button style="padding:12px 24px;border-radius:14px">Cerrar</button>';
+    ['click', 'pointerdown', 'touchstart'].forEach(ev => caja.addEventListener(ev, e => e.stopPropagation()));
+    caja.querySelector('button').onclick = () => caja.remove();
+    document.body.appendChild(caja);
+  };
+  agregarBoton('📷 créditos de fotos', verCreditos);
+
   window.datosCuriosos = { decir: pedirUno, lista: DATOS.map(d => d.texto), activar: poner };
 }
