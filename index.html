@@ -181,6 +181,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) keep
     { imgs: ['11.jpeg', '12.jpeg', '13.jpeg', '14.jpeg'], secuencia: [[0, 2250], [1, 4500], [2, 6750], [3, 9000]], fondo: 'linear-gradient(#2a1d14,#150c07 60%,#000)', fechas: [1201, 106], peso: 3 },
     // Rocky y su dron: prepara el dron, despega, vuela y aterriza. 4 imágenes, 2,25 s cada una.
     { imgs: ['pres6-1.jpg', 'pres6-2.jpg', 'pres6-3.jpg', 'pres6-4.jpg'], secuencia: [[0, 2250], [1, 4500], [2, 6750], [3, 9000]], fondo: 'linear-gradient(#9dbfdc,#6f9a58 62%,#2b4a22)' },
+    // Rocky en su taller: arma un reloj, lo suelda, lo prueba y al final funciona (y el dron vuela). 4 imágenes, 2,25 s cada una.
+    { imgs: ['pres7-1.jpg', 'pres7-2.jpg', 'pres7-3.jpg', 'pres7-4.jpg'], secuencia: [[0, 2250], [1, 4500], [2, 6750], [3, 9000]], fondo: 'linear-gradient(#1b2330,#0d1118 60%,#05070a)' },
   ];
   const hoy = new Date(), mmdd = (hoy.getMonth() + 1) * 100 + hoy.getDate();
   const enFechas = f => !f || (f[0] <= f[1] ? mmdd >= f[0] && mmdd <= f[1] : mmdd >= f[0] || mmdd <= f[1]);   // admite rangos que cruzan el año
