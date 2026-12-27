@@ -165,24 +165,24 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) keep
   const TOTAL = 9000;
   const sp = document.getElementById('splash');
   // ===== PRESENTACIONES: al abrir la app se elige UNA al azar (y no repite la de la vez anterior) =====
-  //   imgs      = archivos de imagen de esa presentación
+  //   imgs      = archivos de imagen de esa presentación (van en la carpeta presentaciones/, con nombre presN-M: N = presentación, M = orden)
   //   secuencia = [número de imagen (0 = la primera), hasta qué milisegundo se muestra]; el último debe llegar a 9000
   //   fondo     = color que se ve a los lados cuando el celular está en horizontal (null = el azul de siempre)
   //   fechas    = (opcional) solo sale entre esas fechas, como [MMDD inicio, MMDD fin]. Ej.: [1201, 106] = del 1 de diciembre al 6 de enero
   //   peso      = (opcional) qué tan seguido sale frente a las demás (1 = igual que las otras; 3 = el triple de seguido)
   // Para agregar otra presentación, añade un bloque más a esta lista. Para probar una en especial: ?pres=2 al final de la dirección.
   const PRESENTACIONES = [
- //   { imgs: ['1.jpg', '2.jpg', '3.jpg', '4.jpg'], secuencia: [[0, 2000], [1, 4000], [0, 6000], [2, 7000], [3, 9000]], fondo: null },
+ //   { imgs: ['pres1-1.jpg', 'pres1-2.jpg', 'pres1-3.jpg', 'pres1-4.jpg'], secuencia: [[0, 2000], [1, 4000], [0, 6000], [2, 7000], [3, 9000]], fondo: null },
  //   { imgs: ['pres2-1.jpg', 'pres2-2.jpg', 'pres2-3.jpg'], secuencia: [[0, 3000], [1, 6000], [2, 9000]], fondo: 'linear-gradient(#5a0a0f,#1a0305 60%,#000)' },
  //   { imgs: ['pres3-1.jpg', 'pres3-2.jpg', 'pres3-3.jpg'], secuencia: [[0, 3000], [1, 6000], [2, 9000]], fondo: 'linear-gradient(#6e4b5c,#d2692a 60%,#2a1810)' },
  //   { imgs: ['pres4-1.jpg', 'pres4-2.jpg', 'pres4-3.jpg', 'pres4-4.jpg'], secuencia: [[0, 2000], [1, 4000], [2, 6000], [3, 9000]], fondo: null },
  //   { imgs: ['pres5-1.jpg', 'pres5-2.jpg', 'pres5-3.jpg'], secuencia: [[0, 3000], [1, 6000], [2, 9000]], fondo: 'linear-gradient(#222,#0b0b0b 60%,#000)' },
-    // Navidad: 4 imágenes, 2,25 s cada una. Solo del 1 de diciembre al 6 de enero, y sale más seguido (peso 3).
-//    { imgs: ['11.jpeg', '12.jpeg', '13.jpeg', '14.jpeg'], secuencia: [[0, 2250], [1, 4500], [2, 6750], [3, 9000]], fondo: 'linear-gradient(#2a1d14,#150c07 60%,#000)', fechas: [1201, 106], peso: 3 },
     // Rocky y su dron: prepara el dron, despega, vuela y aterriza. 4 imágenes, 2,25 s cada una.
     { imgs: ['pres6-1.jpg', 'pres6-2.jpg', 'pres6-3.jpg', 'pres6-4.jpg'], secuencia: [[0, 2250], [1, 4500], [2, 6750], [3, 9000]], fondo: 'linear-gradient(#9dbfdc,#6f9a58 62%,#2b4a22)' },
     // Rocky en su taller: arma un reloj, lo suelda, lo prueba y al final funciona (y el dron vuela). 4 imágenes, 2,25 s cada una.
   //  { imgs: ['pres7-1.jpg', 'pres7-2.jpg', 'pres7-3.jpg', 'pres7-4.jpg'], secuencia: [[0, 2250], [1, 4500], [2, 6750], [3, 9000]], fondo: 'linear-gradient(#1b2330,#0d1118 60%,#05070a)' },
+    // Navidad: 4 imágenes, 2,25 s cada una. Solo del 1 de diciembre al 6 de enero, y sale más seguido (peso 3).
+//    { imgs: ['pres8-1.jpeg', 'pres8-2.jpeg', 'pres8-3.jpeg', 'pres8-4.jpeg'], secuencia: [[0, 2250], [1, 4500], [2, 6750], [3, 9000]], fondo: 'linear-gradient(#2a1d14,#150c07 60%,#000)', fechas: [1201, 106], peso: 3 },
   ];
   const hoy = new Date(), mmdd = (hoy.getMonth() + 1) * 100 + hoy.getDate();
   const enFechas = f => !f || (f[0] <= f[1] ? mmdd >= f[0] && mmdd <= f[1] : mmdd >= f[0] || mmdd <= f[1]);   // admite rangos que cruzan el año
@@ -205,7 +205,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) keep
   if (pres.fondo) sp.style.background = pres.fondo;
   const imgs = pres.imgs.map((src, n) => {
     const im = document.createElement('img');
-    im.src = src; im.alt = '';
+    im.src = 'presentaciones/' + src; im.alt = '';
     if (n === 0) im.className = 'on';
     sp.insertBefore(im, document.getElementById('carga'));
     return im;
