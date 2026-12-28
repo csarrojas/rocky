@@ -42,13 +42,14 @@
 
   // Perspectiva: z es la distancia; lado -0.5..0.5 es la pista
   function P(lado, z, alto, W, H) {
-    return [W / 2 + (lado - (e.x - 0.5)) * W * 1.5 / z, H * 0.4 + (H * 0.42 - (alto || 0) * H) / z];
+    return [W / 2 + (lado - (e.x - 0.5)) * W * 1.5 / z + (e.curva || 0) * z * W * 0.016, H * 0.4 + (H * 0.42 - (alto || 0) * H) / z];
   }
 
   function paisaje(W, H) {
     c.fillStyle = degradado(0, H * 0.4, '#2f78c4', '#dcecf7'); c.fillRect(0, 0, W, H * 0.4);
     c.fillStyle = degradado(H * 0.4, H, '#a7a89f', '#57584f'); c.fillRect(0, H * 0.4, W, H);
-    forma(degradado(H * 0.4, H * 0.8, '#8b9098', '#34373e'), [P(-0.5, 40, 0, W, H), P(0.5, 40, 0, W, H), P(0.5, 0.8, 0, W, H), P(-0.5, 0.8, 0, W, H)]);
+    const zs = [0.8, 1.2, 1.7, 2.4, 3.3, 4.5, 6, 8, 11, 15, 20, 27, 40];
+    forma(degradado(H * 0.4, H * 0.8, '#8b9098', '#34373e'), [...zs.map(z => P(-0.5, z, 0, W, H)), ...[...zs].reverse().map(z => P(0.5, z, 0, W, H))]);
     const d = e.dist / 7, colores = ['#8d5a48', '#b9a58c', '#6f7d8c', '#a4735a'];
     for (let n = Math.floor(d / 3) + 13; n * 3 - d > -2; n--) {
       const z = Math.max(0.7, n * 3 - d), z2 = Math.max(0.7, z + 2.7);
@@ -92,30 +93,83 @@
     forma(t, [[W, 0], [W * 0.82, H * 0.08], [W * 0.94, H * 0.72], [W, H * 0.73]]);
     caja(W * 0.56, H * 0.1, W * 0.2, H * 0.11, 10, t);
     caja(W * 0.57, H * 0.115, W * 0.18, H * 0.08, 6, degradado(H * 0.11, H * 0.2, '#9cc4e6', '#50555c'));
-    forma(degradado(H * 0.67, H * 0.77, '#ff4d45', '#8f0f12'), [[0, H * 0.75], [W * 0.3, H * 0.67], [W * 0.7, H * 0.67], [W, H * 0.73], [W, H], [0, H]]);
-    forma(degradado(H * 0.71, H, '#33353b', '#08080a'), [[0, H * 0.79], [W * 0.3, H * 0.72], [W * 0.7, H * 0.72], [W, H * 0.77], [W, H], [0, H]]);
-    caja(W * 0.68, H * 0.76, W * 0.17, H * 0.17, 10, '#05070a');
-    c.fillStyle = '#7fd4ff'; c.textAlign = 'center'; c.font = `bold ${H * 0.045}px system-ui`;
-    c.fillText('Rocky', W * 0.765, H * 0.86);
-    const R = H * 0.3;
-    c.save(); c.translate(W / 2, H * 0.98); c.rotate(dir * 0.6);
-    c.strokeStyle = '#0a0a0c'; c.lineWidth = R * 0.19; c.lineCap = 'round';
-    c.beginPath(); c.arc(0, 0, R, 0, 7); c.moveTo(-R, 0); c.lineTo(R, 0); c.moveTo(0, 0); c.lineTo(0, R); c.stroke();
-    c.strokeStyle = '#4a4d55'; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, R * 1.03, 3.5, 5.9); c.stroke();
-    caja(-R * 0.35, -R * 0.2, R * 0.7, R * 0.42, R * 0.12, '#202228');
-    [-1, 1].forEach(l => {
-      c.strokeStyle = '#b97a55'; c.lineWidth = R * 0.2;
-      c.beginPath(); c.moveTo(l * R * 1.35, R * 0.6); c.lineTo(l * R * 0.95, -R * 0.35); c.stroke();
-      c.fillStyle = '#c98a62'; c.beginPath(); c.arc(l * R * 0.93, -R * 0.38, R * 0.15, 0, 7); c.fill();
+    // Tablero: capó, cubierta acolchada, rejillas y pantalla
+    forma(degradado(H * 0.66, H * 0.76, '#ff5a50', '#7d0a0e'), [[0, H * 0.74], [W * 0.3, H * 0.66], [W * 0.7, H * 0.66], [W, H * 0.72], [W, H], [0, H]]);
+    forma(degradado(H * 0.69, H, '#454850', '#08080a'), [[0, H * 0.77], [W * 0.28, H * 0.7], [W * 0.72, H * 0.7], [W, H * 0.75], [W, H], [0, H]]);
+    c.strokeStyle = '#8a3b3b'; c.lineWidth = 1.5; c.setLineDash([5, 5]);
+    c.beginPath(); c.moveTo(0, H * 0.8); c.quadraticCurveTo(W / 2, H * 0.68, W, H * 0.78); c.stroke(); c.setLineDash([]);
+    [0.1, 0.87].forEach(k => {
+      caja(W * k - H * 0.09, H * 0.81, H * 0.18, H * 0.09, 12, '#b9bec7');
+      caja(W * k - H * 0.08, H * 0.82, H * 0.16, H * 0.07, 9, '#0a0b0d');
+      for (let n = 1; n < 4; n++) caja(W * k - H * 0.07, H * (0.82 + n * 0.017), H * 0.14, 2, 1, '#5b6069');
     });
-    c.restore();
+    const px = W * 0.67, pw = W * 0.14, py = H * 0.75, ph = H * 0.16;
+    caja(px - 5, py - 5, pw + 10, ph + 10, 10, '#15161a'); caja(px, py, pw, ph, 6, degradado(py, py + ph, '#14385c', '#06101d'));
+    c.strokeStyle = '#4fd0ff'; c.lineWidth = 3; c.beginPath(); c.moveTo(px + pw / 2, py + ph * 0.85);
+    c.quadraticCurveTo(px + pw / 2, py + ph * 0.5, px + pw * (0.5 + (e.curva || 0) * 0.35), py + ph * 0.25); c.stroke();
+    c.fillStyle = '#cfefff'; c.textAlign = 'center'; c.font = `bold ${H * 0.035}px system-ui`; c.fillText('Rocky GPS', px + pw / 2, py + ph * 0.2);
+    // Cuadro de instrumentos
+    caja(W / 2 - H * 0.27, H * 0.56, H * 0.54, H * 0.2, H * 0.09, '#101114');
     [-1, 1].forEach(l => {
-      const x = W / 2 + l * H * 0.11, y = H * 0.625, r = H * 0.075;
-      c.fillStyle = '#08090c'; c.strokeStyle = '#c9cdd4'; c.lineWidth = 3;
+      const x = W / 2 + l * H * 0.15, y = H * 0.655, r = H * 0.085;
+      c.fillStyle = '#05060a'; c.strokeStyle = '#d5d9e0'; c.lineWidth = 3;
       c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.stroke();
-      const a = Math.PI * (0.8 + e.v * (l > 0 ? 1 : 0.7));
-      c.strokeStyle = '#ff3b30'; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * r * 0.8, y + Math.sin(a) * r * 0.8); c.stroke();
+      c.lineWidth = 2;
+      for (let n = 0; n <= 10; n++) {
+        const a = Math.PI * (0.75 + n * 0.15);
+        c.strokeStyle = n > 7 ? '#ff3b30' : '#eee'; c.beginPath();
+        c.moveTo(x + Math.cos(a) * r * 0.72, y + Math.sin(a) * r * 0.72); c.lineTo(x + Math.cos(a) * r * 0.9, y + Math.sin(a) * r * 0.9); c.stroke();
+      }
+      const a = Math.PI * (0.75 + e.v * (l > 0 ? 1.1 : 0.8));
+      c.strokeStyle = '#ff6a3d'; c.lineWidth = 3; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * r * 0.75, y + Math.sin(a) * r * 0.75); c.stroke();
     });
+    c.fillStyle = '#7fe3ff'; c.font = `bold ${H * 0.05}px system-ui`; c.fillText(e.v * 120 | 0, W / 2, H * 0.66);
+    volante(W, H, dir);
+  }
+
+  function trazo(color, ancho, x1, y1, cx, cy, x2, y2) {
+    c.strokeStyle = color; c.lineWidth = ancho; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(x1, y1); c.quadraticCurveTo(cx, cy, x2, y2); c.stroke();
+  }
+  function aro(r, ancho, color, desde, hasta) {
+    c.strokeStyle = color; c.lineWidth = ancho; c.beginPath(); c.arc(0, 0, r, desde || 0, hasta || 7); c.stroke();
+  }
+
+  function volante(W, H, dir) {
+    const R = H * 0.31;
+    e.giro = (e.giro || 0) + (dir * 0.55 + (e.curva || 0) * 0.25 - (e.giro || 0)) * 0.15; // giro suave
+    c.save(); c.translate(W / 2, H * 0.99); c.rotate(e.giro);
+    // Radios metálicos y aro de cuero con brillo y costura
+    [[-R, -R * 0.05], [R, -R * 0.05], [0, R]].forEach(p => {
+      trazo('#8d929b', R * 0.17, 0, 0, p[0] / 2, p[1] / 2, p[0], p[1]);
+      trazo('#d8dce2', R * 0.04, 0, 0, p[0] / 2, p[1] / 2 - 4, p[0], p[1]);
+    });
+    aro(R, R * 0.2, '#0b0b0d'); aro(R, R * 0.14, '#202127'); aro(R * 1.04, R * 0.035, '#62656e', 3.4, 6);
+    c.setLineDash([3, 6]); aro(R * 0.93, 1.5, '#d8453d'); c.setLineDash([]);
+    caja(-R * 0.4, -R * 0.24, R * 0.8, R * 0.5, R * 0.18, degradado(-R * 0.24, R * 0.26, '#3b3e46', '#121317'));
+    c.fillStyle = '#e8ebf0'; c.textAlign = 'center'; c.font = `bold ${R * 0.2}px system-ui`; c.fillText('R', 0, R * 0.08);
+    [-0.62, -0.52, 0.52, 0.62].forEach(k => caja(R * k - 4, -R * 0.1, 8, R * 0.09, 3, '#c9cdd4'));
+    [-1, 1].forEach(l => mano(l, R));
+    c.restore();
+  }
+
+  // Mano derecha (l = 1) o izquierda (l = -1) agarrando el volante a las 10 y 2
+  function mano(l, R) {
+    c.save(); c.scale(l, 1);
+    const x = R * 0.9, y = -R * 0.44;
+    const piel = c.createLinearGradient(x - R * 0.2, y, x + R * 0.4, y + R * 0.3);
+    piel.addColorStop(0, '#e2a87e'); piel.addColorStop(1, '#8f5638');
+    forma(piel, [[x - R * 0.02, y + R * 0.1], [x + R * 0.2, y], [x + R * 0.82, R * 0.75], [x + R * 0.38, R * 0.95]]); // antebrazo
+    forma('#27406b', [[x + R * 0.3, R * 0.25], [x + R * 0.57, R * 0.13], [x + R * 0.95, R * 0.9], [x + R * 0.36, R * 1.15]]); // manga
+    c.fillStyle = piel; c.beginPath(); c.ellipse(x + R * 0.08, y + R * 0.03, R * 0.14, R * 0.2, -0.5, 0, 7); c.fill(); // palma
+    for (let n = 0; n < 4; n++) {                              // cuatro dedos envolviendo el aro
+      const dy = y - R * 0.14 + n * R * 0.09, dx = x + n * R * 0.035;
+      trazo('#7a482f', R * 0.09, dx + R * 0.09, dy, dx - R * 0.04, dy - R * 0.08, dx - R * 0.15, dy + R * 0.02);
+      trazo(piel, R * 0.072, dx + R * 0.09, dy, dx - R * 0.04, dy - R * 0.08, dx - R * 0.15, dy + R * 0.02);
+      trazo('#f0c4a2', R * 0.028, dx - R * 0.14, dy + R * 0.015, dx - R * 0.14, dy + R * 0.015, dx - R * 0.15, dy + R * 0.02); // uña
+    }
+    trazo(piel, R * 0.1, x + R * 0.05, y + R * 0.18, x - R * 0.13, y + R * 0.2, x - R * 0.14, y + R * 0.06); // pulgar
+    c.restore();
   }
 
   function cuadro(t) {
@@ -127,6 +181,9 @@
     if (H <= W && e.vidas > 0) {
       e.v += (Math.min(1.2, 0.5 + e.dist / 3000) - e.v) * dt;
       e.x = Math.max(0.12, Math.min(0.88, e.x + dir * dt * 0.7));
+      // La curva cambia con la distancia y empuja el auto hacia afuera
+      e.curva = Math.sin(e.dist / 90) * Math.max(-1, Math.min(1, Math.sin(e.dist / 230 + 1) * 2));
+      e.x = Math.max(0.12, Math.min(0.88, e.x - e.curva * e.v * dt * 0.25));
       e.dist += e.v * dt * 60; e.inmune -= dt; e.sig -= e.v * dt;
       if (e.sig <= 0) {
         e.cosas.push({ x: [0.17, 0.5, 0.83][Math.random() * 3 | 0], z: 30, moneda: Math.random() < 0.35,
