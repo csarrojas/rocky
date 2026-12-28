@@ -111,10 +111,17 @@
 
   window.abrirCarrera = async function () {
     if (raiz) return;
+    if (typeof detenerEscucha === 'function') detenerEscucha(); // que no escuche durante el juego
     raiz = document.createElement('div'); raiz.id = 'cr';
     raiz.innerHTML = `<style>${css}</style><canvas></canvas><div class="aviso">Gira el celular<br>en horizontal</div>`;
     document.body.appendChild(raiz);
     cv = raiz.querySelector('canvas'); c = cv.getContext('2d');
+    // Si se abrió por voz, el primer toque activa el sonido y la pantalla completa
+    raiz.addEventListener('pointerup', async ev => {
+      if (!raiz || ev.target.textContent === 'Salir') return;
+      audio.resume();
+      if (!document.fullscreenElement) try { await raiz.requestFullscreen(); await screen.orientation.lock('landscape'); } catch (x) {}
+    });
     cv.onpointerdown = () => { if (e.vidas <= 0) nuevo(); };
     boton('◀', 'left:3vw;bottom:8vh', 'izq');
     boton('▶', 'left:calc(3vw + 21vh);bottom:8vh', 'der');
@@ -133,17 +140,19 @@
     try { await raiz.requestFullscreen(); await screen.orientation.lock('landscape'); } catch (x) {}
   };
 
-  // Pone el botón "Carrera" junto al de Rodante
-  function ponerBoton() {
-    if (document.getElementById('btn-carrera')) return;
-    const ref = [...document.querySelectorAll('button, a, [onclick]')].find(b => /rodante/i.test(b.textContent) && b.textContent.length < 40);
-    if (!ref) return;
-    const b = ref.cloneNode(false);
-    b.id = 'btn-carrera'; b.removeAttribute('onclick'); b.removeAttribute('href');
-    b.textContent = '🏎️ Carrera';
-    b.addEventListener('click', ev => { ev.stopPropagation(); window.abrirCarrera(); });
-    ref.after(b);
+  // Botón en el panel, sección Juegos
+  if (window.panel) window.panel.agregar('juegos', '🏎️ Carrera', () => window.abrirCarrera());
+
+  // Orden por voz: "Rocky, carrera", "jugar carrera", "abre la carrera"
+  if (typeof oyo === 'function') {
+    const oyoAntes = oyo;
+    oyo = function (texto) {
+      const t = texto.toLowerCase();
+      if (/\bcarreras?\b/.test(t) && /\b(rocky|roky|rocki|roqui|jugar|juguemos|juega|abre|abrir|pon)\b/.test(t)) {
+        window.abrirCarrera();
+        return;
+      }
+      return oyoAntes(texto);
+    };
   }
-  new MutationObserver(ponerBoton).observe(document.documentElement, { childList: true, subtree: true });
-  ponerBoton();
 })();
