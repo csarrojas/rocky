@@ -2,6 +2,9 @@
 (() => {
   const estilo = document.createElement('style');
   estilo.textContent = `
+  /* Los juegos quedan por encima de los botones flotantes (post-it, agenda...) */
+  body #bj,body #ah,body #sd{z-index:99990}
+
   /* ===== BLACKJACK ===== */
   body #bj{--cw:clamp(60px,min(23vw,13vh),130px)}
   body #bj .bj-panel{top:0;bottom:0;width:100%;max-height:none;border:0;border-radius:0;display:flex;flex-direction:column;
