@@ -1,7 +1,25 @@
 // Carrera de Rocky: juego independiente con mando en pantalla
 (function () {
-  // Ruta: mayormente recta, con pocas curvas [inicio, fin, dirección] en metros
-  const META = 3000, CURVAS = [[500, 680, 1], [1300, 1480, -1], [2200, 2380, 1]];
+  // Pistas [largo en metros, pausa entre autos, esquinas del circuito]
+  const NIVELES = [
+    [2400, 0.95, [[35,55],[95,55],[95,5],[5,5],[5,55]]],
+    [3400, 0.75, [[30,55],[95,55],[95,5],[62,5],[62,30],[36,30],[36,5],[5,5],[5,55]]],
+    [4600, 0.6, [[30,55],[95,55],[95,36],[68,36],[68,20],[95,20],[95,4],[48,4],[48,39],[28,39],[28,4],[5,4],[5,55]]]];
+  let META, PAUSA, PISTA, CURVAS, nivel = 1;
+  const largo = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+  function elegirNivel(n) {
+    nivel = n; [META, PAUSA, PISTA] = NIVELES[n - 1];
+    const vuelta = PISTA.concat([PISTA[0]]);
+    const total = vuelta.slice(1).reduce((t, p, i) => t + largo(vuelta[i], p), 0);
+    let d = 0; CURVAS = [];
+    for (let i = 1; i < PISTA.length; i++) {
+      const a = PISTA[i - 1], b = PISTA[i], n2 = vuelta[i + 1];
+      d += largo(a, b) * META / total;
+      const giro = Math.sign((b[0] - a[0]) * (n2[1] - b[1]) - (b[1] - a[1]) * (n2[0] - b[0]));
+      if (giro) CURVAS.push([d - 70, d + 70, giro]);
+    }
+  }
+  elegirNivel(1);
   function curvaEn(d) {
     const k = CURVAS.find(k => d > k[0] && d < k[1]);
     return k ? k[2] * Math.sin(Math.PI * (d - k[0]) / (k[1] - k[0])) : 0;
@@ -15,40 +33,56 @@
     } catch (x) {}
     return 'Piloto';
   }
-  // Autos: [nombre, color, color oscuro, velocidad, manejo]
-  const AUTOS = [['Rayo', '#e5262d', '#6d080c', 1.2, 0.85], ['Cóndor', '#1668d8', '#072c66', 1, 1],
-    ['Puma', '#f5c518', '#7a5c00', 1.1, 0.92], ['Zorro', '#f2701d', '#7a2f00', 0.9, 1.2]];
+  // Autos: [nombre, color, color oscuro, velocidad, manejo, imagen]
+  const AUTOS = [['Rayo', '#e5262d', '#6d080c', 1.2, 0.85, 'rojo'], ['Cóndor', '#1668d8', '#072c66', 1, 1, 'azul'],
+    ['Puma', '#f5c518', '#7a5c00', 1.1, 0.92, 'amarillo'], ['Selva', '#22b83a', '#0b5218', 0.9, 1.2, 'verde']];
   let mio = AUTOS[0], listo = false;
 
-  // Dibuja la ruta (con las mismas curvas de la carrera) dentro de un rectángulo
-  function ruta(rx, ry, rw, rh, avance, grosor) {
-    let x = 0, y = 0, h = -0.6; const p = [[0, 0]];
-    for (let d = 10; d <= META; d += 10) { h += curvaEn(d) * 0.137; x += Math.cos(h); y += Math.sin(h); p.push([x, y]); }
-    const xs = p.map(q => q[0]), ys = p.map(q => q[1]), x0 = Math.min(...xs), y0 = Math.min(...ys);
-    const an = Math.max(...xs) - x0, al = Math.max(...ys) - y0, k = Math.min(rw / an, rh / al);
-    const q = p.map(v => [rx + (rw - an * k) / 2 + (v[0] - x0) * k, ry + (rh - al * k) / 2 + (v[1] - y0) * k]);
-    const n = Math.min(p.length - 1, Math.floor(avance / 10));
-    [[q, '#f4ead0', grosor * 1.7], [q, '#3b3f48', grosor], [q.slice(0, n + 1), '#39ff14', grosor * 0.4]].forEach(([pts, color, ancho]) => {
-      c.strokeStyle = color; c.lineWidth = ancho; c.lineJoin = c.lineCap = 'round'; c.beginPath();
-      pts.forEach(v => c.lineTo(v[0], v[1])); c.stroke();
+  // Circuito visto desde arriba: césped, árboles, pianos, salida y posición
+  function ruta(rx, ry, rw, rh, avance) {
+    const k = Math.min(rw / 100, rh / 60), ox = rx + (rw - 100 * k) / 2, oy = ry + (rh - 60 * k) / 2;
+    const q = PISTA.map(p => [ox + p[0] * k, oy + p[1] * k]);
+    c.fillStyle = '#6f9a1f'; c.fillRect(rx, ry, rw, rh);
+    for (let i = 0; i < 40; i++) {
+      c.fillStyle = i % 3 ? '#4d6e18' : '#3d5a12'; c.beginPath();
+      c.arc(rx + (i * 61.8 % 97) / 97 * rw, ry + (i * 38.2 % 89) / 89 * rh, k * 1.3, 0, 7); c.fill();
+    }
+    [['#c0261f', 45, 46, 16, 5], ['#3a3d44', 74, 44, 12, 5], ['#6a22c9', 11, 43, 5, 7]].forEach(b => caja(ox + b[1] * k, oy + b[2] * k, b[3] * k, b[4] * k, k, b[0]));
+    const camino = () => {
+      const fin = q.concat([q[0], q[1]]);
+      c.beginPath(); c.moveTo(...q[0]);
+      for (let i = 1; i < fin.length - 1; i++) c.arcTo(...fin[i], ...fin[i + 1], k * 5);
+    };
+    c.lineJoin = c.lineCap = 'round';
+    [[7.4, '#ecd9a6', []], [6, '#fff', []], [6, '#d22', [k * 2, k * 2]], [4.6, '#3a3d44', []], [0.35, '#fff', [k * 1.5, k * 2]]].forEach(([w, col, raya]) => {
+      c.lineWidth = w * k; c.strokeStyle = col; c.setLineDash(raya); camino(); c.stroke();
     });
-    [[q[n], '#ff3b30'], [q[q.length - 1], '#fff']].forEach(([v, color]) => { c.fillStyle = color; c.beginPath(); c.arc(v[0], v[1], grosor * 0.6, 0, 7); c.fill(); });
+    c.setLineDash([]);
+    for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#000' : '#fff'; c.fillRect(q[0][0] + (i > 3) * k, q[0][1] + (i % 4 - 2) * k, k, k); }
+    // posición del jugador sobre la vuelta
+    const v = q.concat([q[0]]), tramos = v.slice(1).map((p, i) => largo(v[i], p));
+    let resto = Math.min(avance / META, 1) * tramos.reduce((a, b) => a + b, 0), i = 0;
+    while (i < tramos.length - 1 && resto > tramos[i]) resto -= tramos[i++];
+    const f = resto / tramos[i];
+    c.fillStyle = mio[1]; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath();
+    c.arc(v[i][0] + (v[i + 1][0] - v[i][0]) * f, v[i][1] + (v[i + 1][1] - v[i][1]) * f, Math.max(4, k * 2), 0, 7); c.fill(); c.stroke();
   }
-
-  const dibujoAuto = col => '<svg viewBox="0 0 120 52" width="100%"><path d="M4 36Q6 27 26 24L45 11Q62 6 78 14L93 23Q115 25 117 35L114 41H7Z" fill="' + col +
-    '"/><path d="M35 23L48 13Q60 10 73 15L82 23Z" fill="#1d2c44"/><g fill="#111" stroke="#cfd3da" stroke-width="3"><circle cx="30" cy="40" r="9"/><circle cx="93" cy="40" r="9"/></g></svg>';
 
   function menu() {
     listo = false;
     const m = document.createElement('div'); m.className = 'menu';
-    m.innerHTML = '<b>Elige tu auto, ' + nombreUsuario().replace(/[<>&]/g, '') + '</b><div class="fila">' +
-      AUTOS.map((a, i) => '<button class="op" data-i="' + i + '">' + dibujoAuto(a[1]) + a[0] +
-        '<small>Velocidad ' + Math.round(a[3] * 80) + ' · Manejo ' + Math.round(a[4] * 80) + '</small></button>').join('') + '</div>';
+    const titulo = '<b>Garaje de ' + nombreUsuario().replace(/[<>&]/g, '') + '</b><div class="fila">';
+    m.innerHTML = titulo + AUTOS.map((a, i) => '<button class="op" data-i="' + i + '"><img alt="" src="carrera-' + a[5] + '.png">' + a[0] +
+      '<small>Velocidad ' + Math.round(a[3] * 80) + ' · Manejo ' + Math.round(a[4] * 80) + '</small></button>').join('') + '</div>';
     m.onclick = ev => {
       const b = ev.target.closest('button'); if (!b) return;
-      if (b.dataset.i) {                       // paso 2: ver la ruta antes de salir
-        mio = AUTOS[b.dataset.i]; m.remove(); nuevo(); e.verRuta = true;
-        const ir = boton('Empezar', 'left:50%;top:auto;bottom:6vh;transform:translateX(-50%);font-size:20px;padding:10px 30px', null, 'chico');
+      if (b.dataset.i) {                       // paso 2: nivel
+        mio = AUTOS[b.dataset.i];
+        m.innerHTML = '<b>Elige la pista</b><div class="fila">' + ['Fácil', 'Media', 'Difícil'].map((t, i) =>
+          '<button class="op" data-n="' + (i + 1) + '">Nivel ' + (i + 1) + '<small>' + t + ' · ' + NIVELES[i][0] + ' m</small></button>').join('') + '</div>';
+      } else if (b.dataset.n) {                // paso 3: ver la pista y salir
+        elegirNivel(+b.dataset.n); m.remove(); nuevo(); e.verRuta = true;
+        const ir = boton('Empezar', 'left:50%;top:auto;bottom:4vh;transform:translateX(-50%);font-size:20px;padding:10px 30px', null, 'chico');
         ir.onclick = () => { ir.remove(); e.verRuta = false; listo = true; };
       }
     };
@@ -66,6 +100,7 @@
   #cr .menu{position:absolute;inset:0;background:#10151f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4vh;font-size:20px}
   #cr .fila{display:flex;gap:2vw;width:94vw}
   #cr .op{position:static;flex:1;width:auto;height:auto;border-radius:14px;padding:10px;font-size:16px;background:#1d2636;color:#fff}
+  #cr .op img{display:block;width:100%}
   #cr .op small{display:block;font-weight:400;font-size:11px}
   @media (orientation:portrait){#cr .aviso{display:flex}}`;
 
@@ -135,14 +170,20 @@
       c.fillStyle = '#ffd23f'; c.strokeStyle = '#a87b00'; c.lineWidth = w * 0.05;
       c.beginPath(); c.arc(x, y - w * 0.35, w * 0.18, 0, 7); c.fill(); c.stroke(); return;
     }
-    const h = w * 0.75;
-    caja(x - w * 0.55, y - h * 0.08, w * 1.1, h * 0.14, h * 0.07, 'rgba(0,0,0,.45)');
-    [-0.48, 0.3].forEach(k => caja(x + w * k, y - h * 0.22, w * 0.18, h * 0.24, w * 0.04, '#0c0c0e'));
-    forma(degradado(y - h, y - h * 0.55, '#f5f7fa', o.color), [[x - w * 0.38, y - h * 0.55], [x - w * 0.28, y - h], [x + w * 0.28, y - h], [x + w * 0.38, y - h * 0.55]]);
-    forma('#24344a', [[x - w * 0.31, y - h * 0.6], [x - w * 0.24, y - h * 0.92], [x + w * 0.24, y - h * 0.92], [x + w * 0.31, y - h * 0.6]]);
-    caja(x - w / 2, y - h * 0.6, w, h * 0.48, w * 0.1, degradado(y - h * 0.6, y - h * 0.12, o.color, '#1b1d22'));
-    [-0.44, 0.26].forEach(k => caja(x + w * k, y - h * 0.48, w * 0.18, h * 0.11, w * 0.03, '#ff3b30'));
-    caja(x - w * 0.14, y - h * 0.33, w * 0.28, h * 0.12, 2, '#eee');
+    const h = w * 0.68, col = o.color;
+    const poli = (color, pts) => forma(color, pts.map(p => [x + p[0] * w, y - p[1] * h]));
+    caja(x - w * 0.6, y - h * 0.1, w * 1.2, h * 0.16, h * 0.08, 'rgba(0,0,0,.45)');
+    [-0.54, 0.32].forEach(n => caja(x + w * n, y - h * 0.34, w * 0.22, h * 0.36, w * 0.06, '#0b0b0d'));
+    poli(degradado(y - h, y - h * 0.6, '#fff', col), [[-0.32, 0.62], [-0.22, 0.93], [-0.1, 0.99], [0.1, 0.99], [0.22, 0.93], [0.32, 0.62]]);
+    poli('#16243a', [[-0.26, 0.64], [-0.18, 0.89], [0.18, 0.89], [0.26, 0.64]]);
+    poli(degradado(y - h * 0.68, y - h * 0.12, col, '#15161a'), [[-0.5, 0.16], [-0.53, 0.45], [-0.4, 0.65], [0.4, 0.65], [0.53, 0.45], [0.5, 0.16]]);
+    poli('rgba(255,255,255,.35)', [[-0.42, 0.6], [0.42, 0.6], [0.45, 0.54], [-0.45, 0.54]]);
+    [-0.34, 0.34].forEach(n => poli('#15161a', [[n - 0.03, 0.62], [n - 0.03, 0.74], [n + 0.03, 0.74], [n + 0.03, 0.62]]));
+    poli(col, [[-0.55, 0.73], [-0.5, 0.82], [0.5, 0.82], [0.55, 0.73]]);
+    [-0.45, 0.19].forEach(n => caja(x + w * n, y - h * 0.46, w * 0.26, h * 0.08, h * 0.04, '#ff2a1f'));
+    poli('#0b0c10', [[-0.42, 0.14], [-0.36, 0.28], [0.36, 0.28], [0.42, 0.14]]);
+    [-0.25, 0.25].forEach(n => { c.fillStyle = '#b9bec7'; c.beginPath(); c.arc(x + w * n, y - h * 0.19, w * 0.045, 0, 7); c.fill(); });
+    caja(x - w * 0.11, y - h * 0.38, w * 0.22, h * 0.1, 2, '#eee');
   }
 
   function cabina(W, H, dir) {
@@ -165,30 +206,33 @@
     // Consola central: pantalla con la ruta, botones y palanca de cambios
     const px = W * 0.56, pw = W * 0.2, py = H * 0.71, ph = H * 0.22;
     caja(px - 8, py - 8, pw + 16, H - py + 8, 12, '#17181d'); caja(px, py, pw, ph, 6, '#0b2038');
-    ruta(px + 12, py + 10, pw - 24, ph - 20, e.dist, 6);
+    ruta(px + 4, py + 4, pw - 8, ph - 8, e.dist);
     for (let n = 0; n < 5; n++) caja(px + n * pw / 5 + 4, py + ph + H * 0.015, pw / 5 - 8, H * 0.03, 4, n === 2 ? '#d93a32' : '#4a4e57');
     const gx = W * 0.82, gy = H * 0.84;
     caja(gx - H * 0.07, gy + H * 0.06, H * 0.14, H * 0.1, 14, '#1b1c21');
     trazo('#b9bec7', H * 0.022, gx, gy + H * 0.09, gx, gy + H * 0.04, gx, gy);
     c.fillStyle = '#d5d9e0'; c.beginPath(); c.arc(gx, gy, H * 0.038, 0, 7); c.fill();
     c.fillStyle = '#111'; c.textAlign = 'center'; c.font = `bold ${H * 0.035}px system-ui`; c.fillText(Math.min(6, 1 + e.v * 4 | 0), gx, gy + H * 0.012);
-    // Cuadro de instrumentos
-    caja(W * 0.34 - H * 0.27, H * 0.56, H * 0.54, H * 0.2, H * 0.09, '#101114');
-    [-1, 1].forEach(l => {
-      const x = W * 0.34 + l * H * 0.15, y = H * 0.655, r = H * 0.085;
-      c.fillStyle = '#05060a'; c.strokeStyle = '#d5d9e0'; c.lineWidth = 3;
-      c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.stroke();
-      c.lineWidth = 2;
-      for (let n = 0; n <= 10; n++) {
-        const a = Math.PI * (0.75 + n * 0.15);
-        c.strokeStyle = n > 7 ? '#ff3b30' : '#eee'; c.beginPath();
-        c.moveTo(x + Math.cos(a) * r * 0.72, y + Math.sin(a) * r * 0.72); c.lineTo(x + Math.cos(a) * r * 0.9, y + Math.sin(a) * r * 0.9); c.stroke();
-      }
-      const a = Math.PI * (0.75 + e.v * (l > 0 ? 1.1 : 0.8));
-      c.strokeStyle = '#ff6a3d'; c.lineWidth = 3; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * r * 0.75, y + Math.sin(a) * r * 0.75); c.stroke();
-    });
-    c.fillStyle = '#7fe3ff'; c.font = `bold ${H * 0.05}px system-ui`; c.fillText(e.v * 120 | 0, W * 0.34, H * 0.66);
     volante(W, H, dir);
+  }
+
+  function reloj(x, y, r, valor, nombre, texto, color) {
+    c.fillStyle = '#06080d'; c.strokeStyle = '#c9cdd4'; c.lineWidth = 3; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.stroke();
+    const a = Math.PI * 0.75, v = Math.max(0, Math.min(1, valor)) * Math.PI * 1.5;
+    c.lineCap = 'butt'; c.lineWidth = r * 0.16;
+    c.strokeStyle = '#2a2f3a'; c.beginPath(); c.arc(x, y, r * 0.8, a, a + Math.PI * 1.5); c.stroke();
+    c.strokeStyle = color; c.beginPath(); c.arc(x, y, r * 0.8, a, a + v); c.stroke();
+    c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a + v) * r * 0.62, y + Math.sin(a + v) * r * 0.62); c.stroke();
+    c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = `bold ${r * 0.34}px system-ui`; c.fillText(texto, x, y + r * 0.45);
+    c.font = `${r * 0.24}px system-ui`; c.fillText(nombre, x, y + r * 0.8);
+  }
+  function relojes(W, H) {
+    const r = Math.min(H * 0.1, W * 0.055), y = 40 + r;
+    e.acel = (e.acel || 0) + (Math.max(0, e.v - (e.vAnt || 0)) * 120 - (e.acel || 0)) * 0.05; e.vAnt = e.v;
+    e.temp = (e.temp || 70) + (65 + e.v * 30 - (e.temp || 70)) * 0.003;
+    [[e.v / 1.5, 'km/h', e.v * 120 | 0, '#39ff14'], [0.2 + (e.v * 4 % 1) * 0.6, 'RPM', (2 + (e.v * 4 % 1) * 5).toFixed(1), '#ffb020'],
+      [(e.temp - 50) / 70, 'Temp', (e.temp | 0) + '°', '#ff4d45'], [e.acel, 'Acel.', (Math.min(1, e.acel) * 100 | 0) + '%', '#4fd0ff']]
+      .forEach((g, i) => reloj(8 + r + i * r * 2.15, y, r, g[0], g[1], g[2], g[3]));
   }
 
   function trazo(color, ancho, x1, y1, cx, cy, x2, y2) {
@@ -251,8 +295,8 @@
       e.dist += e.v * dt * 60; e.inmune -= dt; e.sig -= e.v * dt;
       if (e.sig <= 0) {
         e.cosas.push({ x: [0.17, 0.5, 0.83][Math.random() * 3 | 0], z: 30, moneda: Math.random() < 0.35,
-          color: ['#d9dde3', '#1f5fbf', '#e8912d', '#2c2f36'][Math.random() * 4 | 0] });
-        e.sig = 0.8;
+          color: ['#d9dde3', '#1f5fbf', '#e8912d', '#7b2fd0', '#e5262d'][Math.random() * 4 | 0] });
+        e.sig = PAUSA;
       }
       e.cosas.forEach(o => {
         o.z -= dt * e.v * (o.moneda ? 14 : 10);
@@ -274,12 +318,13 @@
     [...e.cosas].sort((a, b) => b.z - a.z).forEach(o => vehiculo(o, W, H));
     cabina(W, H, dir);
     c.restore();
+    relojes(W, H);
     c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = 'bold 16px system-ui';
-    c.fillText(`${nombreUsuario()}   ${e.v * 120 | 0} km/h   ${e.dist | 0}/${META} m   Monedas ${e.monedas}   Vidas ${e.vidas}`, W / 2, 24);
+    c.fillText(`${nombreUsuario()}   ${e.dist | 0}/${META} m   Monedas ${e.monedas}   Vidas ${e.vidas}`, W / 2, 24);
     if (e.verRuta) {
-      c.fillStyle = '#4f7d2a'; c.fillRect(0, 0, W, H);
-      ruta(W * 0.1, H * 0.2, W * 0.8, H * 0.55, 0, H * 0.06);
-      c.fillStyle = '#fff'; c.font = 'bold 18px system-ui'; c.fillText(`Tu ruta con el ${mio[0]}: ${META} m y ${CURVAS.length} curvas`, W / 2, H * 0.12);
+      c.fillStyle = '#10151f'; c.fillRect(0, 0, W, H);
+      ruta(W * 0.08, H * 0.14, W * 0.84, H * 0.7, 0);
+      c.fillStyle = '#fff'; c.font = 'bold 18px system-ui'; c.fillText(`Nivel ${nivel}: ${META} m y ${CURVAS.length} curvas`, W / 2, H * 0.09);
     }
     c.textAlign = 'center';
     if (e.vidas <= 0 || e.dist >= META) {
