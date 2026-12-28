@@ -18,7 +18,9 @@
     { id: 'alianza', nombre: 'Alianza Lima', alias: ['alianza', 'alianza lima', 'blanquiazul', 'blanquiazules', 'intimos'],
       cuerpo: { rayas: ['#f6f6f8', '#16294f'] }, mangas: '#f6f6f8', puno: '#d6282d', cuello: { tipo: 'v', color: '#16294f' } },
     { id: 'universitario', nombre: 'Universitario', alias: ['universitario', 'la u', 'crema', 'cremas', 'merengue', 'universitario de deportes'],
-      cuerpo: { color: '#efe3c3' }, mangas: '#efe3c3', puno: '#7b1f2e', cuello: { tipo: 'polo', color: '#7b1f2e' }, ribete: '#7b1f2e' },
+      cuerpo: { color: '#efe3c3' }, mangas: '#efe3c3', puno: '#7b1f2e', cuello: { tipo: 'polo', color: '#7b1f2e' }, ribete: '#7b1f2e',
+      emblema: '<circle cx="190" cy="66" r="15" fill="#efe3c3" stroke="#7b1f2e" stroke-width="3"/>' +
+        '<path d="M183,57 V68 Q183,76 190,76 Q197,76 197,68 V57" fill="none" stroke="#7b1f2e" stroke-width="5"/>' },
     { id: 'barcelona', nombre: 'Barcelona', alias: ['barcelona', 'barca', 'barza', 'blaugrana', 'blaugranas', 'fc barcelona'],
       cuerpo: { rayas: ['#004d98', '#a50044'] }, mangas: '#16286e', puno: '#10173f', cuello: { tipo: 'redondo', color: '#10173f' },
       emblema: '<circle cx="150" cy="146" r="22" fill="#fdb913"/>' +
