@@ -256,7 +256,7 @@
     requestAnimationFrame(cuadro);
     if (ms - ultimoCuadro < 30) return;                 // ahorro: unos 30 cuadros por segundo (o menos)
     ultimoCuadro = ms;
-    if (document.getElementById('cr')) return;          // la carrera tapa a Rocky: no se anima
+    if (document.body.classList.contains('rocky-oculto')) return;   // hay un juego encima: no se anima
     if (activo) { ajustarTamano(!reducir); medirCara(); }
     actualizarPoder(ms);
     const vivo = activo && !document.body.classList.contains('examen-on') && !reducir;
