@@ -110,7 +110,7 @@
     /* El cuerpo se apoya en el suelo (--pie); --cy es cuánto más abajo del centro de la pantalla queda el centro del cuerpo */
     #cuerpo{position:fixed;left:50%;bottom:var(--pie);height:var(--bh);aspect-ratio:405/1049;z-index:0;pointer-events:none;
       translate:-50% 0;opacity:0;transition:opacity .5s ease}
-    #cuerpoPiel{position:absolute;inset:0;transform-origin:50% 100%;filter:drop-shadow(0 6px 14px rgba(0,0,0,.55))}
+    #cuerpoPiel{position:absolute;inset:0;transform-origin:50% 100%;will-change:transform}
     #cuerpoPiel>img{position:absolute;inset:0;width:100%;height:100%;display:block}
     /* Camiseta: se pinta con la silueta de la sudadera como molde */
     #cuerpoCamisa{position:absolute;inset:0;opacity:0;transition:opacity .4s ease;
@@ -251,9 +251,12 @@
   // ---------- Movimiento del cuerpo (la cabeza arrastra a los ojos) ----------
   const reducir = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const cur = Object.assign({}, BASE);
-  let quieto = true;
+  let quieto = true, ultimoCuadro = 0;
   function cuadro(ms) {
     requestAnimationFrame(cuadro);
+    if (ms - ultimoCuadro < 30) return;                 // ahorro: unos 30 cuadros por segundo (o menos)
+    ultimoCuadro = ms;
+    if (document.getElementById('cr')) return;          // la carrera tapa a Rocky: no se anima
     if (activo) { ajustarTamano(!reducir); medirCara(); }
     actualizarPoder(ms);
     const vivo = activo && !document.body.classList.contains('examen-on') && !reducir;
@@ -269,7 +272,7 @@
     const t = ms / 1000, BH = cuerpo.offsetHeight || 1;
     const meta = Object.assign({}, BASE, EMOCIONES[caraEl.dataset.e] || {});
     if (poderOn && pp < 0.9) meta.tremor = 0.0018;                // al cargar el poder tiembla más
-    for (const k in BASE) cur[k] += (meta[k] - cur[k]) * 0.03;  // cambia de una emoción a otra con suavidad
+    for (const k in BASE) cur[k] += (meta[k] - cur[k]) * 0.06;  // cambia de una emoción a otra con suavidad
 
     const resp = cur.resp * Math.sin(2 * Math.PI * cur.fr * t);
     let sy = 1 - cur.slump + resp, salto = 0;
