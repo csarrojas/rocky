@@ -1,5 +1,34 @@
 // Carrera de Rocky: juego independiente con mando en pantalla
 (function () {
+  // Ruta: mayormente recta, con pocas curvas [inicio, fin, dirección] en metros
+  const META = 3000, CURVAS = [[500, 680, 1], [1300, 1480, -1], [2200, 2380, 1]];
+  function curvaEn(d) {
+    const k = CURVAS.find(k => d > k[0] && d < k[1]);
+    return k ? k[2] * Math.sin(Math.PI * (d - k[0]) / (k[1] - k[0])) : 0;
+  }
+  function nombreUsuario() {
+    try {
+      const p = window.perfilParaIA && window.perfilParaIA();
+      if (p && p.nombre) return String(p.nombre);
+      const m = typeof p === 'string' && p.match(/nombre\s*(?:es|:)\s*([\p{L}]+)/iu);
+      if (m) return m[1];
+    } catch (x) {}
+    return 'Piloto';
+  }
+  // Mini mapa de la ruta: la línea se dobla donde hay curvas
+  function mapa(W, H) {
+    const x = W - 90, y = 45, alto = H * 0.42;
+    const punto = d => [x + curvaEn(d) * 24, y + alto * (1 - d / META)];
+    c.fillStyle = 'rgba(0,0,0,.55)'; c.beginPath(); c.roundRect(x - 45, 34, 90, alto + 34, 10); c.fill();
+    [[META, '#fff'], [Math.min(e.dist, META), '#39ff14']].forEach(([hasta, color]) => {
+      c.strokeStyle = color; c.lineWidth = 4; c.beginPath();
+      for (let d = 0; d <= hasta; d += 30) c.lineTo(...punto(d));
+      c.stroke();
+    });
+    c.fillStyle = '#ff3b30'; c.beginPath(); c.arc(...punto(Math.min(e.dist, META)), 6, 0, 7); c.fill();
+    c.fillStyle = '#fff'; c.font = 'bold 12px system-ui'; c.fillText('Meta', x + 28, y + 6);
+  }
+
   let raiz, cv, c, anim, audio, e, teclas = {};
 
   const css = `
@@ -178,11 +207,11 @@
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     const dt = Math.min((t - (e.antes || t)) / 1000, 0.05); e.antes = t;
     const dir = (teclas.der ? 1 : 0) - (teclas.izq ? 1 : 0);
-    if (H <= W && e.vidas > 0) {
+    if (H <= W && e.vidas > 0 && e.dist < META) {
       e.v += (Math.min(1.2, 0.5 + e.dist / 3000) - e.v) * dt;
       e.x = Math.max(0.12, Math.min(0.88, e.x + dir * dt * 0.7));
       // La curva cambia con la distancia y empuja el auto hacia afuera
-      e.curva = Math.sin(e.dist / 90) * Math.max(-1, Math.min(1, Math.sin(e.dist / 230 + 1) * 2));
+      e.curva = curvaEn(e.dist + 40);
       e.x = Math.max(0.12, Math.min(0.88, e.x - e.curva * e.v * dt * 0.25));
       e.dist += e.v * dt * 60; e.inmune -= dt; e.sig -= e.v * dt;
       if (e.sig <= 0) {
@@ -211,11 +240,13 @@
     cabina(W, H, dir);
     c.restore();
     c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = 'bold 16px system-ui';
-    c.fillText(`${e.v * 120 | 0} km/h   ${e.dist | 0} m   Monedas ${e.monedas}   Vidas ${e.vidas}`, W / 2, 24);
-    if (e.vidas <= 0) {
+    c.fillText(`${nombreUsuario()}   ${e.v * 120 | 0} km/h   ${e.dist | 0}/${META} m   Monedas ${e.monedas}   Vidas ${e.vidas}`, W / 2, 24);
+    mapa(W, H);
+    c.textAlign = 'center';
+    if (e.vidas <= 0 || e.dist >= META) {
       c.fillStyle = 'rgba(0,0,0,.75)'; c.fillRect(0, 0, W, H);
       c.fillStyle = '#fff'; c.font = 'bold 28px system-ui';
-      c.fillText(`Fin de la carrera: ${e.dist | 0} metros`, W / 2, H / 2 - 10);
+      c.fillText(e.dist >= META ? `¡Llegaste a la meta, ${nombreUsuario()}!` : `Fin de la carrera, ${nombreUsuario()}: ${e.dist | 0} metros`, W / 2, H / 2 - 10);
       c.fillText('Toca el centro para repetir', W / 2, H / 2 + 30);
     }
   }
@@ -240,7 +271,7 @@
       audio.resume();
       if (!document.fullscreenElement) try { await raiz.requestFullscreen(); await screen.orientation.lock('landscape'); } catch (x) {}
     });
-    cv.onpointerdown = () => { if (e.vidas <= 0) nuevo(); };
+    cv.onpointerdown = () => { if (e.vidas <= 0 || e.dist >= META) nuevo(); };
     boton('◀', 'left:3vw;bottom:28vh;opacity:.75', 'izq');
     boton('▶', 'right:3vw;bottom:28vh;opacity:.75', 'der');
     boton('Salir', 'right:8px;z-index:2', null, 'chico').onclick = cerrar;
