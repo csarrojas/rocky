@@ -1,6 +1,6 @@
 // Carrera de Rocky: juego independiente con mando en pantalla
 (function () {
-  let raiz, cv, c, anim, audio, e, teclas = {}, inclinar = false, giro = 0;
+  let raiz, cv, c, anim, audio, e, teclas = {};
 
   const css = `
   #cr{position:fixed;inset:0;z-index:99999;background:#14261c;touch-action:none;user-select:none;-webkit-user-select:none;font-family:system-ui,sans-serif;color:#fff}
@@ -20,12 +20,6 @@
 
   function nuevo() { e = { x: 0.5, v: 0, dist: 0, monedas: 0, vidas: 3, cosas: [], sig: 0, inmune: 0, antes: 0 }; }
 
-  function orientar(ev) {
-    const a = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
-    const b = a === 90 ? ev.beta : -ev.beta;
-    giro = Math.max(-1, Math.min(1, (b || 0) / 20));
-  }
-
   function boton(txt, estilo, tecla, clase) {
     const b = document.createElement('button');
     b.textContent = txt; b.style.cssText = estilo; if (clase) b.className = clase;
@@ -36,63 +30,131 @@
     raiz.appendChild(b); return b;
   }
 
-  function auto(x, y, w, color) {
-    const h = w * 1.7;
-    c.fillStyle = '#111';
-    [[-.6, -.35], [.4, -.35], [-.6, .15], [.4, .15]].forEach(p => c.fillRect(x + p[0] * w, y + p[1] * h, w * .2, h * .22));
-    c.fillStyle = color; c.beginPath(); c.roundRect(x - w / 2, y - h / 2, w, h, w * .25); c.fill();
-    c.fillStyle = '#9fd8ff'; c.fillRect(x - w * .35, y - h * .2, w * .7, h * .18);
+  function forma(color, pts) {
+    c.fillStyle = color; c.beginPath();
+    pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]));
+    c.fill();
+  }
+  function degradado(y1, y2, a, b) {
+    const g = c.createLinearGradient(0, y1, 0, y2); g.addColorStop(0, a); g.addColorStop(1, b); return g;
+  }
+  function caja(x, y, w, h, r, color) { c.fillStyle = color; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); }
+
+  // Perspectiva: z es la distancia; lado -0.5..0.5 es la pista
+  function P(lado, z, alto, W, H) {
+    return [W / 2 + (lado - (e.x - 0.5)) * W * 1.5 / z, H * 0.4 + (H * 0.42 - (alto || 0) * H) / z];
+  }
+
+  function paisaje(W, H) {
+    c.fillStyle = degradado(0, H * 0.4, '#2f78c4', '#dcecf7'); c.fillRect(0, 0, W, H * 0.4);
+    c.fillStyle = degradado(H * 0.4, H, '#a7a89f', '#57584f'); c.fillRect(0, H * 0.4, W, H);
+    forma(degradado(H * 0.4, H * 0.8, '#8b9098', '#34373e'), [P(-0.5, 40, 0, W, H), P(0.5, 40, 0, W, H), P(0.5, 0.8, 0, W, H), P(-0.5, 0.8, 0, W, H)]);
+    const d = e.dist / 7, colores = ['#8d5a48', '#b9a58c', '#6f7d8c', '#a4735a'];
+    for (let n = Math.floor(d / 3) + 13; n * 3 - d > -2; n--) {
+      const z = Math.max(0.7, n * 3 - d), z2 = Math.max(0.7, z + 2.7);
+      [-1, 1].forEach(l => {
+        const k = (n + (l > 0 ? 2 : 0)) % 4, h = 0.9 + k * 0.25, x = l * 0.85;
+        forma(colores[k], [P(x, z, 0, W, H), P(x, z2, 0, W, H), P(x, z2, h, W, H), P(x, z, h, W, H)]);
+        for (let f = 0.15; f < h - 0.15; f += 0.25)
+          for (let v = 0.25; v < 2.5; v += 0.8)
+            forma(f < 0.3 ? '#2b2f36' : '#bcd8ec', [P(x, z + v, f, W, H), P(x, z + v + 0.45, f, W, H), P(x, z + v + 0.45, f + 0.13, W, H), P(x, z + v, f + 0.13, W, H)]);
+        const a = P(l * 0.62, z, 0, W, H), b = P(l * 0.62, z, 0.7, W, H);
+        c.strokeStyle = '#3d4248'; c.lineWidth = 6 / z + 1;
+        c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(b[0] - l * W * 0.08 / z, b[1]); c.stroke();
+      });
+    }
+    for (let z = 24 - (d % 2); z > -1; z -= 2) {
+      const a = Math.max(0.8, z), b = Math.max(0.8, z + 1);
+      [-0.167, 0.167, -0.47, 0.47].forEach(l => forma('#f4f4ee', [P(l - 0.006, a, 0, W, H), P(l + 0.006, a, 0, W, H), P(l + 0.006, b, 0, W, H), P(l - 0.006, b, 0, W, H)]));
+    }
+  }
+
+  function vehiculo(o, W, H) {
+    const p = P(o.x - 0.5, o.z, 0, W, H), w = W * 0.33 / o.z, x = p[0], y = p[1];
+    if (o.moneda) {
+      c.fillStyle = '#ffd23f'; c.strokeStyle = '#a87b00'; c.lineWidth = w * 0.05;
+      c.beginPath(); c.arc(x, y - w * 0.35, w * 0.18, 0, 7); c.fill(); c.stroke(); return;
+    }
+    const h = w * 0.75;
+    caja(x - w * 0.55, y - h * 0.08, w * 1.1, h * 0.14, h * 0.07, 'rgba(0,0,0,.45)');
+    [-0.48, 0.3].forEach(k => caja(x + w * k, y - h * 0.22, w * 0.18, h * 0.24, w * 0.04, '#0c0c0e'));
+    forma(degradado(y - h, y - h * 0.55, '#f5f7fa', o.color), [[x - w * 0.38, y - h * 0.55], [x - w * 0.28, y - h], [x + w * 0.28, y - h], [x + w * 0.38, y - h * 0.55]]);
+    forma('#24344a', [[x - w * 0.31, y - h * 0.6], [x - w * 0.24, y - h * 0.92], [x + w * 0.24, y - h * 0.92], [x + w * 0.31, y - h * 0.6]]);
+    caja(x - w / 2, y - h * 0.6, w, h * 0.48, w * 0.1, degradado(y - h * 0.6, y - h * 0.12, o.color, '#1b1d22'));
+    [-0.44, 0.26].forEach(k => caja(x + w * k, y - h * 0.48, w * 0.18, h * 0.11, w * 0.03, '#ff3b30'));
+    caja(x - w * 0.14, y - h * 0.33, w * 0.28, h * 0.12, 2, '#eee');
+  }
+
+  function cabina(W, H, dir) {
+    const t = '#121316';
+    forma(t, [[0, 0], [W, 0], [W, H * 0.07], [W * 0.75, H * 0.11], [W * 0.27, H * 0.11], [0, H * 0.2]]);
+    forma(t, [[0, 0], [W * 0.29, H * 0.09], [W * 0.14, H * 0.72], [0, H * 0.75]]);
+    forma(t, [[W, 0], [W * 0.82, H * 0.08], [W * 0.94, H * 0.72], [W, H * 0.73]]);
+    caja(W * 0.56, H * 0.1, W * 0.2, H * 0.11, 10, t);
+    caja(W * 0.57, H * 0.115, W * 0.18, H * 0.08, 6, degradado(H * 0.11, H * 0.2, '#9cc4e6', '#50555c'));
+    forma(degradado(H * 0.67, H * 0.77, '#ff4d45', '#8f0f12'), [[0, H * 0.75], [W * 0.3, H * 0.67], [W * 0.7, H * 0.67], [W, H * 0.73], [W, H], [0, H]]);
+    forma(degradado(H * 0.71, H, '#33353b', '#08080a'), [[0, H * 0.79], [W * 0.3, H * 0.72], [W * 0.7, H * 0.72], [W, H * 0.77], [W, H], [0, H]]);
+    caja(W * 0.68, H * 0.76, W * 0.17, H * 0.17, 10, '#05070a');
+    c.fillStyle = '#7fd4ff'; c.textAlign = 'center'; c.font = `bold ${H * 0.045}px system-ui`;
+    c.fillText('Rocky', W * 0.765, H * 0.86);
+    const R = H * 0.3;
+    c.save(); c.translate(W / 2, H * 0.98); c.rotate(dir * 0.6);
+    c.strokeStyle = '#0a0a0c'; c.lineWidth = R * 0.19; c.lineCap = 'round';
+    c.beginPath(); c.arc(0, 0, R, 0, 7); c.moveTo(-R, 0); c.lineTo(R, 0); c.moveTo(0, 0); c.lineTo(0, R); c.stroke();
+    c.strokeStyle = '#4a4d55'; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, R * 1.03, 3.5, 5.9); c.stroke();
+    caja(-R * 0.35, -R * 0.2, R * 0.7, R * 0.42, R * 0.12, '#202228');
+    [-1, 1].forEach(l => {
+      c.strokeStyle = '#b97a55'; c.lineWidth = R * 0.2;
+      c.beginPath(); c.moveTo(l * R * 1.35, R * 0.6); c.lineTo(l * R * 0.95, -R * 0.35); c.stroke();
+      c.fillStyle = '#c98a62'; c.beginPath(); c.arc(l * R * 0.93, -R * 0.38, R * 0.15, 0, 7); c.fill();
+    });
+    c.restore();
+    [-1, 1].forEach(l => {
+      const x = W / 2 + l * H * 0.11, y = H * 0.625, r = H * 0.075;
+      c.fillStyle = '#08090c'; c.strokeStyle = '#c9cdd4'; c.lineWidth = 3;
+      c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.stroke();
+      const a = Math.PI * (0.8 + e.v * (l > 0 ? 1 : 0.7));
+      c.strokeStyle = '#ff3b30'; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * r * 0.8, y + Math.sin(a) * r * 0.8); c.stroke();
+    });
   }
 
   function cuadro(t) {
     anim = requestAnimationFrame(cuadro);
-    const W = cv.width = innerWidth, H = cv.height = innerHeight;
+    const W = innerWidth, H = innerHeight;
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     const dt = Math.min((t - (e.antes || t)) / 1000, 0.05); e.antes = t;
-    const vertical = H > W, ancho = Math.min(W * 0.46, H), izq = (W - ancho) / 2, w = ancho / 8, yo = H * 0.78;
-
-    if (!vertical && e.vidas > 0) {
-      const meta = teclas.frena ? 0.15 : teclas.acelera ? 1.3 : 0.55;
-      e.v += (meta - e.v) * dt * 2;
-      let dir = (teclas.der ? 1 : 0) - (teclas.izq ? 1 : 0);
-      if (!dir && inclinar) dir = giro;
-      e.x = Math.max(0.08, Math.min(0.92, e.x + dir * dt * 0.8));
-      e.dist += e.v * dt * 100; e.inmune -= dt; e.sig -= e.v * dt;
+    const dir = (teclas.der ? 1 : 0) - (teclas.izq ? 1 : 0);
+    if (H <= W && e.vidas > 0) {
+      e.v += (Math.min(1.2, 0.5 + e.dist / 3000) - e.v) * dt;
+      e.x = Math.max(0.12, Math.min(0.88, e.x + dir * dt * 0.7));
+      e.dist += e.v * dt * 60; e.inmune -= dt; e.sig -= e.v * dt;
       if (e.sig <= 0) {
-        e.cosas.push({ x: [0.17, 0.5, 0.83][Math.random() * 3 | 0], y: -0.2, moneda: Math.random() < 0.4 });
-        e.sig = Math.max(0.3, 0.55 - e.dist / 20000);
+        e.cosas.push({ x: [0.17, 0.5, 0.83][Math.random() * 3 | 0], z: 30, moneda: Math.random() < 0.35,
+          color: ['#d9dde3', '#1f5fbf', '#e8912d', '#2c2f36'][Math.random() * 4 | 0] });
+        e.sig = 0.8;
       }
       e.cosas.forEach(o => {
-        o.y += dt * e.v * (o.moneda ? 1 : 0.8);
-        const dx = Math.abs(o.x - e.x) * ancho, dy = Math.abs(o.y * H - yo);
-        if (dx < w * 0.9 && dy < w * 1.5) {
+        o.z -= dt * e.v * (o.moneda ? 14 : 10);
+        if (o.z < 1.7 && !o.visto) {
+          o.visto = true;
+          if (Math.abs(o.x - e.x) > 0.2) return;
           if (o.moneda) { o.fuera = true; e.monedas++; sonido(900, 0.08); }
           else if (e.inmune <= 0) {
-            o.fuera = true; e.vidas--; e.inmune = 1.5; e.v = 0.1; sonido(90, 0.35);
+            o.fuera = true; e.vidas--; e.inmune = 1.5; e.v = 0.15; sonido(90, 0.35);
             if (navigator.vibrate) navigator.vibrate(200);
           }
         }
       });
-      e.cosas = e.cosas.filter(o => !o.fuera && o.y < 1.2);
+      e.cosas = e.cosas.filter(o => !o.fuera && o.z > 1);
     }
-
-    c.fillStyle = '#2f7d46'; c.fillRect(0, 0, W, H);
-    c.fillStyle = '#3b3f4a'; c.fillRect(izq, 0, ancho, H);
-    const paso = (e.dist * H / 100) % 80;
-    for (let y = -80 + paso; y < H; y += 80) {
-      c.fillStyle = '#fff';
-      c.fillRect(izq + ancho / 3, y, 5, 40); c.fillRect(izq + ancho * 2 / 3, y, 5, 40);
-      c.fillStyle = '#e5484d'; c.fillRect(izq - 10, y, 10, 40); c.fillRect(izq + ancho, y, 10, 40);
-    }
-    e.cosas.forEach(o => {
-      const x = izq + o.x * ancho, y = o.y * H;
-      if (!o.moneda) return auto(x, y, w, '#e8912d');
-      c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(x, y, w * 0.3, 0, 7); c.fill();
-    });
-    if (e.inmune <= 0 || Math.floor(t / 100) % 2) auto(izq + e.x * ancho, yo, w, '#3d5afe');
-
+    c.save();
+    if (e.inmune > 1) c.translate((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14);
+    paisaje(W, H);
+    [...e.cosas].sort((a, b) => b.z - a.z).forEach(o => vehiculo(o, W, H));
+    cabina(W, H, dir);
+    c.restore();
     c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = 'bold 16px system-ui';
-    c.fillText(`Metros ${e.dist | 0}   Monedas ${e.monedas}   Vidas ${e.vidas}`, W / 2, 24);
-    c.fillText('Rocky', izq + e.x * ancho, yo + w * 1.2);
+    c.fillText(`${e.v * 120 | 0} km/h   ${e.dist | 0} m   Monedas ${e.monedas}   Vidas ${e.vidas}`, W / 2, 24);
     if (e.vidas <= 0) {
       c.fillStyle = 'rgba(0,0,0,.75)'; c.fillRect(0, 0, W, H);
       c.fillStyle = '#fff'; c.font = 'bold 28px system-ui';
@@ -103,8 +165,7 @@
 
   function cerrar() {
     cancelAnimationFrame(anim);
-    removeEventListener('deviceorientation', orientar);
-    raiz.remove(); raiz = null; teclas = {}; inclinar = false;
+    raiz.remove(); raiz = null; teclas = {};
     if (audio) audio.close();
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   }
@@ -123,18 +184,9 @@
       if (!document.fullscreenElement) try { await raiz.requestFullscreen(); await screen.orientation.lock('landscape'); } catch (x) {}
     });
     cv.onpointerdown = () => { if (e.vidas <= 0) nuevo(); };
-    boton('◀', 'left:3vw;bottom:8vh', 'izq');
-    boton('▶', 'left:calc(3vw + 21vh);bottom:8vh', 'der');
-    boton('▲', 'right:3vw;bottom:30vh', 'acelera');
-    boton('▼', 'right:calc(3vw + 18vh);bottom:8vh', 'frena');
+    boton('◀', 'left:3vw;bottom:28vh;opacity:.75', 'izq');
+    boton('▶', 'right:3vw;bottom:28vh;opacity:.75', 'der');
     boton('Salir', 'right:8px;z-index:2', null, 'chico').onclick = cerrar;
-    const inc = boton('Inclinar: no', 'left:8px', null, 'chico');
-    inc.onclick = async () => {
-      const D = window.DeviceOrientationEvent;
-      if (!inclinar && D && D.requestPermission && await D.requestPermission() !== 'granted') return;
-      inclinar = !inclinar; inc.textContent = 'Inclinar: ' + (inclinar ? 'sí' : 'no');
-      if (inclinar) addEventListener('deviceorientation', orientar);
-    };
     audio = new (window.AudioContext || window.webkitAudioContext)();
     nuevo(); anim = requestAnimationFrame(cuadro);
     try { await raiz.requestFullscreen(); await screen.orientation.lock('landscape'); } catch (x) {}
