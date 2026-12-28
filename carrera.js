@@ -15,18 +15,44 @@
     } catch (x) {}
     return 'Piloto';
   }
-  // Mini mapa de la ruta: la línea se dobla donde hay curvas
-  function mapa(W, H) {
-    const x = W - 90, y = 45, alto = H * 0.42;
-    const punto = d => [x + curvaEn(d) * 24, y + alto * (1 - d / META)];
-    c.fillStyle = 'rgba(0,0,0,.55)'; c.beginPath(); c.roundRect(x - 45, 34, 90, alto + 34, 10); c.fill();
-    [[META, '#fff'], [Math.min(e.dist, META), '#39ff14']].forEach(([hasta, color]) => {
-      c.strokeStyle = color; c.lineWidth = 4; c.beginPath();
-      for (let d = 0; d <= hasta; d += 30) c.lineTo(...punto(d));
-      c.stroke();
+  // Autos: [nombre, color, color oscuro, velocidad, manejo]
+  const AUTOS = [['Rayo', '#e5262d', '#6d080c', 1.2, 0.85], ['Cóndor', '#1668d8', '#072c66', 1, 1],
+    ['Puma', '#f5c518', '#7a5c00', 1.1, 0.92], ['Zorro', '#f2701d', '#7a2f00', 0.9, 1.2]];
+  let mio = AUTOS[0], listo = false;
+
+  // Dibuja la ruta (con las mismas curvas de la carrera) dentro de un rectángulo
+  function ruta(rx, ry, rw, rh, avance, grosor) {
+    let x = 0, y = 0, h = -0.6; const p = [[0, 0]];
+    for (let d = 10; d <= META; d += 10) { h += curvaEn(d) * 0.137; x += Math.cos(h); y += Math.sin(h); p.push([x, y]); }
+    const xs = p.map(q => q[0]), ys = p.map(q => q[1]), x0 = Math.min(...xs), y0 = Math.min(...ys);
+    const an = Math.max(...xs) - x0, al = Math.max(...ys) - y0, k = Math.min(rw / an, rh / al);
+    const q = p.map(v => [rx + (rw - an * k) / 2 + (v[0] - x0) * k, ry + (rh - al * k) / 2 + (v[1] - y0) * k]);
+    const n = Math.min(p.length - 1, Math.floor(avance / 10));
+    [[q, '#f4ead0', grosor * 1.7], [q, '#3b3f48', grosor], [q.slice(0, n + 1), '#39ff14', grosor * 0.4]].forEach(([pts, color, ancho]) => {
+      c.strokeStyle = color; c.lineWidth = ancho; c.lineJoin = c.lineCap = 'round'; c.beginPath();
+      pts.forEach(v => c.lineTo(v[0], v[1])); c.stroke();
     });
-    c.fillStyle = '#ff3b30'; c.beginPath(); c.arc(...punto(Math.min(e.dist, META)), 6, 0, 7); c.fill();
-    c.fillStyle = '#fff'; c.font = 'bold 12px system-ui'; c.fillText('Meta', x + 28, y + 6);
+    [[q[n], '#ff3b30'], [q[q.length - 1], '#fff']].forEach(([v, color]) => { c.fillStyle = color; c.beginPath(); c.arc(v[0], v[1], grosor * 0.6, 0, 7); c.fill(); });
+  }
+
+  const dibujoAuto = col => '<svg viewBox="0 0 120 52" width="100%"><path d="M4 36Q6 27 26 24L45 11Q62 6 78 14L93 23Q115 25 117 35L114 41H7Z" fill="' + col +
+    '"/><path d="M35 23L48 13Q60 10 73 15L82 23Z" fill="#1d2c44"/><g fill="#111" stroke="#cfd3da" stroke-width="3"><circle cx="30" cy="40" r="9"/><circle cx="93" cy="40" r="9"/></g></svg>';
+
+  function menu() {
+    listo = false;
+    const m = document.createElement('div'); m.className = 'menu';
+    m.innerHTML = '<b>Elige tu auto, ' + nombreUsuario().replace(/[<>&]/g, '') + '</b><div class="fila">' +
+      AUTOS.map((a, i) => '<button class="op" data-i="' + i + '">' + dibujoAuto(a[1]) + a[0] +
+        '<small>Velocidad ' + Math.round(a[3] * 80) + ' · Manejo ' + Math.round(a[4] * 80) + '</small></button>').join('') + '</div>';
+    m.onclick = ev => {
+      const b = ev.target.closest('button'); if (!b) return;
+      if (b.dataset.i) {                       // paso 2: ver la ruta antes de salir
+        mio = AUTOS[b.dataset.i]; m.remove(); nuevo(); e.verRuta = true;
+        const ir = boton('Empezar', 'left:50%;top:auto;bottom:6vh;transform:translateX(-50%);font-size:20px;padding:10px 30px', null, 'chico');
+        ir.onclick = () => { ir.remove(); e.verRuta = false; listo = true; };
+      }
+    };
+    raiz.appendChild(m);
   }
 
   let raiz, cv, c, anim, audio, e, teclas = {};
@@ -37,6 +63,10 @@
   #cr button{position:absolute;border:2px solid #aab4ff;background:#eef0f6;color:#222a55;font-weight:700;border-radius:50%;width:19vh;height:19vh;font-size:5vh;touch-action:none}
   #cr .chico{width:auto;height:auto;border-radius:20px;padding:6px 12px;font-size:14px;top:8px}
   #cr .aviso{position:absolute;inset:0;background:#14261c;display:none;align-items:center;justify-content:center;font-size:22px;text-align:center}
+  #cr .menu{position:absolute;inset:0;background:#10151f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4vh;font-size:20px}
+  #cr .fila{display:flex;gap:2vw;width:94vw}
+  #cr .op{position:static;flex:1;width:auto;height:auto;border-radius:14px;padding:10px;font-size:16px;background:#1d2636;color:#fff}
+  #cr .op small{display:block;font-weight:400;font-size:11px}
   @media (orientation:portrait){#cr .aviso{display:flex}}`;
 
   function sonido(f, d) {
@@ -123,7 +153,7 @@
     caja(W * 0.56, H * 0.1, W * 0.2, H * 0.11, 10, t);
     caja(W * 0.57, H * 0.115, W * 0.18, H * 0.08, 6, degradado(H * 0.11, H * 0.2, '#9cc4e6', '#50555c'));
     // Tablero: capó, cubierta acolchada, rejillas y pantalla
-    forma(degradado(H * 0.66, H * 0.76, '#ff5a50', '#7d0a0e'), [[0, H * 0.74], [W * 0.3, H * 0.66], [W * 0.7, H * 0.66], [W, H * 0.72], [W, H], [0, H]]);
+    forma(degradado(H * 0.66, H * 0.76, mio[1], mio[2]), [[0, H * 0.74], [W * 0.3, H * 0.66], [W * 0.7, H * 0.66], [W, H * 0.72], [W, H], [0, H]]);
     forma(degradado(H * 0.69, H, '#454850', '#08080a'), [[0, H * 0.77], [W * 0.28, H * 0.7], [W * 0.72, H * 0.7], [W, H * 0.75], [W, H], [0, H]]);
     c.strokeStyle = '#8a3b3b'; c.lineWidth = 1.5; c.setLineDash([5, 5]);
     c.beginPath(); c.moveTo(0, H * 0.8); c.quadraticCurveTo(W / 2, H * 0.68, W, H * 0.78); c.stroke(); c.setLineDash([]);
@@ -132,15 +162,20 @@
       caja(W * k - H * 0.08, H * 0.82, H * 0.16, H * 0.07, 9, '#0a0b0d');
       for (let n = 1; n < 4; n++) caja(W * k - H * 0.07, H * (0.82 + n * 0.017), H * 0.14, 2, 1, '#5b6069');
     });
-    const px = W * 0.67, pw = W * 0.14, py = H * 0.75, ph = H * 0.16;
-    caja(px - 5, py - 5, pw + 10, ph + 10, 10, '#15161a'); caja(px, py, pw, ph, 6, degradado(py, py + ph, '#14385c', '#06101d'));
-    c.strokeStyle = '#4fd0ff'; c.lineWidth = 3; c.beginPath(); c.moveTo(px + pw / 2, py + ph * 0.85);
-    c.quadraticCurveTo(px + pw / 2, py + ph * 0.5, px + pw * (0.5 + (e.curva || 0) * 0.35), py + ph * 0.25); c.stroke();
-    c.fillStyle = '#cfefff'; c.textAlign = 'center'; c.font = `bold ${H * 0.035}px system-ui`; c.fillText('Rocky GPS', px + pw / 2, py + ph * 0.2);
+    // Consola central: pantalla con la ruta, botones y palanca de cambios
+    const px = W * 0.56, pw = W * 0.2, py = H * 0.71, ph = H * 0.22;
+    caja(px - 8, py - 8, pw + 16, H - py + 8, 12, '#17181d'); caja(px, py, pw, ph, 6, '#0b2038');
+    ruta(px + 12, py + 10, pw - 24, ph - 20, e.dist, 6);
+    for (let n = 0; n < 5; n++) caja(px + n * pw / 5 + 4, py + ph + H * 0.015, pw / 5 - 8, H * 0.03, 4, n === 2 ? '#d93a32' : '#4a4e57');
+    const gx = W * 0.82, gy = H * 0.84;
+    caja(gx - H * 0.07, gy + H * 0.06, H * 0.14, H * 0.1, 14, '#1b1c21');
+    trazo('#b9bec7', H * 0.022, gx, gy + H * 0.09, gx, gy + H * 0.04, gx, gy);
+    c.fillStyle = '#d5d9e0'; c.beginPath(); c.arc(gx, gy, H * 0.038, 0, 7); c.fill();
+    c.fillStyle = '#111'; c.textAlign = 'center'; c.font = `bold ${H * 0.035}px system-ui`; c.fillText(Math.min(6, 1 + e.v * 4 | 0), gx, gy + H * 0.012);
     // Cuadro de instrumentos
-    caja(W / 2 - H * 0.27, H * 0.56, H * 0.54, H * 0.2, H * 0.09, '#101114');
+    caja(W * 0.34 - H * 0.27, H * 0.56, H * 0.54, H * 0.2, H * 0.09, '#101114');
     [-1, 1].forEach(l => {
-      const x = W / 2 + l * H * 0.15, y = H * 0.655, r = H * 0.085;
+      const x = W * 0.34 + l * H * 0.15, y = H * 0.655, r = H * 0.085;
       c.fillStyle = '#05060a'; c.strokeStyle = '#d5d9e0'; c.lineWidth = 3;
       c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.stroke();
       c.lineWidth = 2;
@@ -152,7 +187,7 @@
       const a = Math.PI * (0.75 + e.v * (l > 0 ? 1.1 : 0.8));
       c.strokeStyle = '#ff6a3d'; c.lineWidth = 3; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * r * 0.75, y + Math.sin(a) * r * 0.75); c.stroke();
     });
-    c.fillStyle = '#7fe3ff'; c.font = `bold ${H * 0.05}px system-ui`; c.fillText(e.v * 120 | 0, W / 2, H * 0.66);
+    c.fillStyle = '#7fe3ff'; c.font = `bold ${H * 0.05}px system-ui`; c.fillText(e.v * 120 | 0, W * 0.34, H * 0.66);
     volante(W, H, dir);
   }
 
@@ -167,7 +202,7 @@
   function volante(W, H, dir) {
     const R = H * 0.31;
     e.giro = (e.giro || 0) + (dir * 0.55 + (e.curva || 0) * 0.25 - (e.giro || 0)) * 0.15; // giro suave
-    c.save(); c.translate(W / 2, H * 0.99); c.rotate(e.giro);
+    c.save(); c.translate(W * 0.34, H * 0.99); c.rotate(e.giro);
     // Radios metálicos y aro de cuero con brillo y costura
     [[-R, -R * 0.05], [R, -R * 0.05], [0, R]].forEach(p => {
       trazo('#8d929b', R * 0.17, 0, 0, p[0] / 2, p[1] / 2, p[0], p[1]);
@@ -187,15 +222,15 @@
     c.save(); c.scale(l, 1);
     const x = R * 0.9, y = -R * 0.44;
     const piel = c.createLinearGradient(x - R * 0.2, y, x + R * 0.4, y + R * 0.3);
-    piel.addColorStop(0, '#e2a87e'); piel.addColorStop(1, '#8f5638');
+    piel.addColorStop(0, '#565a4c'); piel.addColorStop(1, '#22241d');
     forma(piel, [[x - R * 0.02, y + R * 0.1], [x + R * 0.2, y], [x + R * 0.82, R * 0.75], [x + R * 0.38, R * 0.95]]); // antebrazo
-    forma('#27406b', [[x + R * 0.3, R * 0.25], [x + R * 0.57, R * 0.13], [x + R * 0.95, R * 0.9], [x + R * 0.36, R * 1.15]]); // manga
+    forma('#3b4230', [[x + R * 0.3, R * 0.25], [x + R * 0.57, R * 0.13], [x + R * 0.95, R * 0.9], [x + R * 0.36, R * 1.15]]); // manga
     c.fillStyle = piel; c.beginPath(); c.ellipse(x + R * 0.08, y + R * 0.03, R * 0.14, R * 0.2, -0.5, 0, 7); c.fill(); // palma
     for (let n = 0; n < 4; n++) {                              // cuatro dedos envolviendo el aro
       const dy = y - R * 0.14 + n * R * 0.09, dx = x + n * R * 0.035;
-      trazo('#7a482f', R * 0.09, dx + R * 0.09, dy, dx - R * 0.04, dy - R * 0.08, dx - R * 0.15, dy + R * 0.02);
+      trazo('#0f100c', R * 0.09, dx + R * 0.09, dy, dx - R * 0.04, dy - R * 0.08, dx - R * 0.15, dy + R * 0.02);
       trazo(piel, R * 0.072, dx + R * 0.09, dy, dx - R * 0.04, dy - R * 0.08, dx - R * 0.15, dy + R * 0.02);
-      trazo('#f0c4a2', R * 0.028, dx - R * 0.14, dy + R * 0.015, dx - R * 0.14, dy + R * 0.015, dx - R * 0.15, dy + R * 0.02); // uña
+      trazo('#8b907c', R * 0.028, dx - R * 0.14, dy + R * 0.015, dx - R * 0.14, dy + R * 0.015, dx - R * 0.15, dy + R * 0.02); // uña
     }
     trazo(piel, R * 0.1, x + R * 0.05, y + R * 0.18, x - R * 0.13, y + R * 0.2, x - R * 0.14, y + R * 0.06); // pulgar
     c.restore();
@@ -207,9 +242,9 @@
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     const dt = Math.min((t - (e.antes || t)) / 1000, 0.05); e.antes = t;
     const dir = (teclas.der ? 1 : 0) - (teclas.izq ? 1 : 0);
-    if (H <= W && e.vidas > 0 && e.dist < META) {
-      e.v += (Math.min(1.2, 0.5 + e.dist / 3000) - e.v) * dt;
-      e.x = Math.max(0.12, Math.min(0.88, e.x + dir * dt * 0.7));
+    if (listo && H <= W && e.vidas > 0 && e.dist < META) {
+      e.v += (Math.min(1.2, 0.5 + e.dist / 3000) * mio[3] - e.v) * dt;
+      e.x = Math.max(0.12, Math.min(0.88, e.x + dir * dt * 0.7 * mio[4]));
       // La curva cambia con la distancia y empuja el auto hacia afuera
       e.curva = curvaEn(e.dist + 40);
       e.x = Math.max(0.12, Math.min(0.88, e.x - e.curva * e.v * dt * 0.25));
@@ -241,7 +276,11 @@
     c.restore();
     c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = 'bold 16px system-ui';
     c.fillText(`${nombreUsuario()}   ${e.v * 120 | 0} km/h   ${e.dist | 0}/${META} m   Monedas ${e.monedas}   Vidas ${e.vidas}`, W / 2, 24);
-    mapa(W, H);
+    if (e.verRuta) {
+      c.fillStyle = '#4f7d2a'; c.fillRect(0, 0, W, H);
+      ruta(W * 0.1, H * 0.2, W * 0.8, H * 0.55, 0, H * 0.06);
+      c.fillStyle = '#fff'; c.font = 'bold 18px system-ui'; c.fillText(`Tu ruta con el ${mio[0]}: ${META} m y ${CURVAS.length} curvas`, W / 2, H * 0.12);
+    }
     c.textAlign = 'center';
     if (e.vidas <= 0 || e.dist >= META) {
       c.fillStyle = 'rgba(0,0,0,.75)'; c.fillRect(0, 0, W, H);
@@ -271,12 +310,12 @@
       audio.resume();
       if (!document.fullscreenElement) try { await raiz.requestFullscreen(); await screen.orientation.lock('landscape'); } catch (x) {}
     });
-    cv.onpointerdown = () => { if (e.vidas <= 0 || e.dist >= META) nuevo(); };
+    cv.onpointerdown = () => { if (listo && (e.vidas <= 0 || e.dist >= META)) menu(); };
     boton('◀', 'left:3vw;bottom:28vh;opacity:.75', 'izq');
     boton('▶', 'right:3vw;bottom:28vh;opacity:.75', 'der');
     boton('Salir', 'right:8px;z-index:2', null, 'chico').onclick = cerrar;
     audio = new (window.AudioContext || window.webkitAudioContext)();
-    nuevo(); anim = requestAnimationFrame(cuadro);
+    nuevo(); menu(); anim = requestAnimationFrame(cuadro);
     try { await raiz.requestFullscreen(); await screen.orientation.lock('landscape'); } catch (x) {}
   };
 
