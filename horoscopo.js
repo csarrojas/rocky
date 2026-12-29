@@ -146,7 +146,7 @@
     let ocupado = false;
     try { ocupado = hablando; } catch (_) {}
     if (emo !== 'aburrido' || paso || ocupado || document.hidden || window.splashActivo ||
-        (window.relojNoche && window.relojNoche.activo())) return;
+        (window.relojNoche && window.relojNoche.activo()) || window.musicaAbierta) return;
     if (leer('horoscopo_dia') === hoy() || Date.now() < noAntesDe) return;
     noAntesDe = Date.now() + REINTENTO;
     preguntar();
