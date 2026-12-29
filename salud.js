@@ -160,7 +160,7 @@ setInterval(() => {
   if (!tocaPausa && !tocaAgua) return;
   const enUso = panel || document.hidden || document.querySelector("#damas-juego,#ajedrez-juego,#astro,#mito,#cam") ||
     ["examen-on","bj-on","ah-on","sd-on","ga-on","reto-on"].some(c => document.body.classList.contains(c));
-  if (enUso || window.speechSynthesis?.speaking) return;
+  if (enUso || window.musicaAbierta || window.speechSynthesis?.speaking) return;
   if (tocaPausa) {
     datos.pausa = ahora + cadaPausa * 60000;
     pantalla("⏰ Hora de moverse", ["Llevas un rato. ¿Hacemos una pausa?"], [["Sí, vamos", () => entrenar("pausa")], ["Ahora no", cerrar]]);
