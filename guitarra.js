@@ -43,8 +43,10 @@
     const traste = ACORDES[acorde][c];
     apagar(c);
     const el = panel.querySelectorAll('.cuerda')[c];
-    el.classList.add('on');
-    setTimeout(() => el.classList.remove('on'), 150);
+    if (traste !== 'x') {
+      el.classList.add('on');
+      setTimeout(() => el.classList.remove('on'), 150);
+    }
     const claves = Object.keys(buffers).map(Number);
     if (traste === 'x' || !claves.length) return;
     const m = AL_AIRE[c] + Number(traste);
@@ -73,6 +75,7 @@
     if (cancion && !d.contado && d.tocadas.size >= 3 && acorde === cancion[paso]) {
       d.contado = true;
       paso++;
+      premio();
       if (paso < cancion.length) { marcar(); return; }
       cancion = null; marcar();
       $('select').value = '';
@@ -86,7 +89,24 @@
       b.classList.toggle('on', b.dataset.a === acorde);
       b.classList.toggle('guia', !!cancion && b.dataset.a === cancion[paso]);
     });
-    if (cancion) aviso('Elige ' + cancion[paso] + ' y rasguea (' + (paso + 1) + ' de ' + cancion.length + ')');
+    // Verde: se rasguea. Con X: no se toca
+    const primera = [...ACORDES[acorde]].findIndex(t => t !== 'x');
+    panel.querySelectorAll('.cuerda').forEach((el, c) => {
+      el.classList.toggle('muda', ACORDES[acorde][c] === 'x');
+      el.classList.toggle('inicio', c === primera);
+    });
+    if (!cancion) { aviso('Toca un acorde y desliza por las cuerdas verdes'); return; }
+    aviso((paso + 1) + ' de ' + cancion.length + ': ' + (acorde === cancion[paso]
+      ? 'desliza el dedo por las verdes y levántalo'
+      : 'toca el botón ' + cancion[paso]));
+  }
+
+  function premio() {
+    const p = document.createElement('div');
+    p.className = 'bien';
+    p.textContent = '¡Bien! 🎉';
+    $('#gu-cuerdas').appendChild(p);
+    setTimeout(() => p.remove(), 700);
   }
 
   function acomodar() {
@@ -114,11 +134,17 @@
 #gu button,#gu select{background:#4a2a1d;color:inherit;border:1px solid #b8863b;border-radius:8px;padding:8px 10px;font-size:15px}
 #gu button.on{background:#b8863b;color:#24140f}
 #gu button.guia{background:#3ecf8e;color:#24140f}
-#gu-aviso{font-size:13px}
-#gu-cuerdas{flex:1;display:flex;flex-direction:column;min-height:0;touch-action:none;background:linear-gradient(90deg,#8a4f22,#c98a45,#8a4f22)}
+#gu-aviso{font-size:15px;font-weight:700;width:100%}
+#gu-cuerdas{position:relative;flex:1;display:flex;flex-direction:column;min-height:0;touch-action:none;background:linear-gradient(90deg,#8a4f22,#c98a45,#8a4f22)}
 #gu .cuerda{flex:1;display:flex;align-items:center}
 #gu .cuerda i{width:100%;background:#eee3c8;box-shadow:0 3px 3px #0007}
-#gu .cuerda.on i{background:#fff;box-shadow:0 0 10px 3px #fff6c0}`;
+#gu .cuerda.on i{background:#fff;box-shadow:0 0 10px 3px #fff6c0}
+#gu .cuerda{position:relative}
+#gu .cuerda i{background:#3ecf8e}
+#gu .cuerda.muda i{background:#eee3c8;opacity:.3}
+#gu .cuerda.muda::after{content:'✕';position:absolute;left:10px;font-size:22px;font-weight:700;color:#fff}
+#gu .cuerda.inicio::before{content:'Empieza aquí ↓';position:absolute;left:8px;z-index:1;background:#3ecf8e;color:#10261a;border-radius:6px;padding:1px 8px;font-size:13px;font-weight:700}
+#gu .bien{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:54px;font-weight:700;text-shadow:0 2px 8px #000;pointer-events:none}`;
     document.head.appendChild(css);
     panel = document.createElement('div');
     panel.id = 'gu';
@@ -151,7 +177,6 @@
       iniciarAudio();
       cancion = CANCIONES[e.target.value] ? CANCIONES[e.target.value].split(' ') : null;
       paso = 0; marcar();
-      if (!cancion) aviso('Elige un acorde y desliza el dedo');
     };
     marcar();
   }
