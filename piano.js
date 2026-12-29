@@ -163,6 +163,7 @@
 <button data-i="piano" class="on">Piano</button>
 <button data-i="organo">Órgano</button>
 <button id="mu-guitarra">Guitarra</button>
+<button id="mu-bateria">Batería</button>
 <button id="mu-menos">Más grave</button>
 <button id="mu-mas">Más agudo</button>
 <button id="mu-pedal">Pedal</button>
@@ -188,6 +189,11 @@
       if (!b) return;
       iniciarAudio(); callar();
       if (b.id === 'mu-cred') return;
+      if (b.id === 'mu-bateria') {
+        if (window.abrirBateria) { panel.style.display = 'none'; window.abrirBateria(); }
+        else aviso('Falta cargar bateria.js');
+        return;
+      }
       if (b.id === 'mu-guitarra') {
         if (window.abrirGuitarra) { panel.style.display = 'none'; window.abrirGuitarra(); }
         else aviso('Falta cargar guitarra.js');

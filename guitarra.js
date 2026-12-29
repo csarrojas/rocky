@@ -164,7 +164,7 @@
     document.head.appendChild(css);
     panel = document.createElement('div');
     panel.id = 'gu';
-    panel.innerHTML = `<header><button id="gu-salir">Volver</button><button id="gu-cred">Créditos</button><button id="gu-piano">Piano</button>
+    panel.innerHTML = `<header><button id="gu-salir">Volver</button><button id="gu-cred">Créditos</button><button id="gu-piano">Piano</button><button id="gu-bateria">Batería</button>
 <select><option value="">Tocar libre</option>${Object.keys(CANCIONES).map(n => `<option>${n}</option>`).join('')}</select>
 <span id="gu-aviso">Elige un acorde y desliza el dedo</span></header>
 <div id="gu-cuerdas">${AL_AIRE.map((m, c) => `<div class="cuerda" data-c="${c}"><i style="height:${7 - c}px"></i></div>`).join('')}</div>
@@ -200,6 +200,7 @@
       if (b) { iniciarAudio(); acorde = b.dataset.a; marcar(); }
     });
     $('#gu-salir').onclick = cerrar;
+    $('#gu-bateria').onclick = () => { cerrar(); if (window.abrirBateria) window.abrirBateria(); };
     $('#gu-piano').onclick = () => { cerrar(); if (window.abrirPiano) window.abrirPiano(); };
     $('select').onchange = e => {
       iniciarAudio();
