@@ -1,0 +1,182 @@
+/* Guitarra de Rocky. Se abre con abrirGuitarra().
+   Sonidos: tonejs-instruments (N. Brosowsky), licencia CC BY 3.0 */
+(function () {
+  const AL_AIRE = [40, 45, 50, 55, 59, 64];
+  const MUESTRAS = { E2: 40, A2: 45, D3: 50, G3: 55, B3: 59, E4: 64, A4: 69 };
+  // Traste de cada cuerda, de la más grave a la más aguda. x = no suena
+  const ACORDES = { Do: 'x32010', Re: 'xx0232', Rem: 'xx0231', Mi: '022100', Mim: '022000', Fa: '133211', Sol: '320003', Lam: 'x02210' };
+  const CANCIONES = {
+    'Cumpleaños feliz': 'Do Sol Sol Do Do Fa Do Sol Do',
+    'Estrellita': 'Do Fa Do Fa Do Sol Do Do Fa Do Sol Do Fa Do Sol Do Fa Do Fa Do Sol Do',
+    'María tenía un corderito': 'Do Sol Do Do Sol Do'
+  };
+  let ctx, salida, panel, acorde = 'Do', cancion = null, paso = 0, buffers = {}, sonando = [], dedos = new Map();
+
+  function iniciarAudio() {
+    if (!ctx) {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      salida = ctx.createDynamicsCompressor();
+      salida.connect(ctx.destination);
+      Object.entries(MUESTRAS).forEach(async ([n, m]) => {
+        try {
+          const r = await fetch('guitarra/' + n + '.mp3');
+          if (!r.ok) throw 0;
+          buffers[m] = await ctx.decodeAudioData(await r.arrayBuffer());
+        } catch (e) { aviso('Faltan sonidos: revisa la carpeta guitarra'); }
+      });
+    }
+    ctx.resume();
+  }
+
+  const $ = s => panel.querySelector(s);
+  const aviso = t => { $('#gu-aviso').textContent = t; };
+
+  function apagar(c) {
+    const n = sonando[c];
+    if (!n) return;
+    n.g.gain.setTargetAtTime(0, ctx.currentTime, 0.04);
+    n.s.stop(ctx.currentTime + 0.3);
+    sonando[c] = null;
+  }
+
+  function cuerda(c) {
+    const traste = ACORDES[acorde][c];
+    apagar(c);
+    const el = panel.querySelectorAll('.cuerda')[c];
+    el.classList.add('on');
+    setTimeout(() => el.classList.remove('on'), 150);
+    const claves = Object.keys(buffers).map(Number);
+    if (traste === 'x' || !claves.length) return;
+    const m = AL_AIRE[c] + Number(traste);
+    const base = claves.reduce((a, b) => Math.abs(b - m) < Math.abs(a - m) ? b : a);
+    const s = ctx.createBufferSource(), g = ctx.createGain();
+    s.buffer = buffers[base];
+    s.playbackRate.value = Math.pow(2, (m - base) / 12);
+    g.gain.value = 0.7;
+    s.connect(g); g.connect(salida); s.start();
+    sonando[c] = { s, g };
+  }
+
+  function mover(e) {
+    const d = dedos.get(e.pointerId);
+    if (!d) return;
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    const zona = el && el.closest('.cuerda');
+    const c = zona ? Number(zona.dataset.c) : null;
+    if (c === null || c === d.ultima) return;
+    // Si el dedo va muy rápido, también suenan las cuerdas que saltó
+    if (d.ultima !== null) {
+      const dir = c > d.ultima ? 1 : -1;
+      for (let i = d.ultima + dir; i !== c + dir; i += dir) { cuerda(i); d.tocadas.add(i); }
+    } else { cuerda(c); d.tocadas.add(c); }
+    d.ultima = c;
+    if (cancion && !d.contado && d.tocadas.size >= 3 && acorde === cancion[paso]) {
+      d.contado = true;
+      paso++;
+      if (paso < cancion.length) { marcar(); return; }
+      cancion = null; marcar();
+      $('select').value = '';
+      aviso('¡Muy bien! ⭐⭐⭐');
+      try { hablar('¡Muy bien! Terminaste la canción.'); } catch (err) {}
+    }
+  }
+
+  function marcar() {
+    panel.querySelectorAll('[data-a]').forEach(b => {
+      b.classList.toggle('on', b.dataset.a === acorde);
+      b.classList.toggle('guia', !!cancion && b.dataset.a === cancion[paso]);
+    });
+    if (cancion) aviso('Elige ' + cancion[paso] + ' y rasguea (' + (paso + 1) + ' de ' + cancion.length + ')');
+  }
+
+  function acomodar() {
+    if (!panel) return;
+    const w = window.innerWidth, h = window.innerHeight, v = h > w;
+    Object.assign(panel.style, {
+      width: (v ? h : w) + 'px', height: (v ? w : h) + 'px',
+      left: (v ? w : 0) + 'px', transform: v ? 'rotate(90deg)' : 'none'
+    });
+  }
+
+  function cerrar() {
+    sonando.forEach((n, c) => apagar(c));
+    dedos.clear();
+    panel.style.display = 'none';
+    window.musicaAbierta = false;
+  }
+
+  function crear() {
+    const css = document.createElement('style');
+    css.textContent = `
+#gu{position:fixed;top:0;z-index:99999;transform-origin:0 0;box-sizing:border-box;background:#2b180d;color:#fbeedc;display:flex;flex-direction:column;font-family:system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+#gu header,#gu nav{display:flex;flex-wrap:wrap;gap:6px;padding:6px;align-items:center}
+#gu nav button{flex:1}
+#gu button,#gu select{background:#4a2a1d;color:inherit;border:1px solid #b8863b;border-radius:8px;padding:8px 10px;font-size:15px}
+#gu button.on{background:#b8863b;color:#24140f}
+#gu button.guia{background:#3ecf8e;color:#24140f}
+#gu-aviso{font-size:13px}
+#gu-cuerdas{flex:1;display:flex;flex-direction:column;min-height:0;touch-action:none;background:linear-gradient(90deg,#8a4f22,#c98a45,#8a4f22)}
+#gu .cuerda{flex:1;display:flex;align-items:center}
+#gu .cuerda i{width:100%;background:#eee3c8;box-shadow:0 3px 3px #0007}
+#gu .cuerda.on i{background:#fff;box-shadow:0 0 10px 3px #fff6c0}`;
+    document.head.appendChild(css);
+    panel = document.createElement('div');
+    panel.id = 'gu';
+    panel.innerHTML = `<header><button id="gu-salir">Volver</button><button id="gu-piano">Piano</button>
+<select><option value="">Tocar libre</option>${Object.keys(CANCIONES).map(n => `<option>${n}</option>`).join('')}</select>
+<span id="gu-aviso">Elige un acorde y desliza el dedo</span></header>
+<nav>${Object.keys(ACORDES).map(a => `<button data-a="${a}">${a}</button>`).join('')}</nav>
+<div id="gu-cuerdas">${AL_AIRE.map((m, c) => `<div class="cuerda" data-c="${c}"><i style="height:${7 - c}px"></i></div>`).join('')}</div>`;
+    document.body.appendChild(panel);
+
+    const caja = $('#gu-cuerdas');
+    caja.addEventListener('pointerdown', e => {
+      e.preventDefault(); iniciarAudio();
+      if (e.target.hasPointerCapture(e.pointerId)) e.target.releasePointerCapture(e.pointerId);
+      dedos.set(e.pointerId, { ultima: null, tocadas: new Set(), contado: false });
+      mover(e);
+    });
+    caja.addEventListener('pointermove', mover);
+    ['pointerup', 'pointercancel'].forEach(t => panel.addEventListener(t, e => dedos.delete(e.pointerId)));
+    // Los toques se quedan aquí y no llegan a Rocky
+    ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'touchstart', 'touchmove', 'touchend', 'mousedown', 'mouseup', 'click', 'dblclick']
+      .forEach(t => panel.addEventListener(t, e => e.stopPropagation()));
+    $('nav').addEventListener('pointerdown', e => {
+      const b = e.target.closest('[data-a]');
+      if (b) { iniciarAudio(); acorde = b.dataset.a; marcar(); }
+    });
+    $('#gu-salir').onclick = cerrar;
+    $('#gu-piano').onclick = () => { cerrar(); if (window.abrirPiano) window.abrirPiano(); };
+    $('select').onchange = e => {
+      iniciarAudio();
+      cancion = CANCIONES[e.target.value] ? CANCIONES[e.target.value].split(' ') : null;
+      paso = 0; marcar();
+      if (!cancion) aviso('Elige un acorde y desliza el dedo');
+    };
+    marcar();
+  }
+
+  window.abrirGuitarra = function () {
+    if (!panel) crear();
+    panel.style.display = 'flex';
+    window.musicaAbierta = true;
+    acomodar(); iniciarAudio();
+  };
+  window.addEventListener('resize', acomodar);
+
+  const abierto = () => panel && panel.style.display !== 'none';
+  // Con la guitarra abierta, Rocky solo atiende "salir" o "cerrar", y no se duerme
+  if (typeof oyo === 'function') {
+    const oyoSinGuitarra = oyo;
+    oyo = function (texto) {
+      if (!abierto()) return oyoSinGuitarra(texto);
+      if (/^\s*(salir|cerrar)\s*$/i.test(texto)) cerrar();
+    };
+  }
+  setInterval(() => {
+    if (!abierto()) return;
+    try { if (['aburrido', 'sueno', 'dormir'].includes(emo)) cara('neutral'); } catch (e) {}
+    try { pararRonquido(); } catch (e) {}
+    try { if (window.relojNoche.activo()) window.relojNoche.cerrar(); } catch (e) {}
+  }, 1000);
+})();

@@ -162,6 +162,7 @@
 <button id="mu-salir">Volver</button>
 <button data-i="piano" class="on">Piano</button>
 <button data-i="organo">Órgano</button>
+<button id="mu-guitarra">Guitarra</button>
 <button id="mu-menos">Más grave</button>
 <button id="mu-mas">Más agudo</button>
 <button id="mu-pedal">Pedal</button>
@@ -186,6 +187,11 @@
       const b = e.target.closest('button');
       if (!b) return;
       iniciarAudio(); callar();
+      if (b.id === 'mu-guitarra') {
+        if (window.abrirGuitarra) { panel.style.display = 'none'; window.abrirGuitarra(); }
+        else aviso('Falta cargar guitarra.js');
+        return;
+      }
       if (b.dataset.i) {
         instrumento = b.dataset.i;
         panel.querySelectorAll('[data-i]').forEach(x => x.classList.toggle('on', x === b));
