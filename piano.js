@@ -70,7 +70,7 @@
     if (antes === m) return;
     dedos.set(id, m);
     if (antes) soltarNota(antes);
-    if (m) { sonar(m); el.classList.add('on'); }
+    if (m) { sonar(m); el.classList.add('on'); revisar(m); }
   }
   function soltarNota(m) {
     if ([...dedos.values()].includes(m)) return;
@@ -89,6 +89,44 @@
     panel.querySelectorAll('.on[data-m]').forEach(e => e.classList.remove('on'));
   }
 
+  const CANCIONES = {
+    'Estrellita': 'C4 C4 G4 G4 A4 A4 G4 F4 F4 E4 E4 D4 D4 C4 G4 G4 F4 F4 E4 E4 D4 G4 G4 F4 F4 E4 E4 D4 C4 C4 G4 G4 A4 A4 G4 F4 F4 E4 E4 D4 D4 C4',
+    'Himno a la alegría': 'E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 E4 D4 D4 E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 D4 C4 C4',
+    'Cumpleaños feliz': 'C4 C4 D4 C4 F4 E4 C4 C4 D4 C4 G4 F4 C4 C4 C5 A4 F4 E4 D4 As4 As4 A4 F4 G4 F4',
+    'María tenía un corderito': 'E4 D4 C4 D4 E4 E4 E4 D4 D4 D4 E4 G4 G4 E4 D4 C4 D4 E4 E4 E4 E4 D4 D4 E4 D4 C4',
+    'Martinillo': 'F4 G4 A4 F4 F4 G4 A4 F4 A4 As4 C5 A4 As4 C5 C5 D5 C5 As4 A4 F4 C5 D5 C5 As4 A4 F4 F4 C4 F4 F4 C4 F4'
+  };
+  let leccion = null, paso = 0, fallos = 0;
+
+  function marcar() {
+    panel.querySelectorAll('.guia').forEach(e => e.classList.remove('guia'));
+    if (leccion && leccion[paso]) tecla(leccion[paso]).classList.add('guia');
+  }
+  function empezar(nombre) {
+    callar();
+    leccion = CANCIONES[nombre] ? CANCIONES[nombre].split(' ').map(midi) : null;
+    paso = 0; fallos = 0; octava = 4;
+    dibujar();
+    aviso(leccion ? 'Toca la tecla verde' : '');
+  }
+  function revisar(m) {
+    if (!leccion) return;
+    if (m !== leccion[paso]) { fallos++; return; }
+    paso++;
+    if (paso < leccion.length) {
+      aviso(paso + ' de ' + leccion.length);
+      // Si la nota se repite, se apaga un instante para que se note
+      panel.querySelectorAll('.guia').forEach(e => e.classList.remove('guia'));
+      setTimeout(marcar, 120);
+      return;
+    }
+    const estrellas = fallos <= 2 ? 3 : fallos <= 6 ? 2 : 1;
+    leccion = null; marcar();
+    panel.querySelector('#mu-cancion').value = '';
+    aviso('¡Muy bien! ' + '⭐'.repeat(estrellas));
+    try { hablar('¡Muy bien! Terminaste la canción.'); } catch (e) {}
+  }
+
   function dibujar() {
     const caja = panel.querySelector('#mu-teclas');
     let html = '', blancas = 0;
@@ -96,9 +134,10 @@
     for (let i = 0; i <= 16; i++) {
       const negra = !NOMBRES[i % 12];
       if (negra) html += `<div class="negra" data-m="${inicio + i}" style="left:${blancas * 10}%"></div>`;
-      else { html += `<div class="blanca" data-m="${inicio + i}">${NOMBRES[i % 12]}</div>`; blancas++; }
+      else { html += `<div class="blanca" data-m="${inicio + i}">${NOMBRES[i % 12]}${i % 12 ? '' : octava}</div>`; blancas++; }
     }
     caja.innerHTML = html;
+    marcar();
   }
 
   function crear() {
@@ -113,7 +152,9 @@
 #mu .blanca{flex:1;background:#fffaf0;color:#6b5a4a;border:1px solid #24140f;border-radius:0 0 8px 8px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px}
 #mu .negra{position:absolute;top:0;width:6.4%;height:58%;transform:translateX(-50%);background:#17100d;border-radius:0 0 6px 6px;z-index:1}
 #mu .blanca.on{background:#f0cd85}
-#mu .negra.on{background:#b8863b}`;
+#mu .negra.on{background:#b8863b}
+#mu .blanca.guia,#mu .negra.guia{background:#3ecf8e}
+#mu select{background:#4a2a1d;color:inherit;border:1px solid #b8863b;border-radius:8px;padding:8px;font-size:15px}`;
     document.head.appendChild(css);
     panel = document.createElement('div');
     panel.id = 'mu';
@@ -124,6 +165,7 @@
 <button id="mu-menos">Más grave</button>
 <button id="mu-mas">Más agudo</button>
 <button id="mu-pedal">Pedal</button>
+<select id="mu-cancion"><option value="">Tocar libre</option>${Object.keys(CANCIONES).map(n => `<option value="${n}">${n}</option>`).join('')}</select>
 <span id="mu-aviso"></span>
 </header><div id="mu-teclas"></div>`;
     document.body.appendChild(panel);
@@ -151,9 +193,13 @@
       else if (b.id === 'mu-salir') { panel.style.display = 'none'; window.musicaAbierta = false; window.dispatchEvent(new Event('musica:cerrada')); }
       else {
         octava = Math.max(3, Math.min(5, octava + (b.id === 'mu-mas' ? 1 : -1)));
+        leccion = null;
+        panel.querySelector('#mu-cancion').value = '';
         dibujar();
+        aviso('Teclado ' + ['grave', 'medio', 'agudo'][octava - 3]);
       }
     });
+    panel.querySelector('#mu-cancion').addEventListener('change', e => { iniciarAudio(); empezar(e.target.value); });
     dibujar();
   }
 
