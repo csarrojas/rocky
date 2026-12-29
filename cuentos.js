@@ -40,12 +40,15 @@
   function leer() {
     callar();
     const mio = turno;
-    vozRocky(CUENTO.escenas[escena][1].replace(/[«»]/g, ""), () => {
+       const titulo = escena === 0 ? CUENTO.titulo + ". " : "";
+      velocidadVoz = 0.9; 
+      vozRocky(titulo + CUENTO.escenas[escena][1].replace(/[«»]/g, ""), () => {
       if (mio !== turno || !caja) return;
       if (CUENTO.escenas[escena][2]) return; // espera la respuesta
       if (escena < CUENTO.escenas.length - 1) { escena++; pintar(); leer(); }
       else { leyendo = false; boton(); }
     });
+    velocidadVoz = 1;
   }
 
   function boton() { caja.querySelector("#cPlay").textContent = leyendo ? "⏸ Pausa" : "▶ Escuchar"; }
