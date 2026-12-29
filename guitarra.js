@@ -106,7 +106,7 @@
     const p = document.createElement('span');
     p.className = 'punto';
     p.textContent = nombre;
-    p.style.left = (20 + traste * 12) + '%';
+    p.style.left = (traste ? 13 + traste * 14 : 12) + '%';
     panel.querySelectorAll('.cuerda')[c].appendChild(p);
     aviso((paso + 1) + ' de ' + cancion.length + ': toca el círculo ' + nombre + (traste ? ' (traste ' + traste + ')' : ' (cuerda al aire)'));
   }
@@ -157,6 +157,9 @@
 #gu .cuerda.inicio::before{content:'Empieza aquí ↓';position:absolute;left:8px;z-index:1;background:#3ecf8e;color:#10261a;border-radius:6px;padding:1px 8px;font-size:13px;font-weight:700}
 #gu .cuerda.apagada i{background:#eee3c8;opacity:.3}
 #gu .punto{position:absolute;top:50%;transform:translate(-50%,-50%);z-index:2;width:46px;height:46px;border-radius:50%;background:#3ecf8e;color:#10261a;border:3px solid #fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px}
+#gu .traste{position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:linear-gradient(90deg,#777,#eee,#777);pointer-events:none}
+#gu .traste.cejuela{width:9px;margin-left:-5px;background:#f6ead0}
+#gu small{position:absolute;bottom:0;transform:translateX(-50%);z-index:3;font-size:12px;background:#2b180dcc;border-radius:4px;padding:0 5px;pointer-events:none}
 #gu .bien{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:54px;font-weight:700;text-shadow:0 2px 8px #000;pointer-events:none}`;
     document.head.appendChild(css);
     panel = document.createElement('div');
@@ -169,6 +172,17 @@
     document.body.appendChild(panel);
 
     const caja = $('#gu-cuerdas');
+    // Cejuela en 20% y un traste cada 14%, con su número
+    for (let t = 0; t <= 5; t++) {
+      const linea = document.createElement('div');
+      linea.className = t ? 'traste' : 'traste cejuela';
+      linea.style.left = (20 + t * 14) + '%';
+      caja.prepend(linea);
+      const num = document.createElement('small');
+      num.textContent = t ? t : 'Al aire';
+      num.style.left = (t ? 13 + t * 14 : 12) + '%';
+      caja.appendChild(num);
+    }
     caja.addEventListener('pointerdown', e => {
       e.preventDefault(); iniciarAudio();
       if (e.target.hasPointerCapture(e.pointerId)) e.target.releasePointerCapture(e.pointerId);
