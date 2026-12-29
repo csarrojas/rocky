@@ -4,7 +4,7 @@
   const AL_AIRE = [40, 45, 50, 55, 59, 64];
   const MUESTRAS = { E2: 40, A2: 45, D3: 50, G3: 55, B3: 59, E4: 64, A4: 69 };
   // Traste de cada cuerda, de la más grave a la más aguda. x = no suena
-  const ACORDES = { Do: 'x32010', Re: 'xx0232', Rem: 'xx0231', Mi: '022100', Mim: '022000', Fa: '133211', Sol: '320003', Lam: 'x02210' };
+  const ACORDES = { Libre: '000000', Do: 'x32010', Re: 'xx0232', Rem: 'xx0231', Mi: '022100', Mim: '022000', Fa: '133211', Sol: '320003', Lam: 'x02210' };
   // Melodías: una nota a la vez. Cada nota: [cuerda (0 = la más gruesa), traste, nombre]
   const NOTA = { G3: [3, 0, 'Sol'], A3: [3, 2, 'La'], B3: [4, 0, 'Si'], C4: [4, 1, 'Do'], D4: [4, 3, 'Re'],
     E4: [5, 0, 'Mi'], F4: [5, 1, 'Fa'], G4: [5, 3, 'Sol'], A4: [5, 5, 'La'] };
@@ -14,7 +14,7 @@
     'Himno a la alegría': 'E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 E4 D4 D4 E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 D4 C4 C4',
     'María tenía un corderito': 'E4 D4 C4 D4 E4 E4 E4 D4 D4 D4 E4 G4 G4 E4 D4 C4 D4 E4 E4 E4 E4 D4 D4 E4 D4 C4'
   };
-  let ctx, salida, panel, acorde = 'Do', cancion = null, paso = 0, buffers = {}, sonando = [], dedos = new Map();
+  let ctx, salida, panel, acorde = 'Libre', cancion = null, paso = 0, buffers = {}, sonando = [], dedos = new Map();
 
   function iniciarAudio() {
     if (!ctx) {
@@ -212,6 +212,8 @@
   window.abrirGuitarra = function () {
     if (!panel) crear();
     panel.style.display = 'flex';
+    acorde = 'Libre';
+    marcar();
     window.musicaAbierta = true;
     acomodar(); iniciarAudio();
   };
