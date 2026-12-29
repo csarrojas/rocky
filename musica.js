@@ -161,4 +161,14 @@
     iniciarAudio();
     window.dispatchEvent(new Event('musica:abierta'));
   };
+
+  function botonFlotante() {
+    const b = document.createElement('button');
+    b.textContent = '🎵 Música';
+    b.style.cssText = 'position:fixed;left:12px;bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:99998;padding:12px 16px;font-size:16px;border-radius:24px;border:2px solid #b8863b;background:#4a2a1d;color:#fbeedc';
+    b.onclick = window.abrirMusica;
+    document.body.appendChild(b);
+  }
+  if (document.body) botonFlotante();
+  else document.addEventListener('DOMContentLoaded', botonFlotante);
 })();
