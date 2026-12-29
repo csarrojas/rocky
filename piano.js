@@ -1,0 +1,192 @@
+/* Musica de Rocky: piano y organo. Se abre con abrirPiano().
+   Piano: Salamander Grand Piano, Alexander Holm, licencia CC BY 3.0 */
+(function () {
+  const NOTAS = ['C','Cs','D','Ds','E','F','Fs','G','Gs','A','As','B'];
+  const NOMBRES = ['Do','','Re','','Mi','Fa','','Sol','','La','','Si'];
+  const MUESTRAS = ['C3','Ds3','Fs3','A3','C4','Ds4','Fs4','A4','C5','Ds5','Fs5','A5','C6'];
+  const midi = n => NOTAS.indexOf(n.slice(0,-1)) + 12 * (+n.slice(-1) + 1);
+  let ctx, salida, buffers = {}, activas = new Map(), dedos = new Map();
+  let octava = 4, instrumento = 'piano', pedal = false, panel;
+
+  function iniciarAudio() {
+    if (!ctx) {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      salida = ctx.createDynamicsCompressor();
+      salida.connect(ctx.destination);
+      MUESTRAS.forEach(async n => {
+        try {
+          const r = await fetch('musica/' + n + '.mp3');
+          if (!r.ok) throw 0;
+          buffers[midi(n)] = await ctx.decodeAudioData(await r.arrayBuffer());
+        } catch (e) { aviso('Faltan sonidos: revisa la carpeta musica'); }
+      });
+    }
+    ctx.resume();
+  }
+
+  function sonar(m) {
+    detener(m, true);
+    const g = ctx.createGain(), fuentes = [];
+    g.connect(salida);
+    if (instrumento === 'piano') {
+      const claves = Object.keys(buffers).map(Number);
+      if (!claves.length) return;
+      const base = claves.reduce((a, b) => Math.abs(b - m) < Math.abs(a - m) ? b : a);
+      const s = ctx.createBufferSource();
+      s.buffer = buffers[base];
+      s.playbackRate.value = Math.pow(2, (m - base) / 12);
+      g.gain.value = 0.9;
+      s.connect(g); s.start(); fuentes.push(s);
+    } else {
+      const f = 440 * Math.pow(2, (m - 69) / 12);
+      [[1, .18], [2, .1], [3, .06], [4, .04]].forEach(([k, v]) => {
+        const o = ctx.createOscillator(), h = ctx.createGain();
+        o.frequency.value = f * k; h.gain.value = v;
+        o.connect(h); h.connect(g); o.start(); fuentes.push(o);
+      });
+      g.gain.setValueAtTime(0, ctx.currentTime);
+      g.gain.linearRampToValueAtTime(1, ctx.currentTime + 0.02);
+    }
+    activas.set(m, { g, fuentes, suelta: false });
+  }
+
+  function detener(m, forzar) {
+    const n = activas.get(m);
+    if (!n) return;
+    if (!forzar && pedal && instrumento === 'piano') { n.suelta = true; return; }
+    const t = ctx.currentTime;
+    n.g.gain.setTargetAtTime(0, t, instrumento === 'piano' ? 0.09 : 0.03);
+    n.fuentes.forEach(s => s.stop(t + 0.6));
+    activas.delete(m);
+  }
+
+  const tecla = m => panel.querySelector('[data-m="' + m + '"]');
+  function aviso(t) { panel.querySelector('#mu-aviso').textContent = t; }
+
+  function bajar(id, x, y) {
+    const el = document.elementFromPoint(x, y);
+    const m = el && el.dataset.m ? +el.dataset.m : null;
+    const antes = dedos.get(id);
+    if (antes === m) return;
+    dedos.set(id, m);
+    if (antes) soltarNota(antes);
+    if (m) { sonar(m); el.classList.add('on'); }
+  }
+  function soltarNota(m) {
+    if ([...dedos.values()].includes(m)) return;
+    detener(m);
+    const el = tecla(m); if (el) el.classList.remove('on');
+  }
+  function levantar(e) {
+    if (!dedos.has(e.pointerId)) return;
+    const m = dedos.get(e.pointerId);
+    dedos.delete(e.pointerId);
+    if (m) soltarNota(m);
+  }
+  function callar() {
+    dedos.clear();
+    [...activas.keys()].forEach(m => detener(m, true));
+    panel.querySelectorAll('.on[data-m]').forEach(e => e.classList.remove('on'));
+  }
+
+  function dibujar() {
+    const caja = panel.querySelector('#mu-teclas');
+    let html = '', blancas = 0;
+    const inicio = 12 * (octava + 1);
+    for (let i = 0; i <= 16; i++) {
+      const negra = !NOMBRES[i % 12];
+      if (negra) html += `<div class="negra" data-m="${inicio + i}" style="left:${blancas * 10}%"></div>`;
+      else { html += `<div class="blanca" data-m="${inicio + i}">${NOMBRES[i % 12]}</div>`; blancas++; }
+    }
+    caja.innerHTML = html;
+  }
+
+  function crear() {
+    const css = document.createElement('style');
+    css.textContent = `
+#mu{position:fixed;inset:0;z-index:99999;background:#24140f;color:#fbeedc;display:flex;flex-direction:column;font-family:system-ui,sans-serif;user-select:none;-webkit-user-select:none;box-sizing:border-box}
+#mu header{display:flex;flex-wrap:wrap;gap:8px;padding:8px;align-items:center}
+#mu button{background:#4a2a1d;color:inherit;border:1px solid #b8863b;border-radius:8px;padding:8px 12px;font-size:15px}
+#mu button.on{background:#b8863b;color:#24140f}
+#mu-aviso{font-size:13px}
+#mu-teclas{position:relative;flex:1;display:flex;min-height:0;touch-action:none;border-top:8px solid #8c1f28}
+#mu .blanca{flex:1;background:#fffaf0;color:#6b5a4a;border:1px solid #24140f;border-radius:0 0 8px 8px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px}
+#mu .negra{position:absolute;top:0;width:6.4%;height:58%;transform:translateX(-50%);background:#17100d;border-radius:0 0 6px 6px;z-index:1}
+#mu .blanca.on{background:#f0cd85}
+#mu .negra.on{background:#b8863b}`;
+    document.head.appendChild(css);
+    panel = document.createElement('div');
+    panel.id = 'mu';
+    panel.innerHTML = `<header>
+<button id="mu-salir">Volver</button>
+<button data-i="piano" class="on">Piano</button>
+<button data-i="organo">Órgano</button>
+<button id="mu-menos">Más grave</button>
+<button id="mu-mas">Más agudo</button>
+<button id="mu-pedal">Pedal</button>
+<span id="mu-aviso"></span>
+</header><div id="mu-teclas"></div>`;
+    document.body.appendChild(panel);
+    const caja = panel.querySelector('#mu-teclas');
+    caja.addEventListener('pointerdown', e => {
+      e.preventDefault(); iniciarAudio();
+      if (e.target.hasPointerCapture(e.pointerId)) e.target.releasePointerCapture(e.pointerId);
+      bajar(e.pointerId, e.clientX, e.clientY);
+    });
+    caja.addEventListener('pointermove', e => { if (dedos.has(e.pointerId)) bajar(e.pointerId, e.clientX, e.clientY); });
+    caja.addEventListener('contextmenu', e => e.preventDefault());
+    panel.addEventListener('pointerup', levantar);
+    panel.addEventListener('pointercancel', levantar);
+    ['pointerdown','pointermove','pointerup','pointercancel','touchstart','touchmove','touchend','mousedown','mouseup','click','dblclick']
+      .forEach(t => panel.addEventListener(t, e => e.stopPropagation()));
+    document.addEventListener('visibilitychange', () => { if (document.hidden) callar(); });
+    panel.querySelector('header').addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      iniciarAudio(); callar();
+      if (b.dataset.i) {
+        instrumento = b.dataset.i;
+        panel.querySelectorAll('[data-i]').forEach(x => x.classList.toggle('on', x === b));
+      } else if (b.id === 'mu-pedal') { pedal = !pedal; b.classList.toggle('on', pedal); }
+      else if (b.id === 'mu-salir') { panel.style.display = 'none'; window.musicaAbierta = false; window.dispatchEvent(new Event('musica:cerrada')); }
+      else {
+        octava = Math.max(3, Math.min(5, octava + (b.id === 'mu-mas' ? 1 : -1)));
+        dibujar();
+      }
+    });
+    dibujar();
+  }
+
+  function acomodar() {
+    if (!panel) return;
+    const w = window.innerWidth, h = window.innerHeight, vertical = h > w;
+    Object.assign(panel.style, {
+      right: 'auto', bottom: 'auto', transformOrigin: '0 0',
+      width: (vertical ? h : w) + 'px',
+      height: (vertical ? w : h) + 'px',
+      left: (vertical ? w : 0) + 'px',
+      transform: vertical ? 'rotate(90deg)' : 'none'
+    });
+  }
+  window.addEventListener('resize', () => { if (panel) { callar(); acomodar(); } });
+
+  window.abrirPiano = function () {
+    window.musicaAbierta = true;
+    if (!panel) crear();
+    panel.style.display = 'flex';
+    acomodar();
+    iniciarAudio();
+    window.dispatchEvent(new Event('musica:abierta'));
+  };
+
+  function botonFlotante() {
+    const b = document.createElement('button');
+    b.textContent = '🎵 Música';
+    b.style.cssText = 'position:fixed;left:12px;bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:99998;padding:12px 16px;font-size:16px;border-radius:24px;border:2px solid #b8863b;background:#4a2a1d;color:#fbeedc';
+    b.onclick = window.abrirPiano;
+    document.body.appendChild(b);
+  }
+  const mostrarBoton = () => setTimeout(botonFlotante, 10000);
+  if (document.readyState === 'complete') mostrarBoton();
+  else window.addEventListener('load', mostrarBoton);
+})();
