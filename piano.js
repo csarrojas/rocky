@@ -179,14 +179,30 @@
     window.dispatchEvent(new Event('musica:abierta'));
   };
 
-  function botonFlotante() {
-    const b = document.createElement('button');
-    b.textContent = '🎵 Música';
-    b.style.cssText = 'position:fixed;left:12px;bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:99998;padding:12px 16px;font-size:16px;border-radius:24px;border:2px solid #b8863b;background:#4a2a1d;color:#fbeedc';
-    b.onclick = window.abrirPiano;
-    document.body.appendChild(b);
+  // Menú Recursos, dentro de Relax
+  if (window.panel && window.panel.agregar) {
+    window.panel.agregar('Relax', '🎹 instrumentos', () => {
+      try { window.musica.detener(); } catch (e) {}
+      window.abrirPiano();
+    });
   }
-  const mostrarBoton = () => setTimeout(botonFlotante, 10000);
-  if (document.readyState === 'complete') mostrarBoton();
-  else window.addEventListener('load', mostrarBoton);
+
+  const abierto = () => panel && panel.style.display !== 'none';
+
+  // Con Instrumentos abierto, Rocky solo atiende "salir" o "cerrar"
+  if (typeof oyo === 'function') {
+    const oyoSinPiano = oyo;
+    oyo = function (texto) {
+      if (!abierto()) return oyoSinPiano(texto);
+      if (/^\s*(salir|cerrar)\s*$/i.test(texto)) panel.querySelector('#mu-salir').click();
+    };
+  }
+
+  // Tampoco se duerme ni ronca mientras tocas
+  setInterval(() => {
+    if (!abierto()) return;
+    try { if (['aburrido', 'sueno', 'dormir'].includes(emo)) cara('neutral'); } catch (e) {}
+    try { pararRonquido(); } catch (e) {}
+    try { if (window.relojNoche.activo()) window.relojNoche.cerrar(); } catch (e) {}
+  }, 1000);
 })();
