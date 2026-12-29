@@ -159,7 +159,7 @@
     panel = document.createElement('div');
     panel.id = 'mu';
     panel.innerHTML = `<header>
-<button id="mu-salir">Volver</button>
+<button id="mu-salir">Volver</button><button id="mu-cred">Créditos</button>
 <button data-i="piano" class="on">Piano</button>
 <button data-i="organo">Órgano</button>
 <button id="mu-guitarra">Guitarra</button>
@@ -187,6 +187,7 @@
       const b = e.target.closest('button');
       if (!b) return;
       iniciarAudio(); callar();
+      if (b.id === 'mu-cred') return;
       if (b.id === 'mu-guitarra') {
         if (window.abrirGuitarra) { panel.style.display = 'none'; window.abrirGuitarra(); }
         else aviso('Falta cargar guitarra.js');
@@ -238,6 +239,24 @@
       window.abrirPiano();
     });
   }
+
+  // Créditos de los sonidos
+  function creditos() {
+    const c = document.createElement('div');
+    c.style.cssText = 'position:absolute;inset:0;z-index:5;background:#24140f;color:#fbeedc;overflow:auto;padding:20px;font-size:15px;line-height:1.6';
+    const lic = '<a style="color:#f0cd85" target="_blank" href="https://creativecommons.org/licenses/by/3.0/deed.es">CC BY 3.0</a>';
+    const ver = u => '<a style="color:#f0cd85" target="_blank" href="' + u + '">Ver fuente</a>';
+    c.innerHTML = '<h3>Créditos de los sonidos</h3>' +
+      '<p>Piano: Salamander Grand Piano, de Alexander Holm. Licencia ' + lic + '. ' + ver('https://github.com/Tonejs/audio/tree/master/salamander') + '</p>' +
+      '<p>Guitarra: tonejs-instruments, recopilación de N. Brosowsky. Licencia ' + lic + '. ' + ver('https://github.com/nbrosowsky/tonejs-instruments') + '</p>' +
+      '<p>En la app se cambia el tono de las grabaciones para obtener otras notas.</p>';
+    const b = document.createElement('button');
+    b.textContent = 'Cerrar';
+    b.onclick = e => { e.stopPropagation(); c.remove(); };
+    c.appendChild(b);
+    panel.appendChild(c);
+  }
+  document.addEventListener('click', e => { if (e.target.id === 'mu-cred') creditos(); }, true);
 
   const abierto = () => panel && panel.style.display !== 'none';
 
