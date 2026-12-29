@@ -197,7 +197,7 @@
         instrumento = b.dataset.i;
         panel.querySelectorAll('[data-i]').forEach(x => x.classList.toggle('on', x === b));
       } else if (b.id === 'mu-pedal') { pedal = !pedal; b.classList.toggle('on', pedal); }
-      else if (b.id === 'mu-salir') { panel.style.display = 'none'; window.musicaAbierta = false; window.dispatchEvent(new Event('musica:cerrada')); }
+      else if (b.id === 'mu-salir') { panel.style.display = 'none'; window.musicaAbierta = false; try { if (emo === 'nerd') cara('neutral'); } catch (err) {} window.dispatchEvent(new Event('musica:cerrada')); }
       else {
         octava = Math.max(3, Math.min(5, octava + (b.id === 'mu-mas' ? 1 : -1)));
         leccion = null;
@@ -272,7 +272,7 @@
   // Tampoco se duerme ni ronca mientras tocas
   setInterval(() => {
     if (!abierto()) return;
-    try { if (['aburrido', 'sueno', 'dormir'].includes(emo)) cara('neutral'); } catch (e) {}
+    try { if (['neutral', 'aburrido', 'sueno', 'dormir'].includes(emo)) cara('nerd'); } catch (e) {}
     try { pararRonquido(); } catch (e) {}
     try { if (window.relojNoche.activo()) window.relojNoche.cerrar(); } catch (e) {}
   }, 1000);

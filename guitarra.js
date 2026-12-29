@@ -5,10 +5,14 @@
   const MUESTRAS = { E2: 40, A2: 45, D3: 50, G3: 55, B3: 59, E4: 64, A4: 69 };
   // Traste de cada cuerda, de la más grave a la más aguda. x = no suena
   const ACORDES = { Do: 'x32010', Re: 'xx0232', Rem: 'xx0231', Mi: '022100', Mim: '022000', Fa: '133211', Sol: '320003', Lam: 'x02210' };
+  // Melodías: una nota a la vez. Cada nota: [cuerda (0 = la más gruesa), traste, nombre]
+  const NOTA = { G3: [3, 0, 'Sol'], A3: [3, 2, 'La'], B3: [4, 0, 'Si'], C4: [4, 1, 'Do'], D4: [4, 3, 'Re'],
+    E4: [5, 0, 'Mi'], F4: [5, 1, 'Fa'], G4: [5, 3, 'Sol'], A4: [5, 5, 'La'] };
   const CANCIONES = {
-    'Cumpleaños feliz': 'Do Sol Sol Do Do Fa Do Sol Do',
-    'Estrellita': 'Do Fa Do Fa Do Sol Do Do Fa Do Sol Do Fa Do Sol Do Fa Do Fa Do Sol Do',
-    'María tenía un corderito': 'Do Sol Do Do Sol Do'
+    'Cumpleaños feliz': 'G3 G3 A3 G3 C4 B3 G3 G3 A3 G3 D4 C4 G3 G3 G4 E4 C4 B3 A3 F4 F4 E4 C4 D4 C4',
+    'Estrellita': 'C4 C4 G4 G4 A4 A4 G4 F4 F4 E4 E4 D4 D4 C4 G4 G4 F4 F4 E4 E4 D4 G4 G4 F4 F4 E4 E4 D4 C4 C4 G4 G4 A4 A4 G4 F4 F4 E4 E4 D4 D4 C4',
+    'Himno a la alegría': 'E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 E4 D4 D4 E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 D4 C4 C4',
+    'María tenía un corderito': 'E4 D4 C4 D4 E4 E4 E4 D4 D4 D4 E4 G4 G4 E4 D4 C4 D4 E4 E4 E4 E4 D4 D4 E4 D4 C4'
   };
   let ctx, salida, panel, acorde = 'Do', cancion = null, paso = 0, buffers = {}, sonando = [], dedos = new Map();
 
@@ -39,8 +43,7 @@
     sonando[c] = null;
   }
 
-  function cuerda(c) {
-    const traste = ACORDES[acorde][c];
+  function cuerda(c, traste = ACORDES[acorde][c]) {
     apagar(c);
     const el = panel.querySelectorAll('.cuerda')[c];
     if (traste !== 'x') {
@@ -72,33 +75,40 @@
       for (let i = d.ultima + dir; i !== c + dir; i += dir) { cuerda(i); d.tocadas.add(i); }
     } else { cuerda(c); d.tocadas.add(c); }
     d.ultima = c;
-    if (cancion && !d.contado && d.tocadas.size >= 3 && acorde === cancion[paso]) {
-      d.contado = true;
-      paso++;
-      premio();
-      if (paso < cancion.length) { marcar(); return; }
-      cancion = null; marcar();
-      $('select').value = '';
-      aviso('¡Muy bien! ⭐⭐⭐');
-      try { hablar('¡Muy bien! Terminaste la canción.'); } catch (err) {}
-    }
+  }
+
+  function tocarNota(e) {
+    const zona = e.target.closest('.cuerda');
+    const [c, traste] = NOTA[cancion[paso]];
+    if (!zona || Number(zona.dataset.c) !== c) return;
+    cuerda(c, traste);
+    paso++;
+    if (paso < cancion.length) { marcar(); return; }
+    cancion = null; marcar();
+    $('select').value = '';
+    premio();
+    aviso('¡Muy bien! Terminaste ⭐⭐⭐');
+    try { hablar('¡Muy bien! Terminaste la canción.'); } catch (err) {}
   }
 
   function marcar() {
-    panel.querySelectorAll('[data-a]').forEach(b => {
-      b.classList.toggle('on', b.dataset.a === acorde);
-      b.classList.toggle('guia', !!cancion && b.dataset.a === cancion[paso]);
-    });
-    // Verde: se rasguea. Con X: no se toca
+    panel.querySelectorAll('[data-a]').forEach(x => x.classList.toggle('on', x.dataset.a === acorde));
+    panel.querySelectorAll('.punto').forEach(x => x.remove());
+    $('nav').style.display = cancion ? 'none' : '';
     const primera = [...ACORDES[acorde]].findIndex(t => t !== 'x');
     panel.querySelectorAll('.cuerda').forEach((el, c) => {
-      el.classList.toggle('muda', ACORDES[acorde][c] === 'x');
-      el.classList.toggle('inicio', c === primera);
+      el.classList.toggle('muda', !cancion && ACORDES[acorde][c] === 'x');
+      el.classList.toggle('inicio', !cancion && c === primera);
+      el.classList.toggle('apagada', !!cancion && c !== NOTA[cancion[paso]][0]);
     });
     if (!cancion) { aviso('Toca un acorde y desliza por las cuerdas verdes'); return; }
-    aviso((paso + 1) + ' de ' + cancion.length + ': ' + (acorde === cancion[paso]
-      ? 'desliza el dedo por las verdes y levántalo'
-      : 'toca el botón ' + cancion[paso]));
+    const [c, traste, nombre] = NOTA[cancion[paso]];
+    const p = document.createElement('span');
+    p.className = 'punto';
+    p.textContent = nombre;
+    p.style.left = (20 + traste * 12) + '%';
+    panel.querySelectorAll('.cuerda')[c].appendChild(p);
+    aviso((paso + 1) + ' de ' + cancion.length + ': toca el círculo ' + nombre + (traste ? ' (traste ' + traste + ')' : ' (cuerda al aire)'));
   }
 
   function premio() {
@@ -122,7 +132,7 @@
     sonando.forEach((n, c) => apagar(c));
     dedos.clear();
     panel.style.display = 'none';
-    window.musicaAbierta = false;
+    window.musicaAbierta = false; try { if (emo === 'nerd') cara('neutral'); } catch (err) {}
   }
 
   function crear() {
@@ -131,6 +141,7 @@
 #gu{position:fixed;top:0;z-index:99999;transform-origin:0 0;box-sizing:border-box;background:#2b180d;color:#fbeedc;display:flex;flex-direction:column;font-family:system-ui,sans-serif;user-select:none;-webkit-user-select:none}
 #gu header,#gu nav{display:flex;flex-wrap:wrap;gap:6px;padding:6px;align-items:center}
 #gu nav button{flex:1}
+#gu nav{margin-top:14px}
 #gu button,#gu select{background:#4a2a1d;color:inherit;border:1px solid #b8863b;border-radius:8px;padding:8px 10px;font-size:15px}
 #gu button.on{background:#b8863b;color:#24140f}
 #gu button.guia{background:#3ecf8e;color:#24140f}
@@ -144,6 +155,8 @@
 #gu .cuerda.muda i{background:#eee3c8;opacity:.3}
 #gu .cuerda.muda::after{content:'✕';position:absolute;left:10px;font-size:22px;font-weight:700;color:#fff}
 #gu .cuerda.inicio::before{content:'Empieza aquí ↓';position:absolute;left:8px;z-index:1;background:#3ecf8e;color:#10261a;border-radius:6px;padding:1px 8px;font-size:13px;font-weight:700}
+#gu .cuerda.apagada i{background:#eee3c8;opacity:.3}
+#gu .punto{position:absolute;top:50%;transform:translate(-50%,-50%);z-index:2;width:46px;height:46px;border-radius:50%;background:#3ecf8e;color:#10261a;border:3px solid #fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px}
 #gu .bien{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:54px;font-weight:700;text-shadow:0 2px 8px #000;pointer-events:none}`;
     document.head.appendChild(css);
     panel = document.createElement('div');
@@ -151,14 +164,15 @@
     panel.innerHTML = `<header><button id="gu-salir">Volver</button><button id="gu-cred">Créditos</button><button id="gu-piano">Piano</button>
 <select><option value="">Tocar libre</option>${Object.keys(CANCIONES).map(n => `<option>${n}</option>`).join('')}</select>
 <span id="gu-aviso">Elige un acorde y desliza el dedo</span></header>
-<nav>${Object.keys(ACORDES).map(a => `<button data-a="${a}">${a}</button>`).join('')}</nav>
-<div id="gu-cuerdas">${AL_AIRE.map((m, c) => `<div class="cuerda" data-c="${c}"><i style="height:${7 - c}px"></i></div>`).join('')}</div>`;
+<div id="gu-cuerdas">${AL_AIRE.map((m, c) => `<div class="cuerda" data-c="${c}"><i style="height:${7 - c}px"></i></div>`).join('')}</div>
+<nav>${Object.keys(ACORDES).map(a => `<button data-a="${a}">${a}</button>`).join('')}</nav>`;
     document.body.appendChild(panel);
 
     const caja = $('#gu-cuerdas');
     caja.addEventListener('pointerdown', e => {
       e.preventDefault(); iniciarAudio();
       if (e.target.hasPointerCapture(e.pointerId)) e.target.releasePointerCapture(e.pointerId);
+      if (cancion) { tocarNota(e); return; }
       dedos.set(e.pointerId, { ultima: null, tocadas: new Set(), contado: false });
       mover(e);
     });
@@ -218,7 +232,7 @@
   }
   setInterval(() => {
     if (!abierto()) return;
-    try { if (['aburrido', 'sueno', 'dormir'].includes(emo)) cara('neutral'); } catch (e) {}
+    try { if (['neutral', 'aburrido', 'sueno', 'dormir'].includes(emo)) cara('nerd'); } catch (e) {}
     try { pararRonquido(); } catch (e) {}
     try { if (window.relojNoche.activo()) window.relojNoche.cerrar(); } catch (e) {}
   }, 1000);
