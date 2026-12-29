@@ -42,7 +42,8 @@
 
   const css = `
   #cuentos{position:fixed;inset:0;z-index:99999;background:#14213d;color:#fff;display:flex;flex-direction:column;
-    padding:calc(env(safe-area-inset-top,0px) + 12px) 14px calc(env(safe-area-inset-bottom,0px) + 12px);font-family:system-ui,sans-serif;box-sizing:border-box}
+    overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px calc(env(safe-area-inset-bottom,0px) + 12px);font-family:system-ui,sans-serif;box-sizing:border-box}
+  #cuentos>button{flex:0 0 auto}
   #cuentos header{position:relative;text-align:center;padding:0 40px}
   #cuentos h2{margin:0;font:400 1.6rem/1.2 'Chewy',cursive;color:#ffd166}
   #cuentos #cX{position:absolute;right:0;top:0;padding:4px 10px}
@@ -178,6 +179,12 @@
     callar(); leyendo = false;
     caja.innerHTML = `<header><h2>Cuentos con Rocky</h2><button id="cX" aria-label="Cerrar">✕</button></header>`;
     caja.querySelector("#cX").onclick = cerrar;
+    const portada = new Image();
+    portada.src = "cuentos/portada.jpg";
+    portada.alt = "Rocky leyendo un cuento";
+    portada.onerror = () => portada.remove();
+    portada.style.cssText = "width:100%;max-height:52vh;min-height:0;object-fit:cover;border-radius:18px;margin-top:10px";
+    caja.append(portada);
     CUENTOS.forEach(c => {
       const b = document.createElement("button");
       b.textContent = c.escenas[0][0] + " " + c.titulo;
