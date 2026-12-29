@@ -13,10 +13,10 @@
     ]
   };
 
-  let caja, escena = 0, frase = 0, leyendo = false, turno = 0;
+  let caja, escena = 0, leyendo = false, turno = 0;
 
   const css = `
-  #cuentos{position:fixed;inset:0;z-index:9999;background:#14213d;color:#fff;display:flex;flex-direction:column;
+  #cuentos{position:fixed;inset:0;z-index:99999;background:#14213d;color:#fff;display:flex;flex-direction:column;
     padding:calc(env(safe-area-inset-top,0px) + 12px) 14px calc(env(safe-area-inset-bottom,0px) + 12px);font-family:system-ui,sans-serif;box-sizing:border-box}
   #cuentos header{position:relative;text-align:center;padding:0 40px}
   #cuentos h2{margin:0;font:400 1.6rem/1.2 'Chewy',cursive;color:#ffd166}
@@ -32,22 +32,20 @@
 
   function callar() { turno++; if (window.speechSynthesis) speechSynthesis.cancel(); }
 
+  // Voz de Rocky: la misma función hablar() de voz.js.
+  // Con un cuento abierto, lo demás que quiera hablar (datos curiosos, etc.) se ignora.
+  const vozRocky = hablar;
+  hablar = function (texto, despues) { if (!window.cuentoAbierto) vozRocky(texto, despues); };
+
   function leer() {
     callar();
-    if (!window.speechSynthesis) return;
     const mio = turno;
-    const frases = CUENTO.escenas[escena][1].match(/[^.!?]+[.!?»]*/g);
-    const u = new SpeechSynthesisUtterance(frases[frase].replace(/[«»]/g, ""));
-    u.lang = "es-ES"; u.rate = 1; u.pitch = 1.1;
-    u.onend = () => {
-      if (mio !== turno) return;
-      if (++frase < frases.length) return leer();
-      frase = 0;
+    vozRocky(CUENTO.escenas[escena][1].replace(/[«»]/g, ""), () => {
+      if (mio !== turno || !caja) return;
       if (CUENTO.escenas[escena][2]) return; // espera la respuesta
       if (escena < CUENTO.escenas.length - 1) { escena++; pintar(); leer(); }
       else { leyendo = false; boton(); }
-    };
-    speechSynthesis.speak(u);
+    });
   }
 
   function boton() { caja.querySelector("#cPlay").textContent = leyendo ? "⏸ Pausa" : "▶ Escuchar"; }
@@ -74,7 +72,7 @@
   }
 
   function mover(paso) {
-    callar(); frase = 0;
+    callar();
     escena = Math.min(CUENTO.escenas.length - 1, Math.max(0, escena + paso));
     pintar();
     if (leyendo) leer();
@@ -88,8 +86,9 @@
 
   window.abrirCuentos = function () {
     if (caja) return;
+    try { window.musica.detener(); } catch (e) {}
     window.cuentoAbierto = true;
-    escena = 0; frase = 0; leyendo = false;
+    callar(); escena = 0; leyendo = false;
     caja = document.createElement("div");
     caja.id = "cuentos";
     caja.innerHTML = `<header><h2>${CUENTO.titulo}</h2><button id="cX" aria-label="Cerrar">✕</button></header>
@@ -113,17 +112,29 @@
     pintar();
   };
 
+  // Con un cuento abierto, Rocky solo atiende "salir" o "cerrar"
+  const oyoSinCuentos = oyo;
+  oyo = function (texto) {
+    if (!window.cuentoAbierto) return oyoSinCuentos(texto);
+    if (/^\s*(salir|cerrar)\s*$/i.test(texto)) cerrar();
+  };
+
+  // Tampoco ronca, ni se duerme, ni muestra el reloj de noche
+  const roncar = empezarRonquido;
+  empezarRonquido = function () { if (!window.cuentoAbierto) roncar(); };
+  setInterval(() => {
+    if (!window.cuentoAbierto) return;
+    try { if (["aburrido", "sueno", "dormir"].includes(emo)) set("neutral"); } catch (e) {}
+    try { pararRonquido(); } catch (e) {}
+    try { if (window.relojNoche.activo()) window.relojNoche.cerrar(); } catch (e) {}
+  }, 1000);
+
   function iniciar() {
     const f = document.createElement("link");
     f.rel = "stylesheet"; f.href = "https://fonts.googleapis.com/css2?family=Chewy&display=swap";
     document.head.append(f);
     const s = document.createElement("style"); s.textContent = css; document.head.append(s);
-    // Botón de prueba: quítalo cuando lo pongas en tu menú
-    const b = document.createElement("button");
-    b.textContent = "📖 Cuentos";
-    b.style.cssText = "position:fixed;left:12px;bottom:90px;z-index:999;padding:12px 16px;border:0;border-radius:20px;background:#ffd166;color:#14213d;font-weight:700";
-    b.onclick = window.abrirCuentos;
-    document.body.append(b);
+    if (window.panel && window.panel.agregar) window.panel.agregar("Relax", "📖 cuentos", window.abrirCuentos);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
   else iniciar();
