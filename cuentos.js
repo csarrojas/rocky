@@ -18,14 +18,16 @@
   const css = `
   #cuentos{position:fixed;inset:0;z-index:9999;background:#14213d;color:#fff;display:flex;flex-direction:column;
     padding:calc(env(safe-area-inset-top,0px) + 12px) 14px calc(env(safe-area-inset-bottom,0px) + 12px);font-family:system-ui,sans-serif;box-sizing:border-box}
-  #cuentos header{display:flex;justify-content:space-between;align-items:center;gap:8px}
-  #cuentos h2{margin:0;font-size:1.15rem}
-  #cuentos .dibujo{flex:1;min-height:150px;margin:10px 0;border-radius:20px;background:#27406b;display:flex;align-items:center;justify-content:center;font-size:6rem;overflow:hidden}
-  #cuentos .dibujo img{width:100%;height:100%;object-fit:contain}
-  #cuentos .texto{font-size:1.2rem;line-height:1.5;max-height:34vh;overflow:auto}
+  #cuentos header{position:relative;text-align:center;padding:0 40px}
+  #cuentos h2{margin:0;font:400 1.6rem/1.2 'Chewy',cursive;color:#ffd166}
+  #cuentos #cX{position:absolute;right:0;top:0;padding:4px 10px}
+  #cuentos .dibujo{position:relative;flex:0 1 auto;width:100%;aspect-ratio:4/5;max-height:56vh;margin:8px 0;border-radius:18px;overflow:hidden;background:#27406b}
+  #cuentos .dibujo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.2s}
+  #cuentos .dibujo img.ver{opacity:1}
+  #cuentos .texto{font-size:1.2rem;line-height:1.5;flex:1;min-height:60px;overflow:auto}
   #cuentos .opciones{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}
-  #cuentos button{border:0;border-radius:16px;padding:14px;font-size:1.05rem;background:#ffd166;color:#14213d;font-weight:700}
-  #cuentos nav{display:flex;gap:8px;margin-top:10px}
+  #cuentos button{border:0;border-radius:12px;padding:8px 10px;font-size:.95rem;background:#ffd166;color:#14213d;font-weight:700}
+  #cuentos nav{display:flex;gap:8px;margin-top:8px}
   #cuentos nav button{flex:1}`;
 
   function callar() { turno++; if (window.speechSynthesis) speechSynthesis.cancel(); }
@@ -36,7 +38,7 @@
     const mio = turno;
     const frases = CUENTO.escenas[escena][1].match(/[^.!?]+[.!?»]*/g);
     const u = new SpeechSynthesisUtterance(frases[frase].replace(/[«»]/g, ""));
-    u.lang = "es-ES"; u.rate = 0.85; u.pitch = 1.1;
+    u.lang = "es-ES"; u.rate = 1; u.pitch = 1.1;
     u.onend = () => {
       if (mio !== turno) return;
       if (++frase < frases.length) return leer();
@@ -51,13 +53,10 @@
   function boton() { caja.querySelector("#cPlay").textContent = leyendo ? "⏸ Pausa" : "▶ Escuchar"; }
 
   function pintar() {
-    const [emoji, texto, preg] = CUENTO.escenas[escena];
+    const [, texto, preg] = CUENTO.escenas[escena];
     const d = caja.querySelector(".dibujo");
-    d.textContent = emoji;
-    const img = new Image();
-    img.alt = "Escena " + (escena + 1);
-    img.onload = () => { if (img.alt === "Escena " + (escena + 1)) d.replaceChildren(img); };
-    img.src = "cuentos/lila-" + (escena + 1) + ".jpg";
+    // Difuminado: todas las imágenes están apiladas y solo se ve una
+    d.querySelectorAll("img").forEach((img, i) => img.classList.toggle("ver", i === escena));
     caja.querySelector(".texto").textContent = texto;
     const op = caja.querySelector(".opciones");
     op.replaceChildren();
@@ -97,6 +96,13 @@
       <div class="dibujo"></div><div class="texto"></div><div class="opciones"></div>
       <nav><button id="cAtras">⏮ Atrás</button><button id="cPlay"></button><button id="cSig">Siguiente ⏭</button></nav>`;
     document.body.append(caja);
+    CUENTO.escenas.forEach((_, i) => {
+      const img = new Image();
+      img.alt = "Escena " + (i + 1);
+      img.src = "cuentos/lila-" + (i + 1) + ".jpg";
+      caja.querySelector(".dibujo").append(img);
+    });
+    caja.offsetWidth; // para que la primera imagen también aparezca suavemente
     caja.querySelector("#cX").onclick = cerrar;
     caja.querySelector("#cAtras").onclick = () => mover(-1);
     caja.querySelector("#cSig").onclick = () => mover(1);
@@ -108,6 +114,9 @@
   };
 
   function iniciar() {
+    const f = document.createElement("link");
+    f.rel = "stylesheet"; f.href = "https://fonts.googleapis.com/css2?family=Chewy&display=swap";
+    document.head.append(f);
     const s = document.createElement("style"); s.textContent = css; document.head.append(s);
     // Botón de prueba: quítalo cuando lo pongas en tu menú
     const b = document.createElement("button");
