@@ -6,6 +6,8 @@
   window.abrirLetrero = function () {
     if (document.getElementById('letrero')) return;
     window.letreroAbierto = true;
+    window.musicaAbierta = true;
+    window.dispatchEvent(new Event('musica:abierta'));
 
     let color = COLORES[0], x = 0, anterior = 0, puntos = [], ancho = 0, anim;
     let bloqueo = null;
@@ -41,6 +43,9 @@
         <button class="grande">Ver en grande (toca para volver)</button>
       </div>`;
     document.body.appendChild(capa);
+    // Los toques en el letrero no llegan a Rocky
+    ['pointerdown','pointermove','pointerup','pointercancel','touchstart','touchmove','touchend','mousedown','mouseup','click','dblclick']
+      .forEach(n => capa.addEventListener(n, e => e.stopPropagation()));
 
     const lienzo = capa.querySelector('canvas');
     const ctx = lienzo.getContext('2d');
@@ -143,9 +148,37 @@
       if (bloqueo) bloqueo.release();
       capa.remove();
       window.letreroAbierto = false;
+      window.musicaAbierta = false;
+      try { if (emo === 'nerd') cara('neutral'); } catch (err) {}
+      window.dispatchEvent(new Event('musica:cerrada'));
     };
 
     preparar();
     anim = requestAnimationFrame(dibujar);
   };
+
+  // Menú Recursos, dentro de Relax
+  if (window.panel && window.panel.agregar) {
+    window.panel.agregar('Relax', '💡 letrero led', () => {
+      try { window.musica.detener(); } catch (e) {}
+      window.abrirLetrero();
+    });
+  }
+
+  // Con el letrero abierto, Rocky solo atiende "salir" o "cerrar"
+  if (typeof oyo === 'function') {
+    const oyoSinLetrero = oyo;
+    oyo = function (dicho) {
+      if (!window.letreroAbierto) return oyoSinLetrero(dicho);
+      if (/^\s*(salir|cerrar)\s*$/i.test(dicho)) document.querySelector('#letrero .cerrar').click();
+    };
+  }
+
+  // Tampoco se duerme ni ronca
+  setInterval(() => {
+    if (!window.letreroAbierto) return;
+    try { if (['neutral', 'aburrido', 'sueno', 'dormir'].includes(emo)) cara('nerd'); } catch (e) {}
+    try { pararRonquido(); } catch (e) {}
+    try { if (window.relojNoche.activo()) window.relojNoche.cerrar(); } catch (e) {}
+  }, 1000);
 })();
