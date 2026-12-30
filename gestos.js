@@ -167,6 +167,7 @@ set = function(e){
   };
   setInterval(() => {
     const seg = (Date.now() - ultima) / 1000;
+    if (emo === 'neutral' && seg > ABURRIDO_TRAS - 60 && window.relojVisto !== ultima) { window.relojVisto = ultima; window.rockyReloj?.(6000); }
     if (emo === 'neutral' && seg > ABURRIDO_TRAS) { porAburrimiento = true; set('aburrido'); }
     else if (emo === 'aburrido' && porAburrimiento && seg > DORMIR_SOLO_TRAS) { porAburrimiento = false; set('dormir'); }
   }, 5000);
