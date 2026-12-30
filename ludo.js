@@ -9,7 +9,7 @@ const SEGURAS = [0, 8, 13, 21, 26, 34, 39, 47];
 const PATIO = [[0, 0], [9, 0], [9, 9], [0, 9]];
 const FINAL = [k => [k, 7], k => [7, k], k => [14 - k, 7], k => [7, 14 - k]];
 let E = null, modo = "rocky", cuantos = 4, panel = null, lienzo, c, animando = false, espera = null;
-let db = null, canal = null, sala = null, yo = 0;
+let db = null, canal = null, sala = null, yo = 0, partida = 0;
 const $ = s => panel.querySelector(s);
 const pausa = ms => new Promise(r => setTimeout(r, ms));
 const decir = t => { if (typeof hablar === "function") hablar(t); };
@@ -34,13 +34,14 @@ const sMeta = () => [523, 659, 784, 1047].forEach((f, i) => tono(f, .18, i * .11
 // avance de una ficha: -1 patio, 0-50 pista, 51-55 pasillo, 56 meta
 function nuevo(n) {
   const col = n === 2 ? [0, 2] : [0, 1, 2, 3].slice(0, n);
-  return { n, col, unidos: 1, turno: 0, dado: 0, ultimo: 0, seises: 0, gana: -1, f: col.map(() => [-1, -1, -1, -1]) };
+  return { n, col, unidos: 1, turno: 0, dado: 0, ultimo: 0, seises: 0, gana: -1, tiros: 0, f: col.map(() => [-1, -1, -1, -1]) };
 }
 const celda = (color, p) => (color * 13 + p) % 52;
 const movibles = e => e.dado ? [0, 1, 2, 3].filter(i => { const p = e.f[e.turno][i]; return p < 0 ? e.dado === 6 : p + e.dado <= 56; }) : [];
 function siguiente(e) { e.turno = (e.turno + 1) % e.n; e.seises = 0; e.dado = 0; }
 function tirar(e, d) {
   e = structuredClone(e); e.dado = e.ultimo = d;
+  e.tiros = (e.tiros || 0) + 1;
   e.seises = d === 6 ? e.seises + 1 : 0;
   if (e.seises === 3) siguiente(e); // tres seises seguidos: pierde el turno
   return e;
@@ -120,30 +121,54 @@ function dibujar(pos) {
     g.addColorStop(0, "#fff"); g.addColorStop(.35, color); g.addColorStop(1, "#000a");
     circulo(x, y, 15, color); circulo(x, y, 15, g, "#fff"); circulo(x, y, 6, color, "#fff8");
   }));
-  // dado
-  const d = $("#lu-dado"), v = E.ultimo || 1;
-  d.style.background = COL[E.col[E.turno]];
-  d.innerHTML = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(k => "<i" + ([[4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]][v - 1].includes(k) ? ' class="p"' : "") + "></i>").join("");
+  pintarDado(E.ultimo || 1, E.col[E.turno]);
   const quien = NOM[E.col[E.turno]];
   $("#lu-estado").textContent = E.gana >= 0 ? "🏆 ¡Ganó el " + NOM[E.col[E.gana]] + "!" :
     sala && E.unidos < E.n ? "Sala " + sala + " · esperando jugadores (" + E.unidos + "/" + E.n + ")" :
     (sala ? "Sala " + sala + " · eres " + NOM[E.col[yo]] + " · " : "") + "Turno: " + quien + (E.dado ? " · mueve una ficha" : " · tira el dado");
 }
 
+function pintarDado(v, color) {
+  const d = $("#lu-dado");
+  d.style.background = COL[color];
+  d.innerHTML = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(k => "<i" + ([[4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]][v - 1].includes(k) ? ' class="p"' : "") + "></i>").join("");
+}
+// El dado gira 4 segundos, cada vez más lento, y se detiene en el número
+async function girarDado(final, color, esta) {
+  const d = $("#lu-dado");
+  d.classList.add("girando");
+  $("#lu-estado").textContent = "Tira el " + NOM[color] + "...";
+  const inicio = Date.now();
+  let espacio = 70;
+  while (Date.now() - inicio < 4000 - espacio && esta === partida) {
+    pintarDado(1 + Math.floor(Math.random() * 6), color);
+    tono(200 + Math.random() * 250, .04, 0, "square");
+    await pausa(espacio);
+    espacio *= 1.08;
+  }
+  d.classList.remove("girando");
+  if (esta !== partida) return;
+  pintarDado(final, color);
+  tono(880, .18);
+  await pausa(350);
+}
+
 // ---------- Turnos y animación ----------
 const listo = () => E && E.gana < 0 && !animando && (!sala || E.unidos === E.n);
 const miTurno = () => listo() && (sala ? E.turno === yo : modo === "local" || E.turno === 0);
 async function aplicar(n) {
-  const antes = E; animando = true;
-  if (n.ultimo && antes.dado === 0 && (n.dado || n.turno !== antes.turno)) sDado();
+  const antes = E, esta = partida; animando = true;
+  if (panel && (n.tiros || 0) > (antes.tiros || 0)) await girarDado(n.ultimo, antes.col[antes.turno], esta);
+  if (esta !== partida) return; // se reinició o se cerró mientras giraba
   E = { ...n, f: antes.f }; // muestra el dado antes de mover
   const pos = structuredClone(antes.f);
   for (let j = 0; j < n.f.length; j++) for (let i = 0; i < 4; i++) {
     let p = antes.f[j][i]; const q = n.f[j][i];
-    while (q >= 0 && p < q && panel) { p = p < 0 ? 0 : p + 1; pos[j][i] = p; sPaso(); dibujar(pos); await pausa(170); }
+    while (q >= 0 && p < q && panel && esta === partida) { p = p < 0 ? 0 : p + 1; pos[j][i] = p; sPaso(); dibujar(pos); await pausa(170); }
     if (q === 56 && antes.f[j][i] !== 56) sMeta();
   }
   if (n.f.some((fs, j) => fs.some((q, i) => q < 0 && antes.f[j][i] >= 0))) sComer();
+  if (esta !== partida) return;
   E = n; animando = false; dibujar();
   if (n.gana >= 0 && antes.gana < 0) { sMeta(); decir("¡Ganó el " + NOM[n.col[n.gana]] + "!"); }
   seguir();
@@ -194,13 +219,14 @@ async function refrescar() {
 }
 let sondeo = null;
 function entrar(codigo, asiento, estado) {
-  sala = codigo; yo = asiento; E = estado;
+  partida++; animando = false; sala = codigo; yo = asiento; E = estado;
   canal = db.channel("ludo-" + codigo).on("postgres_changes",
     { event: "UPDATE", schema: "public", table: "ludo_salas", filter: "codigo=eq." + codigo }, () => refrescar()).subscribe();
   sondeo = setInterval(refrescar, 4000); // por si se pierde un aviso
   menu(); dibujar();
 }
 async function crear() {
+  aviso("Creando sala...");
   try {
     await conectar();
     for (let k = 0; k < 5; k++) {
@@ -213,6 +239,7 @@ async function crear() {
 }
 async function unirse() {
   const codigo = $("#lu-codigo").value.trim();
+  aviso("Entrando...");
   try {
     await conectar();
     for (let k = 0; k < 4; k++) {
@@ -230,7 +257,7 @@ async function unirse() {
 }
 function dejarSala() { if (canal) db.removeChannel(canal); clearInterval(sondeo); canal = sala = null; yo = 0; }
 function reiniciar() {
-  clearTimeout(espera); animando = false;
+  clearTimeout(espera); partida++; animando = false; aviso("");
   if (sala) { const n = nuevo(E.n); n.unidos = E.unidos; return jugar(n); }
   E = nuevo(cuantos); dibujar(); seguir();
 }
@@ -245,6 +272,8 @@ function menu() {
     b("crear", "Crear sala") + '<input id="lu-codigo" inputmode="numeric" maxlength="4" placeholder="Código">' + b("unir", "Unirse");
   m.querySelectorAll("button").forEach(x => x.onclick = () => {
     const a = x.dataset.a;
+    x.classList.add("pulsado"); tono(700, .06);
+    setTimeout(() => x.classList.remove("pulsado"), 600);
     if (a === "rocky" || a === "local") { modo = a; menu(); reiniciar(); }
     else if (a[0] === "n" && a.length === 2) { cuantos = +a[1]; menu(); reiniciar(); }
     else if (a === "nueva") reiniciar();
@@ -261,11 +290,15 @@ function abrir() {
     #ludo canvas{width:100%;max-width:min(520px,68vh);border:6px solid #8a5a36;border-radius:14px;box-shadow:0 8px 24px #000a}
     #ludo button,#ludo input{margin:3px;padding:9px 12px;background:#173a5e;color:#eef6ff;border:1px solid #3d6b99;border-radius:12px;font-size:15px}
     #ludo input{width:80px}
-    #ludo button.act{background:#2a78b8}
+    #ludo button.act{background:#2a78b8;border-color:#8fd3ff}
+    #ludo button:active,#ludo button.pulsado{background:#f9b915;color:#111;transform:scale(.93)}
+    #ludo #lu-salir{display:block;margin:0 0 0 auto;width:42px;height:42px;padding:0;border-radius:50%;background:#7a1f2b;font-size:20px}
+    #ludo #lu-dado.girando{animation:lu-giro .45s linear infinite}
+    @keyframes lu-giro{50%{transform:rotate(180deg) scale(1.15)}100%{transform:rotate(360deg)}}
     #ludo #lu-dado{display:inline-grid;grid-template:repeat(3,1fr)/repeat(3,1fr);width:66px;height:66px;padding:8px;border:3px solid #fff;vertical-align:middle}
     #lu-dado i{width:11px;height:11px;border-radius:50%;place-self:center}
     #lu-dado i.p{background:#fff}
-  </style><p id="lu-estado"></p><canvas width="600" height="600"></canvas><br><button id="lu-dado" aria-label="Tirar el dado"></button><button id="lu-salir">Salir</button><div id="lu-menu"></div><p id="lu-aviso"></p>`;
+  </style><button id="lu-salir" aria-label="Salir">✕</button><p id="lu-estado"></p><canvas width="600" height="600"></canvas><br><button id="lu-dado" aria-label="Tirar el dado"></button><div id="lu-menu"></div><p id="lu-aviso"></p>`;
   ["click","pointerdown","pointerup","pointermove","touchstart","touchmove","touchend","keydown","keyup"]
     .forEach(ev => panel.addEventListener(ev, e => e.stopPropagation()));
   document.body.appendChild(panel);
@@ -276,7 +309,7 @@ function abrir() {
   if (!E) E = nuevo(cuantos);
   menu(); dibujar(); seguir();
 }
-function cerrar() { clearTimeout(espera); animando = false; panel?.remove(); panel = null; }
+function cerrar() { clearTimeout(espera); partida++; animando = false; panel?.remove(); panel = null; }
 // Rocky no se duerme mientras juegan
 setInterval(() => { if (panel) try { if (["neutral", "aburrido", "sueno", "dormir"].includes(emo)) cara("nerd"); } catch (e) {} }, 2000);
 
