@@ -9,11 +9,18 @@
     ['Gruesa', 'Anton, Impact, sans-serif', '400', false],
     ['Cursiva', 'Pacifico, cursive', '400', true],
     ['Elegante', 'Georgia, serif', 'bold', false],
-    ['Máquina', '"Courier Prime", monospace', 'bold', false]
+    ['Máquina', '"Courier Prime", monospace', 'bold', false],
+    // Las elegantes usan más filas de puntos para tener más detalle
+    ['Retro', 'Lobster, cursive', '400', true, 28],
+    ['Manuscrita', '"Dancing Script", cursive', '700', true, 28],
+    ['Imperial', 'Cinzel, serif', '700', true, 28],
+    ['De gala', '"Playfair Display", serif', 'italic 900', true, 28],
+    ['Futurista', 'Orbitron, sans-serif', '800', true, 28]
   ];
   const enlace = document.createElement('link');
   enlace.rel = 'stylesheet';
-  enlace.href = 'https://fonts.googleapis.com/css2?family=Anton&family=Courier+Prime:wght@700&family=Pacifico&display=swap';
+  enlace.href = 'https://fonts.googleapis.com/css2?family=Anton&family=Courier+Prime:wght@700&family=Pacifico&family=Lobster&family=Dancing+Script:wght@700&family=Cinzel:wght@700&family=Orbitron:wght@800&family=Playfair+Display:ital,wght@1,900&display=swap';
+  const estilos = new Promise(listo => { enlace.onload = enlace.onerror = listo; });
   document.head.appendChild(enlace);
 
   window.abrirLetrero = function () {
@@ -73,25 +80,25 @@
     function preparar() {
       const aux = document.createElement('canvas');
       const a = aux.getContext('2d', { willReadFrequently: true });
-      const [, familia, peso, minusculas] = letra;
+      const [, familia, peso, minusculas, filas = FILAS] = letra;
       const msg = (minusculas ? texto.value : texto.value.toUpperCase()) || ' ';
       // Ajusta cada tipo de letra para que entre en el alto del letrero
       a.font = peso + ' 100px ' + familia;
       const medida = a.measureText('H' + msg);
       const sube = medida.actualBoundingBoxAscent, baja = medida.actualBoundingBoxDescent;
-      const tam = 18 * 100 / (sube + baja);
+      const tam = (filas - 2) * 100 / (sube + baja);
       const fuente = peso + ' ' + tam + 'px ' + familia;
       a.font = fuente;
       ancho = Math.ceil(a.measureText(msg).width) + 4;
       aux.width = ancho;
-      aux.height = FILAS;
+      aux.height = filas;
       a.font = fuente;
       a.fillStyle = '#fff';
       a.textBaseline = 'alphabetic';
       a.fillText(msg, 2, 1 + sube * tam / 100);
-      const datos = a.getImageData(0, 0, ancho, FILAS).data;
+      const datos = a.getImageData(0, 0, ancho, filas).data;
       puntos = [];
-      for (let f = 0; f < FILAS; f++)
+      for (let f = 0; f < filas; f++)
         for (let c = 0; c < ancho; c++)
           if (datos[(f * ancho + c) * 4 + 3] > 110) puntos.push([c, f]);
       try { localStorage.setItem('letreroTexto', texto.value); } catch (e) {}
@@ -108,17 +115,18 @@
       const w = Math.round(lienzo.clientWidth * escala);
       const h = Math.round(lienzo.clientHeight * escala);
       if (lienzo.width !== w || lienzo.height !== h) { lienzo.width = w; lienzo.height = h; }
-      const celda = h / FILAS;
+      const filas = letra[4] || FILAS;
+      const celda = h / filas;
       const columnas = Math.ceil(w / celda);
 
-      if (anterior) x -= (t - anterior) / 1000 * velocidad.value;
+      if (anterior) x -= (t - anterior) / 1000 * velocidad.value * (letra[4] || FILAS) / FILAS;
       anterior = t;
       if (x < -ancho) x = columnas;
 
       ctx.clearRect(0, 0, w, h);
       // LEDs apagados
       ctx.fillStyle = '#18202c';
-      for (let f = 0; f < FILAS; f++)
+      for (let f = 0; f < filas; f++)
         for (let c = 0; c < columnas; c++)
           punto((c + 0.5) * celda, (f + 0.5) * celda, celda * 0.36);
       // LEDs encendidos, con un brillo suave que no recalienta el celular
@@ -154,7 +162,7 @@
     LETRAS.forEach((l, i) => lista.add(new Option(l[0], i)));
     async function elegirLetra() {
       letra = LETRAS[lista.value];
-      try { await document.fonts.load(letra[2] + ' 20px ' + letra[1]); } catch (e) {}
+      try { await estilos; await document.fonts.load(letra[2] + ' 20px ' + letra[1]); } catch (e) {}
       preparar(); x = 2;
     }
     lista.onchange = elegirLetra;
