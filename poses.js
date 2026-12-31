@@ -47,12 +47,12 @@ const hay = n => { cargar(n); return existe[n] === true; };
 // ----- Rocky mira su reloj -----
 ["", "-camisa", "-sombra"].forEach(x => cargar("reloj" + x));
 let relojHasta = 0;
-window.rockyReloj = (ms = 6000) => { relojHasta = Date.now() + ms; };
+window.rockyReloj = (ms = 3000) => { relojHasta = Date.now() + ms; };
 // cuando le preguntan la hora
 const oyoSinReloj = oyo;
 oyo = function (texto) {
   const t = texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  if (/\b(que hora|la hora|hora es|horas son)\b/.test(t)) window.rockyReloj(7000);
+  if (/\b(que hora|la hora|hora es|horas son)\b/.test(t)) window.rockyReloj(3000);
   oyoSinReloj(texto);
 };
 
