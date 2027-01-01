@@ -79,8 +79,8 @@
 
   // ===== SOMBRA en el suelo: un contacto bajo cada zapato (el pie izquierdo está más atrás, por eso más arriba) =====
   const SUELO = [                                                    // cx, cy, rx, ry (en píxeles del PNG)
-    [105, 1008, 96, 15],
-    [300, 1033, 80, 13],
+    [112, 1002, 105, 30],
+    [300, 1030, 88, 22],
   ];
   // ===== MOVIMIENTO según la emoción (edita aquí) =====
   //   resp: cuánto respira (0.01 = 1 %)   fr: respiraciones por segundo   sway: balanceo en grados
