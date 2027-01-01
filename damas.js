@@ -27,6 +27,13 @@ estilo.textContent = `
   #damas-juego #damas-online button, #damas-juego input { margin: 4px; padding: 10px 14px; background: #0f2a3d; color: #e8fbff; border: 1px solid #1d3a52; border-radius: 14px; font-size: 16px; }
   #damas-juego #damas-online button.activo { background: #1f6f8f; border-color: #6fd8ff; }
   #damas-juego input { width: 110px; text-align: center; }
+  #damas-juego #damas-titulo { margin: 0 0 8px; font-size: 26px; color: #6fd8ff; }
+  #damas-juego #damas-estado { margin: 0; font-size: 19px; font-weight: bold; }
+  #damas-juego #damas-color { margin: 6px 0 12px; font-size: 16px; }
+  #damas-juego .muestra { display: inline-block; width: 14px; height: 14px; margin-left: 6px; border-radius: 50%; border: 2px solid #f5e9d0; vertical-align: -2px; }
+  #damas-juego #damas-reglas { max-width: 420px; margin: 16px auto 0; padding: 12px 16px; box-sizing: border-box; text-align: left; background: #0a1624; border: 1px solid #1d3a52; border-radius: 14px; font-size: 14px; line-height: 1.45; }
+  #damas-juego #damas-reglas h4 { margin: 0 0 6px; font-size: 16px; text-align: center; }
+  #damas-juego #damas-reglas ul { margin: 0; padding-left: 18px; }
 `;
 document.head.appendChild(estilo);
 
@@ -203,13 +210,27 @@ function dibujar() {
   const posibles = jugadas();
   const fin = Object.keys(posibles).length === 0;
   const nombre = c => (c === "r" ? "Rojas" : "Negras");
-  document.getElementById("damas-estado").textContent = fin
-    ? "Ganan las " + nombre(turno === "r" ? "n" : "r")
-    : "Turno: " + nombre(turno);
-  if (!sala && modo === "rocky") document.getElementById("damas-estado").textContent =
-    fin ? (turno === "n" ? "¡Ganaste!" : "Ganó Rocky") : turno === "r" ? "Tu turno (Rojas)" : "Rocky está pensando...";
-  if (sala) document.getElementById("damas-estado").textContent +=
-    " · Sala " + sala + " · Juegas con " + nombre(miColor);
+  const color = c => (c === "r" ? "Rojo" : "Negro");
+  const muestra = c => '<span class="muestra ' + c + '"></span>';
+  const contraRocky = !sala && modo === "rocky";
+
+  // 1. Título
+  document.getElementById("damas-titulo").textContent = sala ? "Sala " + sala : "Damas";
+
+  // 2. Turno (o ganador)
+  const estado = document.getElementById("damas-estado");
+  if (fin) {
+    estado.textContent = contraRocky
+      ? (turno === "n" ? "¡Ganaste!" : "Ganó Rocky")
+      : "Ganan las " + nombre(otro(turno));
+  } else {
+    estado.innerHTML = "Turno del color: " + color(turno) + muestra(turno);
+  }
+
+  // 3. Con qué fichas juegas
+  const mio = sala ? miColor : contraRocky ? "r" : null;
+  document.getElementById("damas-color").textContent =
+    mio ? "Juegas con " + nombre(mio).toUpperCase() : "Dos jugadores en un celular";
   document.getElementById("damas-aviso").textContent = aviso;
 
   const div = document.getElementById("damas-tablero");
@@ -373,13 +394,23 @@ function menu() {
 
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refrescar(); });
 
+const REGLAS = `<div id="damas-reglas"><h4>Reglas</h4><ul>
+  <li>Empiezan las Rojas y se juega en diagonal, por las casillas oscuras.</li>
+  <li><b>Comer es obligatorio:</b> si puedes comer, debes hacerlo. Si hay varias opciones, tú eliges.</li>
+  <li>Si después de comer la misma ficha puede seguir comiendo, debe continuar.</li>
+  <li>El peón avanza una casilla hacia adelante y solo come hacia adelante.</li>
+  <li>Al llegar a la última fila se corona como dama ♛ y ahí termina su turno.</li>
+  <li>La dama se mueve y come en diagonal, adelante o atrás, a cualquier distancia.</li>
+  <li>Gana quien deja al rival sin fichas o sin jugadas posibles.</li>
+	</ul></div>`;
+
 function abrir() {
   if (document.getElementById("damas-juego")) return;
   const c = document.body.classList;
   if (["examen-on", "bj-on", "ah-on", "sd-on"].some(x => c.contains(x))) return;
   const panel = document.createElement("div");
   panel.id = "damas-juego";
-  panel.innerHTML = '<h3 id="damas-estado"></h3><div id="damas-tablero"></div><button id="damas-nueva">Nueva partida</button><button id="damas-cerrar">Salir</button><div id="damas-online"></div><p id="damas-aviso"></p>';
+  panel.innerHTML = '<h2 id="damas-titulo"></h2><p id="damas-estado"></p><p id="damas-color"></p><div id="damas-tablero"></div><p id="damas-aviso"></p><button id="damas-nueva">Nueva partida</button><button id="damas-cerrar">Salir</button><div id="damas-online"></div>' + REGLAS;
   // Los toques sobre el juego no llegan a los gestos de Rocky
   ["click", "pointerdown", "pointerup", "pointermove", "pointercancel", "touchstart", "touchmove", "touchend", "touchcancel", "contextmenu", "keydown", "keyup"]
     .forEach(ev => panel.addEventListener(ev, e => e.stopPropagation()));
