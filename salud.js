@@ -158,7 +158,7 @@ setInterval(() => {
   const ahora = Date.now();
   const tocaPausa = datos.pausa && ahora >= datos.pausa, tocaAgua = datos.agua && ahora >= datos.agua;
   if (!tocaPausa && !tocaAgua) return;
-  const enUso = panel || document.hidden || document.querySelector("#damas-juego,#ludo,#ajedrez-juego,#astro,#mito,#cam") ||
+  const enUso = window.modoJuego?.activo() || panel || document.hidden || document.querySelector("#damas-juego,#ludo,#ajedrez-juego,#astro,#mito,#cam") ||
     ["examen-on","bj-on","ah-on","sd-on","ga-on","reto-on"].some(c => document.body.classList.contains(c));
   if (enUso || window.musicaAbierta || window.speechSynthesis?.speaking) return;
   if (tocaPausa) {

@@ -2,8 +2,8 @@
 // Se carga al final, después de ludo.js y letrero.js. Las alarmas que tú pongas siguen sonando.
 (() => {
   // Cómo reconocer cada juego abierto (para sumar otro, agrégalo aquí)
-  const PANELES = "#damas-juego, #ludo, #ajedrez-juego";
-  const CLASES = ["examen-on", "bj-on", "ah-on", "sd-on", "ga-on", "reto-on"];
+  const PANELES = "#damas-juego, #ludo, #ajedrez-juego, #rodante, #cr";
+  const CLASES = ["examen-on", "bj-on", "ah-on", "sd-on", "ga-on", "reto-on", "pm-on", "sl-on", "millonario-on"];
 
   const jugando = () => !!document.querySelector(PANELES) ||
     CLASES.some(c => document.body.classList.contains(c));
