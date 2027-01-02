@@ -6,6 +6,7 @@ const CLAVE = "sb_publishable_l4c8oz_8Lnj_oUTPX-Q6RA_BFRdJuQR"; // clave públic
 let db = null, canal = null, sala = null, miColor = null, aviso = "";
 let cola = Promise.resolve();
 let modo = "rocky", nivel = "normal", espera = null;
+let mensajes = [], sinLeer = 0, chatAbierto = false; // chat de la sala
 const enviados = new Set(); // para ignorar el eco de mis propias jugadas
 
 const estilo = document.createElement("style");
@@ -34,6 +35,14 @@ estilo.textContent = `
   #damas-juego #damas-reglas { max-width: 420px; margin: 16px auto 0; padding: 12px 16px; box-sizing: border-box; text-align: left; background: #0a1624; border: 1px solid #1d3a52; border-radius: 14px; font-size: 14px; line-height: 1.45; }
   #damas-juego #damas-reglas h4 { margin: 0 0 6px; font-size: 16px; text-align: center; }
   #damas-juego #damas-reglas ul { margin: 0; padding-left: 18px; }
+  #damas-juego #damas-chat { max-width: 420px; margin: 12px auto 0; }
+  #damas-juego #damas-chat button { background: #0f2a3d; color: #e8fbff; border: 1px solid #1d3a52; border-radius: 14px; padding: 10px 16px; font-size: 16px; }
+  #damas-juego #damas-chat-caja { margin-top: 8px; padding: 10px; background: #0a1624; border: 1px solid #1d3a52; border-radius: 14px; }
+  #damas-juego #damas-mensajes { height: 130px; overflow-y: auto; text-align: left; font-size: 15px; overflow-wrap: anywhere; }
+  #damas-juego #damas-mensajes div { margin: 0 0 4px; }
+  #damas-juego #damas-escribir { display: flex; gap: 6px; margin-top: 8px; }
+  #damas-juego #damas-texto { flex: 1; min-width: 0; width: auto; margin: 0; text-align: left; }
+  #damas-juego [hidden] { display: none !important; }
 `;
 document.head.appendChild(estilo);
 
@@ -234,6 +243,7 @@ function dibujar() {
   document.getElementById("damas-aviso").textContent = aviso;
 
   const div = document.getElementById("damas-tablero");
+  pintarChat();
   div.innerHTML = "";
   const orden = [...tablero.keys()];
   if (miColor === "n") orden.reverse();
@@ -260,6 +270,59 @@ function dibujar() {
   });
 }
 
+
+// ---------- Chat de la sala (los mensajes no se guardan) ----------
+function pintarChat() {
+  const chat = document.getElementById("damas-chat");
+  if (!chat) return;
+  chat.hidden = !sala;
+  document.getElementById("damas-chat-caja").hidden = !chatAbierto;
+  document.getElementById("damas-chat-boton").textContent =
+    chatAbierto ? "💬 Cerrar chat" : "💬 Chat" + (sinLeer ? " (" + sinLeer + ")" : "");
+  const lista = document.getElementById("damas-mensajes");
+  lista.innerHTML = "";
+  for (const m of mensajes) {
+    const linea = document.createElement("div");
+    linea.textContent = m.quien + ": " + m.texto; // textContent: nunca se ejecuta como código
+    lista.appendChild(linea);
+  }
+  lista.scrollTop = lista.scrollHeight;
+}
+
+function agregarMensaje(quien, texto) {
+  mensajes.push({ quien, texto });
+  if (mensajes.length > 50) mensajes.shift();
+}
+
+function recibirMensaje(datos) {
+  if (!sala || typeof datos?.texto !== "string") return;
+  agregarMensaje(miColor === "r" ? "Negras" : "Rojas", datos.texto.slice(0, 200));
+  if (!chatAbierto || !document.getElementById("damas-juego")) sinLeer++;
+  pintarChat();
+}
+
+async function enviarMensaje() {
+  const caja = document.getElementById("damas-texto");
+  const texto = caja?.value.trim();
+  if (!texto || !canal) return;
+  caja.value = "";
+  const res = await canal.send({ type: "broadcast", event: "chat", payload: { texto } });
+  if (res === "ok") agregarMensaje("Tú", texto);
+  else agregarMensaje("Aviso", "no se envió el mensaje, revisa tu internet.");
+  pintarChat();
+}
+
+function abrirChat() {
+  chatAbierto = !chatAbierto;
+  if (chatAbierto) sinLeer = 0;
+  pintarChat();
+}
+
+function borrarChat() {
+  mensajes = [];
+  sinLeer = 0;
+  chatAbierto = false;
+}
 
 // ---------- En línea ----------
 const firma = (t, tu, ca) => JSON.stringify([t, tu, ca]);
@@ -318,6 +381,7 @@ function entrar(codigo, color, fila) {
   sala = codigo;
   miColor = color;
   enviados.clear();
+  borrarChat();
   tablero = fila.tablero;
   turno = fila.turno;
   cadena = fila.cadena;
@@ -326,6 +390,7 @@ function entrar(codigo, color, fila) {
     .on("postgres_changes",
       { event: "UPDATE", schema: "public", table: "damas_salas", filter: "codigo=eq." + codigo },
       ev => recibir(ev.new))
+    .on("broadcast", { event: "chat" }, ev => recibirMensaje(ev.payload))
     .subscribe(estado => { if (estado === "SUBSCRIBED") refrescar(); });
   menu();
   dibujar();
@@ -367,6 +432,7 @@ function salirSala() {
   if (canal) db.removeChannel(canal);
   canal = sala = miColor = null;
   aviso = "";
+  borrarChat();
   menu();
   reiniciar();
 }
@@ -404,19 +470,25 @@ const REGLAS = `<div id="damas-reglas"><h4>Reglas</h4><ul>
   <li>Gana quien deja al rival sin fichas o sin jugadas posibles.</li>
 	</ul></div>`;
 
+const CHAT = '<div id="damas-chat" hidden><button id="damas-chat-boton"></button><div id="damas-chat-caja" hidden><div id="damas-mensajes"></div><div id="damas-escribir"><input id="damas-texto" maxlength="200" placeholder="Escribe un mensaje" autocomplete="off"><button id="damas-enviar">Enviar</button></div></div></div>';
+
 function abrir() {
   if (document.getElementById("damas-juego")) return;
   const c = document.body.classList;
   if (["examen-on", "bj-on", "ah-on", "sd-on"].some(x => c.contains(x))) return;
   const panel = document.createElement("div");
   panel.id = "damas-juego";
-  panel.innerHTML = '<h2 id="damas-titulo"></h2><p id="damas-estado"></p><p id="damas-color"></p><div id="damas-tablero"></div><p id="damas-aviso"></p><button id="damas-nueva">Nueva partida</button><button id="damas-cerrar">Salir</button><div id="damas-online"></div>' + REGLAS;
+  panel.innerHTML = '<h2 id="damas-titulo"></h2><p id="damas-estado"></p><p id="damas-color"></p><div id="damas-tablero"></div>' + CHAT + '<p id="damas-aviso"></p><button id="damas-nueva">Nueva partida</button><button id="damas-cerrar">Salir</button><div id="damas-online"></div>' + REGLAS;
   // Los toques sobre el juego no llegan a los gestos de Rocky
   ["click", "pointerdown", "pointerup", "pointermove", "pointercancel", "touchstart", "touchmove", "touchend", "touchcancel", "contextmenu", "keydown", "keyup"]
     .forEach(ev => panel.addEventListener(ev, e => e.stopPropagation()));
   document.body.appendChild(panel);
   panel.querySelector("#damas-nueva").onclick = reiniciar;
   panel.querySelector("#damas-cerrar").onclick = cerrar;
+  panel.querySelector("#damas-chat-boton").onclick = abrirChat;
+  panel.querySelector("#damas-enviar").onclick = enviarMensaje;
+  panel.querySelector("#damas-texto").addEventListener("keydown", e => { if (e.key === "Enter") enviarMensaje(); });
+  chatAbierto = false;
   menu();
   if (tablero) { dibujar(); turnoRocky(); } else reiniciar();
 }
