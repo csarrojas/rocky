@@ -7,6 +7,7 @@ let db = null, canal = null, sala = null, miColor = null, aviso = "";
 let cola = Promise.resolve();
 let modo = "rocky", nivel = "normal", espera = null;
 const enviados = new Set(); // para ignorar el eco de mis propias jugadas
+const extras = window.salaExtras(); // chat, quién está en la sala y final
 
 const estilo = document.createElement("style");
 estilo.textContent = `
@@ -155,6 +156,11 @@ function cabecera() {
   else estado.innerHTML = "Turno del color: " + nombre(t) +
     '<span class="muestra" style="background:' + (t === "w" ? "#fff" : "#111") + '"></span>' +
     (juego.isCheck() ? " · ¡Jaque!" : "");
+  const juegoPanel = document.getElementById("ajedrez-juego");
+  extras.montar(juegoPanel.querySelector(".sx-arriba"), juegoPanel.querySelector(".sx-abajo"), !!sala);
+  const mate = juego.isCheckmate(), tablas = !mate && juego.isDraw();
+  extras.fin(juegoPanel, mate ? "Ganan las " + nombre(t === "w" ? "b" : "w") : tablas ? "Tablas" : null,
+    tablas ? "🤝" : contraRocky && t === "w" ? "🤖" : "🏆");
   const mio = sala ? miColor : contraRocky ? "w" : null;
   document.getElementById("aj-color").textContent =
     mio ? "Juegas con " + nombre(mio).toUpperCase() : "Dos jugadores en un celular";
@@ -246,7 +252,9 @@ function entrar(codigo, color, fila) {
     .on("postgres_changes",
       { event: "UPDATE", schema: "public", table: "ajedrez_salas", filter: "codigo=eq." + codigo },
       ev => recibir(ev.new))
-    .subscribe(x => { if (x === "SUBSCRIBED") refrescar(); });
+    ;
+  extras.escuchar(canal, nombre(color));
+  canal.subscribe(x => { if (x === "SUBSCRIBED") { extras.anunciar(); refrescar(); } });
   menu();
   dibujar();
 }
@@ -286,6 +294,7 @@ async function unirse() {
 function salirSala() {
   if (canal) db.removeChannel(canal);
   canal = sala = miColor = null;
+  extras.salir();
   aviso = "";
   menu();
   reiniciar();
@@ -333,7 +342,7 @@ async function abrir() {
   document.body.classList.add("aj-on");
   const panel = document.createElement("div");
   panel.id = "ajedrez-juego";
-  panel.innerHTML = '<h2 id="aj-titulo" class="titulo"></h2><p id="damas-estado" class="turno"></p><p id="aj-color" class="color"></p><div id="damas-tablero"></div><p id="damas-aviso"></p><button id="damas-nueva">Nueva partida</button><button id="damas-cerrar">Salir</button><div id="damas-online"></div>' + REGLAS;
+  panel.innerHTML = '<h2 id="aj-titulo" class="titulo"></h2><p id="damas-estado" class="turno"></p><p id="aj-color" class="color"></p><div class="sx-arriba"></div><div id="damas-tablero"></div><div class="sx-abajo"></div><p id="damas-aviso"></p><button id="damas-nueva">Nueva partida</button><button id="damas-cerrar">Salir</button><div id="damas-online"></div>' + REGLAS;
   // Los toques sobre el juego no llegan a los gestos de Rocky
   ["click", "pointerdown", "pointerup", "pointermove", "pointercancel", "touchstart", "touchmove", "touchend", "touchcancel", "contextmenu", "keydown", "keyup"]
     .forEach(ev => panel.addEventListener(ev, e => e.stopPropagation()));

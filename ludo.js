@@ -11,6 +11,7 @@ const FINAL = [k => [k, 7], k => [7, k], k => [14 - k, 7], k => [7, 14 - k]];
 let E = null, modo = "rocky", cuantos = 4, panel = null, lienzo, c, animando = false, espera = null;
 let db = null, canal = null, sala = null, yo = 0, partida = 0;
 const $ = s => panel.querySelector(s);
+const extras = window.salaExtras(); // chat, quién está en la sala y final
 const pausa = ms => new Promise(r => setTimeout(r, ms));
 const decir = t => { if (typeof hablar === "function") hablar(t); };
 
@@ -131,6 +132,10 @@ function cabecera() {
   $("#lu-titulo").textContent = sala ? "Sala " + sala : "Ludo";
   if (E.gana >= 0) $("#lu-estado").textContent = "🏆 ¡Ganó el " + NOM[E.col[E.gana]] + "!";
   else $("#lu-estado").innerHTML = "Turno del color: " + NOM[color] + '<span class="muestra" style="background:' + COL[color] + '"></span>';
+  extras.montar(panel.querySelector(".sx-arriba"), panel.querySelector(".sx-abajo"), !!sala);
+  // el final se muestra cuando la última ficha ya llegó
+  if (!animando) extras.fin(panel, E.gana >= 0 ? "Ganó el " + NOM[E.col[E.gana]] : null,
+    !sala && modo === "rocky" && E.gana > 0 ? "🤖" : "🏆");
   const mio = sala ? E.col[yo] : modo === "rocky" ? E.col[0] : null;
   $("#lu-color").textContent = mio !== null ? "Juegas con " + PLURAL[mio] : "Varios jugadores en un celular";
   $("#lu-pista").textContent = E.gana >= 0 ? "" :
@@ -230,7 +235,9 @@ let sondeo = null;
 function entrar(codigo, asiento, estado) {
   partida++; animando = false; sala = codigo; yo = asiento; E = estado;
   canal = db.channel("ludo-" + codigo).on("postgres_changes",
-    { event: "UPDATE", schema: "public", table: "ludo_salas", filter: "codigo=eq." + codigo }, () => refrescar()).subscribe();
+    { event: "UPDATE", schema: "public", table: "ludo_salas", filter: "codigo=eq." + codigo }, () => refrescar());
+  extras.escuchar(canal, NOM[estado.col[asiento]]);
+  canal.subscribe(x => { if (x === "SUBSCRIBED") { extras.anunciar(); refrescar(); } });
   sondeo = setInterval(refrescar, 4000); // por si se pierde un aviso
   menu(); dibujar();
 }
@@ -264,7 +271,7 @@ async function unirse() {
     aviso("Intenta otra vez.");
   } catch (e) { aviso("No se pudo conectar."); }
 }
-function dejarSala() { if (canal) db.removeChannel(canal); clearInterval(sondeo); canal = sala = null; yo = 0; }
+function dejarSala() { if (canal) db.removeChannel(canal); clearInterval(sondeo); canal = sala = null; yo = 0; extras.salir(); }
 function reiniciar() {
   clearTimeout(espera); partida++; animando = false; aviso("");
   if (sala) { const n = nuevo(E.n); n.unidos = E.unidos; return jugar(n); }
@@ -315,7 +322,7 @@ function abrir() {
     #ludo #lu-dado{display:inline-grid;grid-template:repeat(3,1fr)/repeat(3,1fr);width:66px;height:66px;padding:8px;border:3px solid #fff;vertical-align:middle}
     #lu-dado i{width:11px;height:11px;border-radius:50%;place-self:center}
     #lu-dado i.p{background:#fff}
-  </style><button id="lu-salir" aria-label="Salir">✕</button><h2 id="lu-titulo" class="titulo"></h2><p id="lu-estado" class="turno"></p><p id="lu-color" class="color"></p><canvas width="600" height="600"></canvas><p id="lu-pista"></p><button id="lu-dado" aria-label="Tirar el dado"></button><p id="lu-aviso"></p><div id="lu-menu"></div><div class="reglas"><h4>Reglas</h4><ul>
+  </style><button id="lu-salir" aria-label="Salir">✕</button><h2 id="lu-titulo" class="titulo"></h2><p id="lu-estado" class="turno"></p><p id="lu-color" class="color"></p><div class="sx-arriba"></div><canvas width="600" height="600"></canvas><p id="lu-pista"></p><button id="lu-dado" aria-label="Tirar el dado"></button><p id="lu-aviso"></p><div class="sx-abajo"></div><div id="lu-menu"></div><div class="reglas"><h4>Reglas</h4><ul>
   <li>Cada jugador tiene 4 fichas. Gana quien lleve las 4 a la meta.</li>
   <li>Para sacar una ficha del patio necesitas un 6.</li>
   <li>Vuelves a tirar si sacas un 6, comes una ficha o llegas a la meta.</li>
