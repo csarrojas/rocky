@@ -31,6 +31,13 @@ estilo.textContent = `
   #ajedrez-juego #damas-online button, #ajedrez-juego input { margin: 4px; padding: 10px 14px; background: #0f2a3d; color: #e8fbff; border: 1px solid #1d3a52; border-radius: 14px; font-size: 16px; }
   #ajedrez-juego #damas-online button.activo { background: #1f6f8f; border-color: #6fd8ff; }
   #ajedrez-juego input { width: 110px; text-align: center; }
+  #ajedrez-juego .titulo { margin: 0 0 8px; font-size: 26px; color: #6fd8ff; }
+  #ajedrez-juego .turno { margin: 0; font-size: 19px; font-weight: bold; }
+  #ajedrez-juego .color { margin: 6px 0 12px; font-size: 16px; }
+  #ajedrez-juego .muestra { display: inline-block; width: 14px; height: 14px; margin-left: 6px; border-radius: 50%; border: 2px solid #f5e9d0; vertical-align: -2px; }
+  #ajedrez-juego .reglas { max-width: 420px; margin: 16px auto 0; padding: 12px 16px; box-sizing: border-box; text-align: left; background: #0a1624; border: 1px solid #1d3a52; border-radius: 14px; font-size: 14px; line-height: 1.45; }
+  #ajedrez-juego .reglas h4 { margin: 0 0 6px; font-size: 16px; text-align: center; }
+  #ajedrez-juego .reglas ul { margin: 0; padding-left: 18px; }
 `;
 document.head.appendChild(estilo);
 
@@ -138,18 +145,23 @@ function turnoRocky() {
   }, 500);
 }
 
-function estado() {
+function cabecera() {
   const t = juego.turn();
-  if (juego.isCheckmate()) return "Jaque mate: ganan las " + nombre(t === "w" ? "b" : "w");
-  if (juego.isDraw()) return "Tablas";
-  let txt = !sala && modo === "rocky" ? (t === "w" ? "Tu turno (Blancas)" : "Rocky está pensando...") : "Turno: " + nombre(t);
-  if (juego.isCheck()) txt += " · ¡Jaque!";
-  if (sala) txt += " · Sala " + sala + " · Juegas con " + nombre(miColor);
-  return txt;
+  const contraRocky = !sala && modo === "rocky";
+  document.getElementById("aj-titulo").textContent = sala ? "Sala " + sala : "Ajedrez";
+  const estado = document.getElementById("damas-estado");
+  if (juego.isCheckmate()) estado.textContent = "Jaque mate: ganan las " + nombre(t === "w" ? "b" : "w");
+  else if (juego.isDraw()) estado.textContent = "Tablas";
+  else estado.innerHTML = "Turno del color: " + nombre(t) +
+    '<span class="muestra" style="background:' + (t === "w" ? "#fff" : "#111") + '"></span>' +
+    (juego.isCheck() ? " · ¡Jaque!" : "");
+  const mio = sala ? miColor : contraRocky ? "w" : null;
+  document.getElementById("aj-color").textContent =
+    mio ? "Juegas con " + nombre(mio).toUpperCase() : "Dos jugadores en un celular";
 }
 
 function dibujar() {
-  document.getElementById("damas-estado").textContent = estado();
+  cabecera();
   document.getElementById("damas-aviso").textContent = aviso;
   const destinos = sel ? juego.moves({ square: sel, verbose: true }).map(m => m.to) : [];
   const orden = [...Array(64).keys()];
@@ -302,6 +314,16 @@ function menu() {
 
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refrescar(); });
 
+const REGLAS = `<div class="reglas"><h4>Reglas</h4><ul>
+  <li>Empiezan las Blancas y se turnan una jugada cada uno.</li>
+  <li>Toca tu pieza y verás marcadas las casillas a las que puede ir.</li>
+  <li><b>Comer no es obligatorio.</b></li>
+  <li>Si tu rey está en jaque, debes salir del jaque. Gana quien da jaque mate.</li>
+  <li>Enroque: toca el rey y muévelo dos casillas, si la jugada está permitida.</li>
+  <li>El peón puede comer al paso, y al llegar al final se convierte en dama.</li>
+  <li>Hay tablas por rey ahogado, por falta de piezas para dar mate o tras 50 jugadas de cada lado sin comer ni mover un peón.</li>
+</ul></div>`;
+
 async function abrir() {
   if (document.getElementById("ajedrez-juego") || document.getElementById("damas-juego")) return;
   const c = document.body.classList;
@@ -311,7 +333,7 @@ async function abrir() {
   document.body.classList.add("aj-on");
   const panel = document.createElement("div");
   panel.id = "ajedrez-juego";
-  panel.innerHTML = '<h3 id="damas-estado"></h3><div id="damas-tablero"></div><button id="damas-nueva">Nueva partida</button><button id="damas-cerrar">Salir</button><div id="damas-online"></div><p id="damas-aviso"></p>';
+  panel.innerHTML = '<h2 id="aj-titulo" class="titulo"></h2><p id="damas-estado" class="turno"></p><p id="aj-color" class="color"></p><div id="damas-tablero"></div><p id="damas-aviso"></p><button id="damas-nueva">Nueva partida</button><button id="damas-cerrar">Salir</button><div id="damas-online"></div>' + REGLAS;
   // Los toques sobre el juego no llegan a los gestos de Rocky
   ["click", "pointerdown", "pointerup", "pointermove", "pointercancel", "touchstart", "touchmove", "touchend", "touchcancel", "contextmenu", "keydown", "keyup"]
     .forEach(ev => panel.addEventListener(ev, e => e.stopPropagation()));

@@ -122,10 +122,19 @@ function dibujar(pos) {
     circulo(x, y, 15, color); circulo(x, y, 15, g, "#fff"); circulo(x, y, 6, color, "#fff8");
   }));
   pintarDado(E.ultimo || 1, E.col[E.turno]);
-  const quien = NOM[E.col[E.turno]];
-  $("#lu-estado").textContent = E.gana >= 0 ? "🏆 ¡Ganó el " + NOM[E.col[E.gana]] + "!" :
-    sala && E.unidos < E.n ? "Sala " + sala + " · esperando jugadores (" + E.unidos + "/" + E.n + ")" :
-    (sala ? "Sala " + sala + " · eres " + NOM[E.col[yo]] + " · " : "") + "Turno: " + quien + (E.dado ? " · mueve una ficha" : " · tira el dado");
+  cabecera();
+}
+
+const PLURAL = ["ROJAS", "VERDES", "AMARILLAS", "AZULES"];
+function cabecera() {
+  const color = E.col[E.turno], esperando = sala && E.unidos < E.n;
+  $("#lu-titulo").textContent = sala ? "Sala " + sala : "Ludo";
+  if (E.gana >= 0) $("#lu-estado").textContent = "🏆 ¡Ganó el " + NOM[E.col[E.gana]] + "!";
+  else $("#lu-estado").innerHTML = "Turno del color: " + NOM[color] + '<span class="muestra" style="background:' + COL[color] + '"></span>';
+  const mio = sala ? E.col[yo] : modo === "rocky" ? E.col[0] : null;
+  $("#lu-color").textContent = mio !== null ? "Juegas con " + PLURAL[mio] : "Varios jugadores en un celular";
+  $("#lu-pista").textContent = E.gana >= 0 ? "" :
+    esperando ? "Esperando jugadores (" + E.unidos + "/" + E.n + ")" : E.dado ? "Mueve una ficha" : "Tira el dado";
 }
 
 function pintarDado(v, color) {
@@ -137,7 +146,7 @@ function pintarDado(v, color) {
 async function girarDado(final, color, esta) {
   const d = $("#lu-dado");
   d.classList.add("girando");
-  $("#lu-estado").textContent = "Tira el " + NOM[color] + "...";
+  $("#lu-pista").textContent = "Girando el dado...";
   const inicio = Date.now();
   let espacio = 70;
   while (Date.now() - inicio < 4000 - espacio && esta === partida) {
@@ -292,13 +301,29 @@ function abrir() {
     #ludo input{width:80px}
     #ludo button.act{background:#2a78b8;border-color:#8fd3ff}
     #ludo button:active,#ludo button.pulsado{background:#f9b915;color:#111;transform:scale(.93)}
+    #ludo .titulo { margin: 0 0 8px; font-size: 26px; color: #6fd8ff; }
+    #ludo .turno { margin: 0; font-size: 19px; font-weight: bold; }
+    #ludo .color { margin: 6px 0 12px; font-size: 16px; }
+    #ludo .muestra { display: inline-block; width: 14px; height: 14px; margin-left: 6px; border-radius: 50%; border: 2px solid #f5e9d0; vertical-align: -2px; }
+    #ludo .reglas { max-width: 420px; margin: 16px auto 0; padding: 12px 16px; box-sizing: border-box; text-align: left; background: #0a1624; border: 1px solid #1d3a52; border-radius: 14px; font-size: 14px; line-height: 1.45; }
+    #ludo .reglas h4 { margin: 0 0 6px; font-size: 16px; text-align: center; }
+    #ludo .reglas ul { margin: 0; padding-left: 18px; }
+    #ludo #lu-pista{margin:8px 0 4px;font-size:15px}
     #ludo #lu-salir{display:block;margin:0 0 0 auto;width:42px;height:42px;padding:0;border-radius:50%;background:#7a1f2b;font-size:20px}
     #ludo #lu-dado.girando{animation:lu-giro .45s linear infinite}
     @keyframes lu-giro{50%{transform:rotate(180deg) scale(1.15)}100%{transform:rotate(360deg)}}
     #ludo #lu-dado{display:inline-grid;grid-template:repeat(3,1fr)/repeat(3,1fr);width:66px;height:66px;padding:8px;border:3px solid #fff;vertical-align:middle}
     #lu-dado i{width:11px;height:11px;border-radius:50%;place-self:center}
     #lu-dado i.p{background:#fff}
-  </style><button id="lu-salir" aria-label="Salir">✕</button><p id="lu-estado"></p><canvas width="600" height="600"></canvas><br><button id="lu-dado" aria-label="Tirar el dado"></button><div id="lu-menu"></div><p id="lu-aviso"></p>`;
+  </style><button id="lu-salir" aria-label="Salir">✕</button><h2 id="lu-titulo" class="titulo"></h2><p id="lu-estado" class="turno"></p><p id="lu-color" class="color"></p><canvas width="600" height="600"></canvas><p id="lu-pista"></p><button id="lu-dado" aria-label="Tirar el dado"></button><p id="lu-aviso"></p><div id="lu-menu"></div><div class="reglas"><h4>Reglas</h4><ul>
+  <li>Cada jugador tiene 4 fichas. Gana quien lleve las 4 a la meta.</li>
+  <li>Para sacar una ficha del patio necesitas un 6.</li>
+  <li>Vuelves a tirar si sacas un 6, comes una ficha o llegas a la meta.</li>
+  <li>Con tres 6 seguidos pierdes el turno.</li>
+  <li>Si caes en la casilla de un rival, lo comes y su ficha regresa al patio.</li>
+  <li>En las casillas con estrella y en las de salida nadie puede ser comido.</li>
+  <li>Para entrar a la meta necesitas el número exacto. Si no puedes mover, pasa el turno.</li>
+</ul></div>`;
   ["click","pointerdown","pointerup","pointermove","touchstart","touchmove","touchend","keydown","keyup"]
     .forEach(ev => panel.addEventListener(ev, e => e.stopPropagation()));
   document.body.appendChild(panel);
