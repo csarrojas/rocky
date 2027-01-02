@@ -252,6 +252,7 @@
   }
 
   setInterval(() => {
+    if (window.modoJuego?.activo()) { ultima = Date.now(); return; }   // jugando: nada de datos
     if (Date.now() - ultima > espera && puedeHablarSolo()) decirDato(true);
   }, 5000);
 
